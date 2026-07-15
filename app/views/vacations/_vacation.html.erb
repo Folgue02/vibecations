@@ -1,0 +1,15 @@
+<%= link_to vacation, class: "block rounded-lg border border-gray-200 bg-white overflow-hidden hover:shadow-md transition" do %>
+  <% if vacation.banner_photo.attached? %>
+    <%= image_tag vacation.banner_photo.variant(resize_to_fill: [640, 240]),
+          class: "h-32 w-full object-cover" %>
+  <% else %>
+    <div class="h-32 w-full bg-gradient-to-r from-indigo-400 to-sky-400"></div>
+  <% end %>
+  <div class="p-4">
+    <h3 class="font-semibold text-gray-900"><%= vacation.name %></h3>
+    <p class="text-sm text-gray-500">
+      <%= vacation.start_date.strftime("%b %-d, %Y") %>
+      <% if vacation.end_date %> – <%= vacation.end_date.strftime("%b %-d, %Y") %><% end %>
+    </p>
+  </div>
+<% end %>

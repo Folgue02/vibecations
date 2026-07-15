@@ -1,0 +1,38 @@
+require "test_helper"
+
+class UserTest < ActiveSupport::TestCase
+  setup do
+    @alice = users(:alice)
+    @bob = users(:bob)
+    @carol = users(:carol)
+  end
+
+  test "friends are mutual once a request is accepted, regardless of direction" do
+    Friendship.create!(user: @alice, friend: @bob, status: :accepted)
+
+    assert_includes @alice.friends, @bob
+    assert_includes @bob.friends, @alice
+  end
+
+  test "pending and rejected requests do not count as friends" do
+    Friendship.create!(user: @alice, friend: @bob, status: :pending)
+    Friendship.create!(user: @alice, friend: @carol, status: :rejected)
+
+    assert_empty @alice.friends
+    assert_not @alice.friends_with?(@bob)
+  end
+
+  test "pending_received_requests only includes requests awaiting this user" do
+    incoming = Friendship.create!(user: @bob, friend: @alice, status: :pending)
+    Friendship.create!(user: @alice, friend: @carol, status: :pending)
+
+    assert_equal [ incoming ], @alice.pending_received_requests.to_a
+  end
+
+  test "friendship_with finds the record in either direction" do
+    friendship = Friendship.create!(user: @bob, friend: @alice, status: :pending)
+
+    assert_equal friendship, @alice.friendship_with(@bob)
+    assert_equal friendship, @bob.friendship_with(@alice)
+  end
+end

@@ -30,7 +30,7 @@
 ## Before Pushing
 ```bash
 bundle exec rubocop -A
-bundle exec rspec
+bin/rails test
 ```
 
 ## Code Review Checklist

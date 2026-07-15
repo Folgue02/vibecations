@@ -1,0 +1,66 @@
+class User < ApplicationRecord
+  # Include default devise modules. Others available are:
+  # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
+  devise :database_authenticatable, :registerable,
+         :recoverable, :rememberable, :validatable
+
+  # Friend requests this user sent / received. Friendship is directional in the
+  # table but conceptually mutual once accepted (see #friends).
+  has_many :friendships, dependent: :destroy
+  has_many :received_friendships, class_name: "Friendship",
+           foreign_key: :friend_id, inverse_of: :friend, dependent: :destroy
+
+  # Vacations this user owns, and the ones they belong to as a member.
+  has_many :vacations, foreign_key: :author_id, inverse_of: :author, dependent: :destroy
+  has_many :memberships, dependent: :destroy
+  has_many :joined_vacations, through: :memberships, source: :vacation
+
+  # Users connected to this one through an accepted friendship, in either
+  # direction.
+  def friends
+    User.where(id: accepted_friend_ids)
+  end
+
+  # Pending requests this user still needs to answer.
+  def pending_received_requests
+    received_friendships.pending.includes(:user)
+  end
+
+  # Requests this user has sent that are still awaiting an answer.
+  def pending_sent_requests
+    friendships.pending.includes(:friend)
+  end
+
+  # The friendship record between this user and +other+ in either direction,
+  # if one exists.
+  def friendship_with(other)
+    Friendship.find_by(user: self, friend: other) ||
+      Friendship.find_by(user: other, friend: self)
+  end
+
+  def friends_with?(other)
+    friendship_with(other)&.accepted? || false
+  end
+
+  # Build and persist a pending friend request toward +other+. Returns the
+  # (unsaved, error-carrying) Friendship if a relationship already exists in
+  # either direction, so the caller can surface why nothing was sent.
+  def request_friendship(other)
+    friendship = friendships.build(friend: other, status: :pending)
+
+    if friendship_with(other)
+      friendship.errors.add(:base, "You already have a friendship or pending request with #{other.email}.")
+    else
+      friendship.save
+    end
+
+    friendship
+  end
+
+  private
+
+  def accepted_friend_ids
+    friendships.accepted.pluck(:friend_id) +
+      received_friendships.accepted.pluck(:user_id)
+  end
+end

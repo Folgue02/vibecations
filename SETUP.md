@@ -10,12 +10,12 @@
 git clone <repo>
 cd vacation-planner
 bundle install
-cp .env.example .env
+cp env.example .env
 docker compose up -d
-rails db:create
-rails db:migrate
-rails db:seed
-./bin/dev
+bin/rails db:create
+bin/rails db:migrate
+bin/rails db:seed
+bin/dev
 ```
 
 ## Database
@@ -42,7 +42,7 @@ rails db:seed
 
 ## Running Tests
 ```bash
-bundle exec rspec
+bin/rails test
 ```
 
 ## Common Issues

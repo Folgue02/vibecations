@@ -18,12 +18,17 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
 
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
+    <%# :app bundles app/assets/stylesheets/application.css and the compiled Tailwind build %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <%= yield %>
+  <body class="min-h-screen bg-gray-50 text-gray-900">
+    <%= render "layouts/navbar" %>
+
+    <main class="container mx-auto max-w-5xl px-5 py-8">
+      <%= render "layouts/flash" %>
+      <%= yield %>
+    </main>
   </body>
 </html>

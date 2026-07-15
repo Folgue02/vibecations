@@ -1,0 +1,2 @@
+# Left intentionally empty; friendship tests build their own records so the
+# direction and status are explicit per case.

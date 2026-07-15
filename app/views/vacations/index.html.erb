@@ -1,0 +1,22 @@
+<% content_for :title, "Vacations" %>
+
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Your vacations</h1>
+  <%= link_to "New vacation", new_vacation_path,
+        class: "rounded-md bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-500" %>
+</div>
+
+<% if @vacations.empty? %>
+  <p class="text-gray-500">You haven't created any vacations yet.</p>
+<% else %>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <%= render @vacations %>
+  </div>
+<% end %>
+
+<% if @joined_vacations.any? %>
+  <h2 class="text-xl font-semibold mt-10 mb-4">Trips you're a member of</h2>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <%= render @joined_vacations %>
+  </div>
+<% end %>

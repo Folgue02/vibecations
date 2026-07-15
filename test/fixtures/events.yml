@@ -1,0 +1,12 @@
+snorkeling:
+  vacation: beach
+  name: Snorkeling
+  kind: 0
+  scheduled_at: 2026-08-02 10:00:00
+  expected_price: 45.00
+
+old_town:
+  vacation: beach
+  name: Old town visit
+  kind: 1
+  expected_price: 0.00

@@ -1,24 +1,52 @@
-# README
+# Vibecations
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+A platform where friends form groups and plan vacations together: the places
+they'll visit and the activities they'll do, each with an expected price,
+organized into separate trips with defined members.
 
-Things you may want to cover:
+See [PROJECT.md](PROJECT.md) for the product vision and [PRACTICES.md](PRACTICES.md)
+for development conventions.
 
-* Ruby version
+## Tech Stack
+- **Rails 8.1** (Ruby 3.4)
+- **MariaDB** (runs in Docker; Rails runs on the host)
+- **Devise** for authentication
+- **Hotwire** (Turbo + Stimulus) + **Tailwind CSS**, no JS framework
+- **Active Storage** for vacation banner photos
+- **Minitest** for tests
 
-* System dependencies
+## Getting Started
+Requires Ruby 3.4 (see `.ruby-version`) and Docker.
 
-* Configuration
+```bash
+bundle install
+cp env.example .env
+docker compose up -d      # start MariaDB
+bin/rails db:create
+bin/rails db:migrate
+bin/rails db:seed         # optional demo data
+bin/dev                   # starts Rails + Tailwind watcher
+```
 
-* Database creation
+The app runs at http://localhost:3000. With the seed data you can sign in as
+`alice@example.com` / `password123`.
 
-* Database initialization
+Full instructions, including database management and troubleshooting, are in
+[SETUP.md](SETUP.md).
 
-* How to run the test suite
+## Features (Phase 1)
+- Send, accept, and reject friend requests; see your friends list
+- Create vacations (name, description, dates, banner photo) and add friends as members
+- Add events to a vacation — activities or places to visit — each with an
+  expected price
 
-* Services (job queues, cache servers, search engines, etc.)
+## Running Tests
+```bash
+bin/rails test
+```
 
-* Deployment instructions
-
-* ...
+## Code Quality
+```bash
+bundle exec rubocop -A    # style
+bin/brakeman              # security scan
+```

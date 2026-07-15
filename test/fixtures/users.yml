@@ -1,0 +1,10 @@
+# Passwords aren't set here; model tests don't authenticate and integration
+# tests sign in with Devise's `sign_in` helper, which skips password checks.
+alice:
+  email: alice@example.com
+
+bob:
+  email: bob@example.com
+
+carol:
+  email: carol@example.com

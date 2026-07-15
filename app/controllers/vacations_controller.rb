@@ -1,0 +1,69 @@
+class VacationsController < ApplicationController
+  before_action :set_vacation, only: [ :show, :edit, :update, :destroy ]
+  before_action :require_participant, only: :show
+  before_action :require_author, only: [ :edit, :update, :destroy ]
+
+  def index
+    @vacations = current_user.vacations.order(start_date: :desc)
+    @joined_vacations = current_user.joined_vacations
+                                    .where.not(author_id: current_user.id)
+                                    .order(start_date: :desc)
+  end
+
+  def show
+    @events = @vacation.events.order(Arel.sql("scheduled_at IS NULL, scheduled_at ASC"))
+    @event = @vacation.events.build
+  end
+
+  def new
+    @vacation = current_user.vacations.build
+  end
+
+  def create
+    @vacation = CreateVacation.call(
+      author: current_user,
+      attributes: vacation_params,
+      member_ids: params[:vacation][:member_ids]
+    )
+
+    if @vacation.persisted?
+      redirect_to @vacation, notice: "Vacation created."
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  def edit; end
+
+  def update
+    if @vacation.update(vacation_params)
+      redirect_to @vacation, notice: "Vacation updated."
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    @vacation.destroy
+    redirect_to vacations_path, notice: "Vacation deleted."
+  end
+
+  private
+
+  def set_vacation
+    @vacation = Vacation.find(params[:id])
+  end
+
+  def require_participant
+    head :forbidden unless @vacation.participant?(current_user)
+  end
+
+  def require_author
+    head :forbidden unless @vacation.author_id == current_user.id
+  end
+
+  def vacation_params
+    params.require(:vacation)
+          .permit(:name, :description, :start_date, :end_date, :banner_photo)
+  end
+end

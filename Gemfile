@@ -4,7 +4,9 @@ source "https://rubygems.org"
 gem "rails", "~> 8.1.3"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
-# Use sqlite3 as the database for Active Record
+# MariaDB/MySQL as the primary database for Active Record
+gem "mysql2", "~> 0.5"
+# SQLite backs the Solid cache/queue/cable databases in production only
 gem "sqlite3", ">= 2.1"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
@@ -39,6 +41,15 @@ gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 1.2"
+
+# Authentication [https://github.com/heartcombo/devise]
+gem "devise"
+
+# Tailwind CSS integration [https://github.com/rails/tailwindcss-rails]
+gem "tailwindcss-rails"
+
+# Load environment variables from .env in development and test
+gem "dotenv-rails", groups: %i[ development test ]
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
