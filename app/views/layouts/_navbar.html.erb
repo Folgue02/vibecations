@@ -1,21 +1,23 @@
-<nav class="bg-white border-b border-gray-200">
+<nav class="bg-white border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700">
   <div class="container mx-auto max-w-5xl px-5">
     <div class="flex h-16 items-center justify-between">
-      <%= link_to "Vibecations", root_path, class: "text-xl font-bold text-indigo-600" %>
+      <%= link_to "Vibecations", root_path, class: "text-xl font-bold text-indigo-600 dark:text-indigo-400" %>
 
       <div class="flex items-center gap-4 text-sm">
         <% if user_signed_in? %>
-          <%= link_to "Vacations", vacations_path, class: "text-gray-700 hover:text-indigo-600" %>
-          <%= link_to "Friends", friendships_path, class: "text-gray-700 hover:text-indigo-600" %>
-          <span class="text-gray-400">|</span>
-          <span class="text-gray-500"><%= current_user.email %></span>
+          <%= link_to "Vacations", vacations_path, class: "text-gray-700 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400" %>
+          <%= link_to "Friends", friendships_path, class: "text-gray-700 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400" %>
+          <span class="text-gray-300 dark:text-gray-600">|</span>
+          <span class="text-gray-500 dark:text-gray-400"><%= current_user.email %></span>
           <%= button_to "Sign out", destroy_user_session_path, method: :delete,
-                class: "text-gray-700 hover:text-indigo-600" %>
+                class: "text-gray-700 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400" %>
         <% else %>
-          <%= link_to "Sign in", new_user_session_path, class: "text-gray-700 hover:text-indigo-600" %>
+          <%= link_to "Sign in", new_user_session_path, class: "text-gray-700 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400" %>
           <%= link_to "Sign up", new_user_registration_path,
                 class: "rounded-md bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-500" %>
         <% end %>
+
+        <%= render "layouts/theme_toggle" %>
       </div>
     </div>
   </div>

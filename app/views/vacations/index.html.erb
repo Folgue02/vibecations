@@ -7,7 +7,7 @@
 </div>
 
 <% if @vacations.empty? %>
-  <p class="text-gray-500">You haven't created any vacations yet.</p>
+  <p class="text-gray-500 dark:text-gray-400">You haven't created any vacations yet.</p>
 <% else %>
   <div class="grid gap-4 sm:grid-cols-2">
     <%= render @vacations %>

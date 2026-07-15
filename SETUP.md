@@ -5,6 +5,11 @@
 - Rails (latest stable)
 - Docker + Docker Compose (for MariaDB only, Rails runs locally)
 
+No image processor (libvips/ImageMagick) is required: vacation banner photos are
+served at their original size and sized down with CSS, so uploads work out of the
+box. If you later want resized/optimized variants, install libvips (`brew install
+vips`) and use `.variant(...)` in the banner views.
+
 ## First Time Setup
 ```bash
 git clone <repo>

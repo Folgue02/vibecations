@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+/* Class-based dark mode: `dark:` utilities apply when <html> (or any ancestor)
+   carries the `dark` class, which the theme Stimulus controller toggles and the
+   no-flash script in the layout head sets on first paint. */
+@custom-variant dark (&:where(.dark, .dark *));
