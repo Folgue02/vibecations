@@ -38,55 +38,76 @@
 
   <section class="grid gap-8 md:grid-cols-3">
     <div class="md:col-span-2 space-y-4">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-3">
         <h2 class="text-xl font-semibold">Events</h2>
-        <span class="text-sm text-app-muted">Total expected: <%= number_to_currency(@events.sum { |e| e.expected_price || 0 }) %></span>
+        <div class="flex items-center gap-3">
+          <span class="text-sm text-app-muted whitespace-nowrap">Total: <%= number_to_currency(@events.sum { |e| e.expected_price || 0 }) %></span>
+          <%= link_to new_vacation_event_path(@vacation), class: "btn btn-primary btn-sm" do %>
+            <%= icon(:plus) %> Add event
+          <% end %>
+        </div>
       </div>
 
       <% if @events.empty? %>
-        <p class="text-app-muted">No events yet. Add the first place or activity below.</p>
+        <p class="text-app-muted">No events yet. Use “Add event” to plan the first place or activity.</p>
       <% else %>
-        <ul class="app-divide rounded-2xl border app-surface">
-          <% @events.each do |event| %>
-            <li class="flex items-center justify-between p-4">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="rounded-full px-2 py-0.5 text-xs font-medium <%= event.place? ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800" %>">
-                    <%= event.kind.capitalize %>
-                  </span>
-                  <span class="font-medium"><%= event.name %></span>
-                </div>
-                <% if event.location.present? %>
-                  <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
-                    <%= icon(:pin, classes: "h-4 w-4 shrink-0") %><span class="truncate"><%= event.location %></span>
-                  </p>
-                <% end %>
-                <% if (schedule = event_schedule(event)) %>
-                  <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
-                    <%= icon(:clock, classes: "h-4 w-4 shrink-0") %><span><%= schedule %></span>
-                  </p>
-                <% end %>
-                <p class="text-sm text-app-muted mt-1">
-                  <%= event.expected_price ? number_to_currency(event.expected_price) : "No price set" %>
-                </p>
-                <% if event.description.present? %>
-                  <p class="text-sm text-app-muted mt-1"><%= event.description %></p>
+        <div class="relative">
+          <% event_timeline_rows(@events).each do |row| %>
+            <div class="flex gap-3">
+              <%# Left gutter: day / noon / event-time label %>
+              <div class="w-14 shrink-0 pt-2 text-right leading-tight">
+                <% case row[:type] %>
+                <% when :day %>
+                  <span class="text-xs font-semibold"><%= row[:date].strftime("%b %-d") %></span>
+                <% when :noon %>
+                  <span class="text-[11px] text-app-muted">12:00</span>
+                <% when :event %>
+                  <% if (t = event_timeline_time(row[:event])) %>
+                    <span class="text-xs text-app-muted"><%= t %></span>
+                  <% end %>
                 <% end %>
               </div>
-              <%= button_to event_path(event), method: :delete, class: "btn btn-danger btn-sm shrink-0",
-                    form: { data: { turbo_confirm: "Remove this event?" } } do %>
-                <%= icon(:trash) %> Remove
-              <% end %>
-            </li>
-          <% end %>
-        </ul>
-      <% end %>
 
-      <%= render "events/form", vacation: @vacation, event: @event %>
+              <%# Rail: continuous line with a dot on marker rows %>
+              <div class="relative w-3 shrink-0">
+                <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
+                <% case row[:type] %>
+                <% when :day %>
+                  <span class="tl-dot tl-dot-day absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
+                <% when :unscheduled %>
+                  <span class="tl-dot tl-dot-noon absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
+                <% when :noon %>
+                  <span class="tl-dot tl-dot-noon absolute left-1/2 -translate-x-1/2 top-2 h-2 w-2"></span>
+                <% end %>
+              </div>
+
+              <%# Content %>
+              <div class="min-w-0 flex-1 pb-4">
+                <% case row[:type] %>
+                <% when :day %>
+                  <p class="pt-1.5 text-sm font-semibold"><%= row[:date].strftime("%A") %></p>
+                <% when :unscheduled %>
+                  <p class="pt-1.5 text-sm font-semibold text-app-muted">Not scheduled</p>
+                <% when :event %>
+                  <%= render "events/event", event: row[:event] %>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
     </div>
 
-    <aside class="space-y-3">
-      <h2 class="text-xl font-semibold">Members</h2>
+    <aside class="space-y-3" data-controller="dialog list-filter">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-semibold">Members</h2>
+        <% if is_author %>
+          <button type="button" data-action="dialog#open" class="btn btn-ghost btn-sm">
+            <%= icon(:plus) %> Add
+          </button>
+        <% end %>
+      </div>
+
       <ul class="space-y-2 text-sm">
         <li class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 min-w-0">
@@ -111,19 +132,41 @@
       </ul>
 
       <% if is_author %>
-        <% addable_friends = current_user.friends.where.not(id: @vacation.member_ids) %>
-        <% if addable_friends.any? %>
-          <%= form_with url: vacation_memberships_path(@vacation), method: :post, class: "mt-3 flex gap-2" do %>
-            <%= select_tag :user_id,
-                  options_from_collection_for_select(addable_friends, :id, :email),
-                  class: "flex-1 rounded-xl border px-2 py-1.5 text-sm app-field" %>
-            <button type="submit" class="btn btn-primary btn-sm shrink-0">
-              <%= icon(:plus) %> Add
-            </button>
-          <% end %>
-        <% else %>
-          <p class="text-xs text-app-muted">All your friends are already members, or you have no friends to add yet.</p>
-        <% end %>
+        <% addable_friends = current_user.friends.where.not(id: @vacation.member_ids).includes(avatar_attachment: :blob) %>
+        <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-semibold">Add members</h3>
+              <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
+                <%= icon(:x, classes: "h-5 w-5") %>
+              </button>
+            </div>
+
+            <% if addable_friends.any? %>
+              <input type="search" placeholder="Search friends…"
+                     data-list-filter-target="query" data-action="input->list-filter#filter"
+                     class="block w-full rounded-xl border px-3 py-2 text-sm app-field">
+              <ul class="space-y-1 max-h-72 overflow-y-auto">
+                <% addable_friends.each do |friend| %>
+                  <li data-list-filter-target="item" data-name="<%= friend.email.downcase %>"
+                      class="flex items-center justify-between gap-2 rounded-xl p-2">
+                    <span class="flex items-center gap-2 min-w-0">
+                      <%= user_avatar(friend, classes: "h-8 w-8 text-xs") %>
+                      <span class="truncate text-sm"><%= friend.email %></span>
+                    </span>
+                    <%= button_to vacation_memberships_path(@vacation), method: :post,
+                          params: { user_id: friend.id }, class: "btn btn-primary btn-sm shrink-0" do %>
+                      <%= icon(:plus) %> Add
+                    <% end %>
+                  </li>
+                <% end %>
+                <li data-list-filter-target="empty" hidden class="p-2 text-sm text-app-muted">No friends match that search.</li>
+              </ul>
+            <% else %>
+              <p class="text-sm text-app-muted">Everyone you're friends with is already a member. Add more friends to invite them.</p>
+            <% end %>
+          </div>
+        </dialog>
       <% end %>
     </aside>
   </section>

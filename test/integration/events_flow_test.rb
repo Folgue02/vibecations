@@ -8,6 +8,19 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     @beach = vacations(:beach) # author: alice, member: bob
   end
 
+  test "the new event page renders for a participant" do
+    sign_in @bob
+    get new_vacation_event_path(@beach)
+    assert_response :success
+    assert_select "form"
+  end
+
+  test "a stranger cannot open the new event page" do
+    sign_in @carol
+    get new_vacation_event_path(@beach)
+    assert_response :forbidden
+  end
+
   test "a member can add an event" do
     sign_in @bob
     assert_difference -> { @beach.events.count }, 1 do
@@ -42,10 +55,11 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "an invalid event re-renders the vacation page" do
+  test "an invalid event re-renders the new event form" do
     sign_in @alice
     post vacation_events_path(@beach), params: { event: { name: "", kind: "activity" } }
     assert_response :unprocessable_entity
+    assert_select "form"
   end
 
   test "a participant can remove an event" do

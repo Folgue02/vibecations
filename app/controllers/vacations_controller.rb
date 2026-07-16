@@ -12,7 +12,6 @@ class VacationsController < ApplicationController
 
   def show
     @events = @vacation.events.order(Arel.sql("starts_at IS NULL, starts_at ASC"))
-    @event = @vacation.events.build
   end
 
   def new

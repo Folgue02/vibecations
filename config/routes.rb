@@ -17,7 +17,7 @@ Rails.application.routes.draw do
   end
 
   resources :vacations do
-    resources :events, only: [ :create, :destroy ], shallow: true
+    resources :events, only: [ :new, :create, :destroy ], shallow: true
     resources :memberships, only: [ :create, :destroy ], shallow: true
   end
 

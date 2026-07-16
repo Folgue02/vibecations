@@ -7,6 +7,58 @@ module EventsHelper
     event.all_day? ? all_day_schedule(event) : timed_schedule(event)
   end
 
+  # Builds the rows for the events timeline from an ordered (starts_at ASC,
+  # nulls last) event list. Rows are tagged:
+  #   { type: :day, date: }       one per day that has events
+  #   { type: :noon }             once per day, between its last morning (<12:00)
+  #                               and first afternoon (>=12:00) timed event
+  #   { type: :unscheduled }      header before events with no start
+  #   { type: :event, event: }    an event
+  def event_timeline_rows(events)
+    rows = []
+    current_day = nil
+    saw_morning = false
+    noon_placed = false
+    unscheduled_started = false
+
+    events.each do |event|
+      if event.starts_at.nil?
+        unless unscheduled_started
+          rows << { type: :unscheduled }
+          unscheduled_started = true
+        end
+        rows << { type: :event, event: event }
+        next
+      end
+
+      day = event.starts_at.to_date
+      if day != current_day
+        rows << { type: :day, date: day }
+        current_day = day
+        saw_morning = false
+        noon_placed = false
+      end
+
+      timed = !event.all_day?
+      if timed && saw_morning && !noon_placed && event.starts_at.hour >= 12
+        rows << { type: :noon }
+        noon_placed = true
+      end
+
+      rows << { type: :event, event: event }
+      saw_morning = true if timed && event.starts_at.hour < 12
+    end
+
+    rows
+  end
+
+  # The left-gutter time label for an event row.
+  def event_timeline_time(event)
+    return nil if event.starts_at.blank?
+
+    event.all_day? ? "all-day" : event.starts_at.strftime("%H:%M")
+  end
+
   private
 
   def all_day_schedule(event)

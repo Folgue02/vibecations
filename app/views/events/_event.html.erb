@@ -1,0 +1,30 @@
+<div class="app-surface rounded-xl border p-3 flex items-start justify-between gap-2">
+  <div class="min-w-0">
+    <div class="flex items-center gap-2">
+      <span class="rounded-full px-2 py-0.5 text-xs font-medium <%= event.place? ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800" %>">
+        <%= event.kind.capitalize %>
+      </span>
+      <span class="font-medium"><%= event.name %></span>
+    </div>
+    <% if event.location.present? %>
+      <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
+        <%= icon(:pin, classes: "h-4 w-4 shrink-0") %><span class="truncate"><%= event.location %></span>
+      </p>
+    <% end %>
+    <% if (schedule = event_schedule(event)) %>
+      <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
+        <%= icon(:clock, classes: "h-4 w-4 shrink-0") %><span><%= schedule %></span>
+      </p>
+    <% end %>
+    <p class="text-sm text-app-muted mt-1">
+      <%= event.expected_price ? number_to_currency(event.expected_price) : "No price set" %>
+    </p>
+    <% if event.description.present? %>
+      <p class="text-sm text-app-muted mt-1"><%= event.description %></p>
+    <% end %>
+  </div>
+  <%= button_to event_path(event), method: :delete, class: "btn btn-danger btn-sm shrink-0",
+        form: { data: { turbo_confirm: "Remove this event?" } } do %>
+    <%= icon(:trash) %> Remove
+  <% end %>
+</div>

@@ -330,6 +330,40 @@
   }
 }
 
+/* Events timeline: a continuous rail with day / noon dots. */
+.tl-line {
+  background-color: color-mix(in oklab, var(--text) 16%, transparent);
+}
+.tl-dot {
+  border-radius: 9999px;
+  /* Halo in the page background so the rail line reads as passing behind. */
+  box-shadow: 0 0 0 4px var(--bg-base);
+}
+.tl-dot-day {
+  background-color: var(--accent);
+}
+.tl-dot-noon {
+  background-color: color-mix(in oklab, var(--text) 45%, transparent);
+}
+
+/* Native <dialog> modal, themed. Centered by showModal(); the inner element
+   supplies padding. */
+.app-modal {
+  /* Restore centering: Tailwind's preflight zeroes margins, which otherwise
+     defeats a modal dialog's default `margin: auto`. */
+  margin: auto;
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--surface-border);
+  border-radius: 1.25rem;
+  background-color: var(--bg-base);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+.app-modal::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
 /* Cross-fade the whole page when the theme changes (see theme_preview
    controller). Kept gentle, and disabled for users who prefer reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
