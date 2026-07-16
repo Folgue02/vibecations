@@ -18,6 +18,20 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to @beach
   end
 
+  test "a member can add a timed event with a duration" do
+    sign_in @bob
+    post vacation_events_path(@beach), params: {
+      event: {
+        name: "Kayaking", kind: "activity", location: "Coral Bay",
+        start_at_local: "2026-08-02T09:00", end_mode: "duration", duration_amount: "3"
+      }
+    }
+    assert_redirected_to @beach
+    event = @beach.events.order(:created_at).last
+    assert_equal "Coral Bay", event.location
+    assert_equal Time.zone.local(2026, 8, 2, 12, 0), event.ends_at
+  end
+
   test "a stranger cannot add an event" do
     sign_in @carol
     assert_no_difference -> { @beach.events.count } do

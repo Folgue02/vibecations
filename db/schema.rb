@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_16_063122) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_16_092158) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -40,12 +40,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_063122) do
   end
 
   create_table "events", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.boolean "all_day", default: false, null: false
     t.datetime "created_at", null: false
     t.text "description"
+    t.datetime "ends_at"
     t.decimal "expected_price", precision: 10, scale: 2
     t.integer "kind", default: 0, null: false
+    t.string "location"
     t.string "name", null: false
-    t.datetime "scheduled_at"
+    t.datetime "starts_at"
     t.datetime "updated_at", null: false
     t.bigint "vacation_id", null: false
     t.index ["vacation_id"], name: "index_events_on_vacation_id"

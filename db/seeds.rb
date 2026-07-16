@@ -28,13 +28,15 @@ end
 vacation.memberships.find_or_create_by!(user: bob)
 
 [
-  { name: "Belém Tower", kind: :place, expected_price: 8.00 },
-  { name: "Tram 28 ride", kind: :activity, expected_price: 3.00 },
-  { name: "Day trip to Sintra", kind: :activity, expected_price: 40.00 }
+  { name: "Belém Tower", kind: :place, location: "Belém", expected_price: 8.00,
+    all_day: true, starts_at: Time.zone.local(2026, 8, 11) },
+  { name: "Tram 28 ride", kind: :activity, location: "Lisbon", expected_price: 3.00,
+    starts_at: Time.zone.local(2026, 8, 12, 15, 0), ends_at: Time.zone.local(2026, 8, 12, 17, 0) },
+  { name: "Day trip to Sintra", kind: :activity, location: "Sintra", expected_price: 40.00,
+    all_day: true, starts_at: Time.zone.local(2026, 8, 13), ends_at: Time.zone.local(2026, 8, 14) }
 ].each do |attrs|
   vacation.events.find_or_create_by!(name: attrs[:name]) do |e|
-    e.kind = attrs[:kind]
-    e.expected_price = attrs[:expected_price]
+    e.assign_attributes(attrs.except(:name))
   end
 end
 

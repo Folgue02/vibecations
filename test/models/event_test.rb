@@ -21,4 +21,77 @@ class EventTest < ActiveSupport::TestCase
     event = @vacation.events.build(name: "Free walk", kind: :activity, expected_price: nil)
     assert event.valid?
   end
+
+  test "a timed event computes its end from a duration in hours" do
+    event = @vacation.events.create!(
+      name: "Snorkeling", start_at_local: "2026-08-02T10:00",
+      end_mode: "duration", duration_amount: "2.5"
+    )
+    assert_equal Time.zone.local(2026, 8, 2, 12, 30), event.ends_at
+    assert_not event.all_day?
+    assert_equal 2.5 * 3600, event.duration
+  end
+
+  test "an all-day event computes an inclusive end-date from a duration in days" do
+    event = @vacation.events.create!(
+      name: "Festival", all_day: true, start_on: "2026-08-02",
+      end_mode: "duration", duration_amount: "3"
+    )
+    assert event.all_day?
+    assert_equal Date.new(2026, 8, 4), event.ends_at.to_date
+    assert_equal 3, event.day_span
+  end
+
+  test "accepts an explicit end time" do
+    event = @vacation.events.create!(
+      name: "Dinner", start_at_local: "2026-08-02T20:00",
+      end_mode: "end", end_at_local: "2026-08-02T22:00"
+    )
+    assert_equal Time.zone.local(2026, 8, 2, 22, 0), event.ends_at
+  end
+
+  test "rejects an end before the start" do
+    event = @vacation.events.build(
+      name: "Backwards", start_at_local: "2026-08-02T20:00",
+      end_mode: "end", end_at_local: "2026-08-02T18:00"
+    )
+    assert_not event.valid?
+    assert_includes event.errors[:base], "The end must be after the start."
+  end
+
+  # @vacation (beach) runs 2026-08-01 .. 2026-08-08.
+  test "rejects an event that starts before the vacation begins" do
+    event = @vacation.events.build(name: "Too early", starts_at: Time.zone.local(2026, 7, 30, 10))
+    assert_not event.valid?
+    assert(event.errors[:base].any? { |m| m.include?("before the vacation begins") })
+  end
+
+  test "rejects an event that runs past the vacation's end" do
+    event = @vacation.events.build(
+      name: "Too late", starts_at: Time.zone.local(2026, 8, 8, 20), ends_at: Time.zone.local(2026, 8, 9, 1)
+    )
+    assert_not event.valid?
+    assert(event.errors[:base].any? { |m| m.include?("past the vacation's end") })
+  end
+
+  test "accepts an event within the vacation range, boundaries inclusive" do
+    event = @vacation.events.build(
+      name: "On the last day", all_day: true, starts_at: Time.zone.local(2026, 8, 8)
+    )
+    assert event.valid?, event.errors.full_messages.to_sentence
+  end
+
+  test "an open-ended vacation only enforces the start boundary" do
+    open_vacation = vacations(:mountains) # starts 2026-09-10, no end date
+    assert open_vacation.events.build(name: "Way later", starts_at: Time.zone.local(2027, 1, 1)).valid?
+    assert_not open_vacation.events.build(name: "Before", starts_at: Time.zone.local(2026, 9, 9)).valid?
+  end
+
+  test "leaves a directly-assigned schedule untouched when no form fields are given" do
+    event = @vacation.events.create!(
+      name: "Direct", starts_at: Time.zone.local(2026, 8, 2, 9), ends_at: Time.zone.local(2026, 8, 2, 11)
+    )
+    assert_equal Time.zone.local(2026, 8, 2, 9), event.reload.starts_at
+    assert_equal Time.zone.local(2026, 8, 2, 11), event.ends_at
+  end
 end

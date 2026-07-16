@@ -10,7 +10,7 @@ class EventsController < ApplicationController
     if @event.save
       redirect_to @vacation, notice: "Event added."
     else
-      @events = @vacation.events.order(Arel.sql("scheduled_at IS NULL, scheduled_at ASC"))
+      @events = @vacation.events.order(Arel.sql("starts_at IS NULL, starts_at ASC"))
       render "vacations/show", status: :unprocessable_entity
     end
   end
@@ -36,6 +36,9 @@ class EventsController < ApplicationController
   end
 
   def event_params
-    params.require(:event).permit(:name, :description, :kind, :scheduled_at, :expected_price)
+    params.require(:event).permit(
+      :name, :description, :kind, :location, :expected_price,
+      :all_day, :start_on, :start_at_local, :end_mode, :duration_amount, :end_on, :end_at_local
+    )
   end
 end

@@ -1,10 +1,113 @@
-# An item planned for a vacation: either a place to visit or an activity, with
-# an informational expected price.
+# An item planned for a vacation. Its +kind+ (activity/place) is just a label;
+# either kind can name a +location+. Scheduling is flexible: a start can be a
+# plain date (all-day) or a datetime, and the extent is given as either an end
+# or a duration (the other is derived). See #duration / #day_span and the
+# event_schedule helper for how this is presented.
 class Event < ApplicationRecord
   belongs_to :vacation
 
   enum :kind, { activity: 0, place: 1 }
 
+  # Virtual inputs from the event form. The stored schedule (starts_at, ends_at,
+  # all_day) is composed from these before validation; when they're blank — e.g.
+  # records built directly in tests or seeds — the stored values are left as-is.
+  attr_accessor :start_on, :start_at_local, :end_on, :end_at_local, :end_mode, :duration_amount
+
+  before_validation :compose_schedule
+
   validates :name, presence: true
   validates :expected_price, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  validate :ends_after_starts
+  validate :within_vacation_dates
+
+  # Length of a timed event as seconds, or nil when all-day / open-ended.
+  def duration
+    return nil if all_day? || starts_at.blank? || ends_at.blank?
+
+    ends_at - starts_at
+  end
+
+  # Whole days an all-day event spans, inclusive (1 for a single day), or nil.
+  def day_span
+    return nil unless all_day? && starts_at.present?
+
+    finish = ends_at&.to_date || starts_at.to_date
+    (finish - starts_at.to_date).to_i + 1
+  end
+
+  private
+
+  def compose_schedule
+    compose_start
+    compose_end
+  end
+
+  def compose_start
+    if all_day && start_on.present?
+      self.starts_at = Date.parse(start_on)
+    elsif !all_day && start_at_local.present?
+      self.starts_at = Time.zone.parse(start_at_local)
+    end
+  rescue ArgumentError
+    errors.add(:base, "The start date is invalid.")
+  end
+
+  def compose_end
+    return if end_mode.blank?
+
+    self.ends_at =
+      case end_mode
+      when "duration" then end_from_duration
+      when "end" then composed_end_value
+      end
+  rescue ArgumentError
+    errors.add(:base, "The end date is invalid.")
+  end
+
+  def end_from_duration
+    return nil if starts_at.blank? || duration_amount.blank?
+
+    amount = duration_amount.to_f
+    if all_day
+      days = [ amount.to_i, 1 ].max
+      starts_at.to_date + (days - 1)
+    else
+      starts_at + amount.hours
+    end
+  end
+
+  def composed_end_value
+    if all_day
+      end_on.present? ? Date.parse(end_on) : nil
+    else
+      end_at_local.present? ? Time.zone.parse(end_at_local) : nil
+    end
+  end
+
+  def ends_after_starts
+    return if ends_at.blank?
+
+    if starts_at.blank?
+      errors.add(:base, "Add a start before an end.")
+    elsif ends_at < starts_at
+      errors.add(:base, "The end must be after the start.")
+    end
+  end
+
+  # An event's dates must fall within its vacation's range (inclusive). The
+  # vacation always has a start_date; its end_date is optional (open-ended).
+  def within_vacation_dates
+    return if starts_at.blank? || vacation.nil? || vacation.start_date.blank?
+
+    first = starts_at.to_date
+    last = (ends_at || starts_at).to_date
+
+    if first < vacation.start_date
+      errors.add(:base, "The event can't start before the vacation begins (#{vacation.start_date.strftime('%b %-d, %Y')}).")
+    end
+
+    if vacation.end_date && last > vacation.end_date
+      errors.add(:base, "The event can't run past the vacation's end (#{vacation.end_date.strftime('%b %-d, %Y')}).")
+    end
+  end
 end

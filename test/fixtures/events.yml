@@ -2,11 +2,15 @@ snorkeling:
   vacation: beach
   name: Snorkeling
   kind: 0
-  scheduled_at: 2026-08-02 10:00:00
+  location: Coral Bay
+  starts_at: 2026-08-02 10:00:00
+  ends_at: 2026-08-02 13:00:00
   expected_price: 45.00
 
 old_town:
   vacation: beach
   name: Old town visit
   kind: 1
+  all_day: true
+  starts_at: 2026-08-03 00:00:00
   expected_price: 0.00
