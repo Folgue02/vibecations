@@ -27,4 +27,25 @@ class SettingsFlowTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_equal "light", @alice.reload.theme
   end
+
+  test "account page requires authentication" do
+    get account_settings_path
+    assert_redirected_to new_user_session_path
+  end
+
+  test "shows the account page" do
+    sign_in @alice
+    get account_settings_path
+    assert_response :success
+  end
+
+  test "updates the incoming friend request preference" do
+    sign_in @alice
+    assert @alice.accepts_friend_requests?
+
+    patch account_settings_path, params: { user: { accepts_friend_requests: "0" } }
+
+    assert_redirected_to account_settings_path
+    assert_not @alice.reload.accepts_friend_requests?
+  end
 end

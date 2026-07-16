@@ -53,8 +53,12 @@
     </fieldset>
   <% end %>
 
-  <div class="flex items-center gap-3">
-    <%= f.submit class: "rounded-xl btn-primary px-4 py-2 text-sm cursor-pointer" %>
-    <%= link_to "Cancel", vacation.persisted? ? vacation : vacations_path, class: "text-sm link-nav" %>
+  <div class="flex items-center gap-2">
+    <%= f.button class: "btn btn-primary" do %>
+      <%= icon(:check) %> <%= vacation.persisted? ? "Save vacation" : "Create vacation" %>
+    <% end %>
+    <%= link_to (vacation.persisted? ? vacation : vacations_path), class: "btn btn-ghost" do %>
+      <%= icon(:x) %> Cancel
+    <% end %>
   </div>
 <% end %>

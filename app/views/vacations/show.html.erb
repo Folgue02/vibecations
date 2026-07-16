@@ -19,11 +19,14 @@
           </p>
         </div>
         <% if is_author %>
-          <div class="flex gap-3 text-sm">
-            <%= link_to "Edit", edit_vacation_path(@vacation), class: "link-accent" %>
-            <%= button_to "Delete", @vacation, method: :delete,
-                  form: { data: { turbo_confirm: "Delete this vacation and all its events?" } },
-                  class: "link-danger" %>
+          <div class="flex gap-2">
+            <%= link_to edit_vacation_path(@vacation), class: "btn btn-ghost btn-sm" do %>
+              <%= icon(:pencil) %> Edit
+            <% end %>
+            <%= button_to @vacation, method: :delete, class: "btn btn-danger btn-sm",
+                  form: { data: { turbo_confirm: "Delete this vacation and all its events?" } } do %>
+              <%= icon(:trash) %> Delete
+            <% end %>
           </div>
         <% end %>
       </div>
@@ -61,9 +64,10 @@
                   <p class="text-sm text-app-muted mt-1"><%= event.description %></p>
                 <% end %>
               </div>
-              <%= button_to "Remove", event_path(event), method: :delete,
-                    form: { data: { turbo_confirm: "Remove this event?" } },
-                    class: "text-sm link-danger" %>
+              <%= button_to event_path(event), method: :delete, class: "btn btn-danger btn-sm shrink-0",
+                    form: { data: { turbo_confirm: "Remove this event?" } } do %>
+                <%= icon(:trash) %> Remove
+              <% end %>
             </li>
           <% end %>
         </ul>
@@ -74,17 +78,24 @@
 
     <aside class="space-y-3">
       <h2 class="text-xl font-semibold">Members</h2>
-      <ul class="space-y-1 text-sm">
-        <li class="flex items-center justify-between">
-          <span><%= @vacation.author.email %></span>
-          <span class="text-xs text-app-muted">author</span>
+      <ul class="space-y-2 text-sm">
+        <li class="flex items-center justify-between gap-2">
+          <span class="flex items-center gap-2 min-w-0">
+            <%= user_avatar(@vacation.author, classes: "h-7 w-7 text-xs") %>
+            <span class="truncate"><%= @vacation.author.email %></span>
+          </span>
+          <span class="text-xs text-app-muted shrink-0">author</span>
         </li>
-        <% @vacation.memberships.includes(:user).each do |membership| %>
-          <li class="flex items-center justify-between">
-            <span><%= membership.user.email %></span>
+        <% @vacation.memberships.includes(user: { avatar_attachment: :blob }).each do |membership| %>
+          <li class="flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2 min-w-0">
+              <%= user_avatar(membership.user, classes: "h-7 w-7 text-xs") %>
+              <span class="truncate"><%= membership.user.email %></span>
+            </span>
             <% if is_author %>
-              <%= button_to "Remove", membership_path(membership), method: :delete,
-                    class: "text-xs link-danger" %>
+              <%= button_to membership_path(membership), method: :delete, class: "btn btn-danger btn-sm shrink-0" do %>
+                <%= icon(:x) %> Remove
+              <% end %>
             <% end %>
           </li>
         <% end %>
@@ -97,7 +108,9 @@
             <%= select_tag :user_id,
                   options_from_collection_for_select(addable_friends, :id, :email),
                   class: "flex-1 rounded-xl border px-2 py-1.5 text-sm app-field" %>
-            <%= submit_tag "Add", class: "rounded-xl btn-primary px-3 py-1.5 text-sm cursor-pointer" %>
+            <button type="submit" class="btn btn-primary btn-sm shrink-0">
+              <%= icon(:plus) %> Add
+            </button>
           <% end %>
         <% else %>
           <p class="text-xs text-app-muted">All your friends are already members, or you have no friends to add yet.</p>

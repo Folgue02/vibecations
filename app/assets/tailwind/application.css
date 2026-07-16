@@ -181,6 +181,40 @@
     color: var(--muted);
   }
 
+  /* Button system: `.btn` sets the shape + icon layout, variants set colour.
+     Use with an inline SVG (see the `icon` helper) as the first child for a
+     left-aligned icon. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    padding: 0.5rem 0.95rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .btn svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    flex-shrink: 0;
+  }
+  .btn-sm {
+    gap: 0.35rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+    border-radius: 0.6rem;
+  }
+  .btn-sm svg {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
   .btn-primary {
     background-color: var(--accent);
     color: var(--on-accent);
@@ -241,13 +275,27 @@
     border-top: 1px solid var(--surface-border);
   }
 
-  /* Subtle secondary button that adapts to the theme's text colour. */
+  /* Secondary button variants that adapt to the theme. */
   .btn-muted {
     background-color: color-mix(in oklab, var(--text) 12%, transparent);
     color: var(--text);
   }
   .btn-muted:hover {
     background-color: color-mix(in oklab, var(--text) 20%, transparent);
+  }
+  .btn-ghost {
+    background-color: color-mix(in oklab, var(--text) 7%, transparent);
+    color: var(--text);
+  }
+  .btn-ghost:hover {
+    background-color: color-mix(in oklab, var(--text) 14%, transparent);
+  }
+  .btn-danger {
+    background-color: color-mix(in oklab, var(--danger) 14%, transparent);
+    color: var(--danger);
+  }
+  .btn-danger:hover {
+    background-color: color-mix(in oklab, var(--danger) 22%, transparent);
   }
 
   /* Theme picker list rows on the settings page; the radio precedes the row. */
@@ -281,3 +329,14 @@
     color: var(--text);
   }
 }
+
+/* Cross-fade the whole page when the theme changes (see theme_preview
+   controller). Kept gentle, and disabled for users who prefer reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.45s;
+    animation-timing-function: ease;
+  }
+}
+

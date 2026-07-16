@@ -4,7 +4,7 @@ class FriendshipsController < ApplicationController
   before_action :require_participant, only: :destroy
 
   def index
-    @friends = current_user.friends
+    @friends = current_user.friends.includes(avatar_attachment: :blob)
     @received_requests = current_user.pending_received_requests
     @sent_requests = current_user.pending_sent_requests
     @friendship = Friendship.new
@@ -17,6 +17,11 @@ class FriendshipsController < ApplicationController
       redirect_to friendships_path, alert: "No user found with that email."
     elsif other == current_user
       redirect_to friendships_path, alert: "You can't add yourself as a friend."
+    elsif !other.accepts_friend_requests?
+      # The recipient opted out of friend requests. Silently drop it: create
+      # nothing (so they're never notified) and show the sender the same
+      # success as a real send (so the opt-out isn't revealed to them either).
+      redirect_to friendships_path, notice: "Friend request sent to #{other.email}."
     else
       friendship = current_user.request_friendship(other)
       if friendship.persisted?

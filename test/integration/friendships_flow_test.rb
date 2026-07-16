@@ -31,6 +31,20 @@ class FriendshipsFlowTest < ActionDispatch::IntegrationTest
     assert_match "No user found", response.body
   end
 
+  test "a request to a user who disabled requests is silently dropped" do
+    @carol.update!(accepts_friend_requests: false)
+    sign_in @alice
+
+    assert_no_difference -> { Friendship.count } do
+      post friendships_path, params: { friendship: { email: @carol.email } }
+    end
+
+    # The sender sees the same success and is not told about the opt-out.
+    assert_redirected_to friendships_path
+    follow_redirect!
+    assert_match "Friend request sent", response.body
+  end
+
   test "the receiver can accept a request" do
     request = Friendship.create!(user: @bob, friend: @alice, status: :pending)
     sign_in @alice

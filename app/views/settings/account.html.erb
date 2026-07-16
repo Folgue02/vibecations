@@ -1,0 +1,46 @@
+<% content_for :title, "Account settings" %>
+
+<h1 class="text-2xl font-bold mb-6">Settings</h1>
+
+<div class="flex flex-col gap-8 md:flex-row">
+  <%= render "settings/nav", active: :account %>
+
+  <div class="flex-1">
+    <%= form_with model: current_user, url: account_settings_path, method: :patch,
+          class: "space-y-6" do |f| %>
+      <%# Profile picture %>
+      <div class="app-surface rounded-2xl border p-6">
+        <h2 class="text-lg font-semibold">Profile picture</h2>
+        <p class="text-app-muted text-sm mb-4">Shown next to your name across Vibecations.</p>
+
+        <div class="flex items-center gap-5">
+          <%= user_avatar(current_user, classes: "h-20 w-20 text-2xl") %>
+          <div>
+            <%= f.file_field :avatar, accept: "image/*", class: "block w-full text-sm text-app-muted" %>
+            <p class="text-app-muted text-xs mt-2">Square images look best. JPG, PNG or GIF.</p>
+          </div>
+        </div>
+      </div>
+
+      <%# Privacy %>
+      <div class="app-surface rounded-2xl border p-6">
+        <h2 class="text-lg font-semibold">Privacy</h2>
+        <p class="text-app-muted text-sm mb-4">Control who can reach you.</p>
+
+        <label class="flex items-start gap-3 cursor-pointer">
+          <%= f.check_box :accepts_friend_requests, class: "mt-0.5 h-4 w-4 rounded" %>
+          <span>
+            <span class="block font-medium">Allow incoming friend requests</span>
+            <span class="block text-sm text-app-muted">
+              When off, others can't send you friend requests, and neither of you is notified of the attempt.
+            </span>
+          </span>
+        </label>
+      </div>
+
+      <%= f.button class: "btn btn-primary" do %>
+        <%= icon(:check) %> Save changes
+      <% end %>
+    <% end %>
+  </div>
+</div>

@@ -9,8 +9,9 @@
       <%= form_with model: @friendship, url: friendships_path, method: :post, class: "flex gap-2" do |f| %>
         <%= f.email_field :email, placeholder: "friend@example.com", required: true,
               class: "flex-1 rounded-xl border px-3 py-2 text-sm app-field" %>
-        <%= f.submit "Send request",
-              class: "rounded-xl btn-primary px-4 py-2 text-sm cursor-pointer" %>
+        <%= f.button class: "btn btn-primary shrink-0" do %>
+          <%= icon(:send) %> Send request
+        <% end %>
       <% end %>
     </div>
 
@@ -21,12 +22,16 @@
       <% else %>
         <ul class="app-divide rounded-2xl border app-surface">
           <% @friends.each do |friend| %>
-            <li class="flex items-center justify-between p-3 text-sm">
-              <span><%= friend.email %></span>
-              <%= button_to "Remove", friendship_path(current_user.friendship_with(friend)),
-                    method: :delete,
-                    form: { data: { turbo_confirm: "Remove #{friend.email} from your friends?" } },
-                    class: "link-danger" %>
+            <li class="flex items-center justify-between gap-2 p-3 text-sm">
+              <span class="flex items-center gap-2 min-w-0">
+                <%= user_avatar(friend, classes: "h-8 w-8 text-xs") %>
+                <span class="truncate"><%= friend.email %></span>
+              </span>
+              <%= button_to friendship_path(current_user.friendship_with(friend)),
+                    method: :delete, class: "btn btn-danger btn-sm shrink-0",
+                    form: { data: { turbo_confirm: "Remove #{friend.email} from your friends?" } } do %>
+                <%= icon(:trash) %> Remove
+              <% end %>
             </li>
           <% end %>
         </ul>
@@ -42,13 +47,18 @@
       <% else %>
         <ul class="app-divide rounded-2xl border app-surface">
           <% @received_requests.each do |request| %>
-            <li class="flex items-center justify-between p-3 text-sm">
-              <span><%= request.user.email %></span>
-              <div class="flex gap-2">
-                <%= button_to "Accept", accept_friendship_path(request), method: :patch,
-                      class: "rounded-xl btn-primary px-3 py-1.5" %>
-                <%= button_to "Reject", reject_friendship_path(request), method: :patch,
-                      class: "rounded-xl btn-muted px-3 py-1.5" %>
+            <li class="flex items-center justify-between gap-2 p-3 text-sm">
+              <span class="flex items-center gap-2 min-w-0">
+                <%= user_avatar(request.user, classes: "h-8 w-8 text-xs") %>
+                <span class="truncate"><%= request.user.email %></span>
+              </span>
+              <div class="flex gap-2 shrink-0">
+                <%= button_to accept_friendship_path(request), method: :patch, class: "btn btn-primary btn-sm" do %>
+                  <%= icon(:check) %> Accept
+                <% end %>
+                <%= button_to reject_friendship_path(request), method: :patch, class: "btn btn-muted btn-sm" do %>
+                  <%= icon(:x) %> Reject
+                <% end %>
               </div>
             </li>
           <% end %>
@@ -63,10 +73,14 @@
       <% else %>
         <ul class="app-divide rounded-2xl border app-surface">
           <% @sent_requests.each do |request| %>
-            <li class="flex items-center justify-between p-3 text-sm">
-              <span><%= request.friend.email %> <span class="text-app-muted">· pending</span></span>
-              <%= button_to "Cancel", friendship_path(request), method: :delete,
-                    class: "link-danger" %>
+            <li class="flex items-center justify-between gap-2 p-3 text-sm">
+              <span class="flex items-center gap-2 min-w-0">
+                <%= user_avatar(request.friend, classes: "h-8 w-8 text-xs") %>
+                <span class="truncate"><%= request.friend.email %> <span class="text-app-muted">· pending</span></span>
+              </span>
+              <%= button_to friendship_path(request), method: :delete, class: "btn btn-danger btn-sm shrink-0" do %>
+                <%= icon(:x) %> Cancel
+              <% end %>
             </li>
           <% end %>
         </ul>

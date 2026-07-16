@@ -6,6 +6,8 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
   resource :settings, only: [ :show, :update ]
+  get "settings/account", to: "settings#account", as: :account_settings
+  patch "settings/account", to: "settings#update_account"
 
   resources :friendships, only: [ :index, :create, :destroy ] do
     member do

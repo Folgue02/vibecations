@@ -2,8 +2,9 @@
 
 <div class="flex items-center justify-between mb-6">
   <h1 class="text-2xl font-bold">Your vacations</h1>
-  <%= link_to "New vacation", new_vacation_path,
-        class: "rounded-xl btn-primary px-4 py-2 text-sm" %>
+  <%= link_to new_vacation_path, class: "btn btn-primary" do %>
+    <%= icon(:plus) %> New vacation
+  <% end %>
 </div>
 
 <% if @vacations.empty? %>

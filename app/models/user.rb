@@ -10,6 +10,10 @@ class User < ApplicationRecord
 
   validates :theme, inclusion: { in: THEMES }
 
+  # Square profile picture, served at its original size (no image processor
+  # required — see the banner_photo note on Vacation).
+  has_one_attached :avatar
+
   # Friend requests this user sent / received. Friendship is directional in the
   # table but conceptually mutual once accepted (see #friends).
   has_many :friendships, dependent: :destroy
@@ -29,12 +33,12 @@ class User < ApplicationRecord
 
   # Pending requests this user still needs to answer.
   def pending_received_requests
-    received_friendships.pending.includes(:user)
+    received_friendships.pending.includes(user: { avatar_attachment: :blob })
   end
 
   # Requests this user has sent that are still awaiting an answer.
   def pending_sent_requests
-    friendships.pending.includes(:friend)
+    friendships.pending.includes(friend: { avatar_attachment: :blob })
   end
 
   # The friendship record between this user and +other+ in either direction,

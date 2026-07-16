@@ -33,6 +33,8 @@
       <%= f.text_area :description, rows: 2, class: "mt-1 block w-full rounded-xl border px-3 py-2 app-field" %>
     </div>
 
-    <%= f.submit "Add event", class: "rounded-xl btn-primary px-4 py-2 text-sm cursor-pointer" %>
+    <%= f.button class: "btn btn-primary" do %>
+      <%= icon(:plus) %> Add event
+    <% end %>
   <% end %>
 </div>
