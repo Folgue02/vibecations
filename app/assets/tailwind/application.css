@@ -1,6 +1,231 @@
 @import "tailwindcss";
 
-/* Class-based dark mode: `dark:` utilities apply when <html> (or any ancestor)
-   carries the `dark` class, which the theme Stimulus controller toggles and the
-   no-flash script in the layout head sets on first paint. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* ---------------------------------------------------------------------------
+   Theming
+   Each theme is a set of design tokens selected by [data-theme] on <html>
+   (rendered from the signed-in user's saved theme). Surfaces are frosted glass
+   (translucent + backdrop-blur) floating over a gradient-and-blur background
+   built entirely from layered radial/linear gradients — no images.
+   The semantic component classes below are what the views actually use, so
+   adding or tuning a theme never requires touching markup.
+--------------------------------------------------------------------------- */
+
+@layer base {
+  /* Light (default, also applies to signed-out pages) */
+  :root,
+  [data-theme="light"] {
+    --bg-base: #f5f7fb;
+    --app-bg:
+      radial-gradient(60rem 60rem at 12% -10%, #e0e7ff 0%, transparent 55%),
+      radial-gradient(50rem 50rem at 95% 5%, #f5e8ff 0%, transparent 50%),
+      radial-gradient(45rem 45rem at 50% 115%, #e0f2fe 0%, transparent 55%),
+      linear-gradient(160deg, #f8fafc, #eef2f7);
+    --text: #0f172a;
+    --muted: #5b6472;
+    --surface: rgba(255, 255, 255, 0.72);
+    --surface-border: rgba(15, 23, 42, 0.08);
+    --field: rgba(255, 255, 255, 0.9);
+    --field-border: rgba(15, 23, 42, 0.15);
+    --accent: #4f46e5;
+    --accent-hover: #6366f1;
+    --on-accent: #ffffff;
+    --danger: #dc2626;
+  }
+
+  /* Dark */
+  [data-theme="dark"] {
+    --bg-base: #0b1120;
+    --app-bg:
+      radial-gradient(60rem 60rem at 10% -10%, #1e293b 0%, transparent 55%),
+      radial-gradient(50rem 50rem at 95% 0%, #312e81 0%, transparent 48%),
+      radial-gradient(45rem 45rem at 55% 120%, #0f766e 0%, transparent 55%),
+      linear-gradient(160deg, #0b1120, #111827);
+    --text: #e6e9ef;
+    --muted: #9aa6b8;
+    --surface: rgba(30, 41, 59, 0.62);
+    --surface-border: rgba(255, 255, 255, 0.09);
+    --field: rgba(15, 23, 42, 0.55);
+    --field-border: rgba(255, 255, 255, 0.14);
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --on-accent: #ffffff;
+    --danger: #f87171;
+  }
+
+  /* Sakura — soft, cute, pink blossoms */
+  [data-theme="sakura"] {
+    --bg-base: #fff1f6;
+    --app-bg:
+      radial-gradient(55rem 55rem at 15% -10%, #ffd3e5 0%, transparent 55%),
+      radial-gradient(48rem 48rem at 95% 5%, #fbcfe8 0%, transparent 50%),
+      radial-gradient(50rem 50rem at 45% 118%, #fde4e1 0%, transparent 55%),
+      linear-gradient(160deg, #fff1f6, #ffe4ef);
+    --text: #6b1e3f;
+    --muted: #b06a86;
+    --surface: rgba(255, 255, 255, 0.66);
+    --surface-border: rgba(190, 24, 93, 0.16);
+    --field: rgba(255, 255, 255, 0.85);
+    --field-border: rgba(190, 24, 93, 0.25);
+    --accent: #ec4899;
+    --accent-hover: #f472b6;
+    --on-accent: #ffffff;
+    --danger: #e11d48;
+  }
+
+  /* Tropical — deep jungle green fading to bright tropical green */
+  [data-theme="tropical"] {
+    --bg-base: #04231f;
+    --app-bg:
+      radial-gradient(58rem 58rem at 12% -12%, #065f46 0%, transparent 55%),
+      radial-gradient(52rem 52rem at 96% 4%, #15803d 0%, transparent 50%),
+      radial-gradient(50rem 50rem at 50% 120%, #22c55e 0%, transparent 58%),
+      linear-gradient(160deg, #04231f, #064e3b);
+    --text: #e9fff6;
+    --muted: #98c9b7;
+    --surface: rgba(6, 55, 47, 0.55);
+    --surface-border: rgba(167, 243, 208, 0.16);
+    --field: rgba(3, 40, 33, 0.55);
+    --field-border: rgba(167, 243, 208, 0.2);
+    --accent: #10b981;
+    --accent-hover: #34d399;
+    --on-accent: #04231f;
+    --danger: #fb7185;
+  }
+
+  /* Deep Sea — dark ocean blues */
+  [data-theme="deep_sea"] {
+    --bg-base: #04121f;
+    --app-bg:
+      radial-gradient(58rem 58rem at 12% -12%, #0c4a6e 0%, transparent 55%),
+      radial-gradient(52rem 52rem at 96% 2%, #1e3a8a 0%, transparent 50%),
+      radial-gradient(50rem 50rem at 52% 120%, #0891b2 0%, transparent 58%),
+      linear-gradient(160deg, #04121f, #082f49);
+    --text: #e2f2ff;
+    --muted: #86a9c6;
+    --surface: rgba(8, 47, 73, 0.55);
+    --surface-border: rgba(186, 230, 253, 0.15);
+    --field: rgba(4, 26, 43, 0.55);
+    --field-border: rgba(186, 230, 253, 0.18);
+    --accent: #0ea5e9;
+    --accent-hover: #38bdf8;
+    --on-accent: #ffffff;
+    --danger: #fb7185;
+  }
+
+  body {
+    min-height: 100vh;
+    color: var(--text);
+    background-color: var(--bg-base);
+    background-image: var(--app-bg);
+    background-attachment: fixed;
+    background-size: cover;
+  }
+}
+
+@layer components {
+  /* Frosted-glass surface for cards, the navbar, and asides. Pair in markup
+     with border + rounded utilities; this class supplies colour + blur. */
+  .app-surface {
+    background-color: var(--surface);
+    border-color: var(--surface-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .app-field {
+    background-color: var(--field);
+    border-color: var(--field-border);
+    color: var(--text);
+  }
+  .app-field::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .app-field:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 30%, transparent);
+  }
+
+  .text-app-muted {
+    color: var(--muted);
+  }
+
+  .btn-primary {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .btn-primary:hover {
+    background-color: var(--accent-hover);
+  }
+
+  .link-accent {
+    color: var(--accent);
+  }
+  .link-accent:hover {
+    color: var(--accent-hover);
+  }
+
+  .link-nav {
+    color: var(--muted);
+  }
+  .link-nav:hover {
+    color: var(--accent);
+  }
+
+  .link-danger {
+    color: var(--danger);
+  }
+  .link-danger:hover {
+    color: color-mix(in oklab, var(--danger) 75%, white);
+  }
+
+  /* Accent gradient used for the vacation banner placeholder. */
+  .banner-gradient {
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-hover));
+  }
+
+  /* A preview tile that renders a given theme's background: put the option's
+     `data-theme` on the element itself and the token resolves locally. */
+  .theme-swatch {
+    background-color: var(--bg-base);
+    background-image: var(--app-bg);
+    background-size: cover;
+    background-position: center;
+  }
+
+  /* Theme-aware list dividers (replacement for divide-y + a fixed colour). */
+  .app-divide > * + * {
+    border-top: 1px solid var(--surface-border);
+  }
+
+  /* Subtle secondary button that adapts to the theme's text colour. */
+  .btn-muted {
+    background-color: color-mix(in oklab, var(--text) 12%, transparent);
+    color: var(--text);
+  }
+  .btn-muted:hover {
+    background-color: color-mix(in oklab, var(--text) 20%, transparent);
+  }
+
+  /* Theme picker cards on the settings page; the radio precedes the card. */
+  .theme-card {
+    border: 1px solid var(--surface-border);
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  input:checked + .theme-card {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  .flash-notice {
+    background-color: color-mix(in oklab, #10b981 16%, transparent);
+    border-color: color-mix(in oklab, #10b981 42%, transparent);
+    color: var(--text);
+  }
+  .flash-alert {
+    background-color: color-mix(in oklab, #ef4444 16%, transparent);
+    border-color: color-mix(in oklab, #ef4444 42%, transparent);
+    color: var(--text);
+  }
+}

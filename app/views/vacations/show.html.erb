@@ -2,17 +2,17 @@
 <% is_author = @vacation.author_id == current_user.id %>
 
 <article class="space-y-8">
-  <header class="rounded-lg overflow-hidden border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+  <header class="rounded-lg overflow-hidden border app-surface">
     <% if @vacation.banner_photo.attached? %>
       <%= image_tag @vacation.banner_photo, class: "h-48 w-full object-cover" %>
     <% else %>
-      <div class="h-48 w-full bg-gradient-to-r from-indigo-400 to-sky-400"></div>
+      <div class="h-48 w-full banner-gradient"></div>
     <% end %>
     <div class="p-6">
       <div class="flex items-start justify-between">
         <div>
           <h1 class="text-2xl font-bold"><%= @vacation.name %></h1>
-          <p class="text-sm text-gray-500 mt-1 dark:text-gray-400">
+          <p class="text-sm text-app-muted mt-1">
             <%= @vacation.start_date.strftime("%B %-d, %Y") %>
             <% if @vacation.end_date %> – <%= @vacation.end_date.strftime("%B %-d, %Y") %><% end %>
             · created by <%= @vacation.author.email %>
@@ -20,15 +20,15 @@
         </div>
         <% if is_author %>
           <div class="flex gap-3 text-sm">
-            <%= link_to "Edit", edit_vacation_path(@vacation), class: "text-indigo-600 hover:text-indigo-500 dark:text-indigo-400" %>
+            <%= link_to "Edit", edit_vacation_path(@vacation), class: "link-accent" %>
             <%= button_to "Delete", @vacation, method: :delete,
                   form: { data: { turbo_confirm: "Delete this vacation and all its events?" } },
-                  class: "text-red-600 hover:text-red-500 dark:text-red-400" %>
+                  class: "link-danger" %>
           </div>
         <% end %>
       </div>
       <% if @vacation.description.present? %>
-        <p class="mt-4 text-gray-700 whitespace-pre-line dark:text-gray-300"><%= @vacation.description %></p>
+        <p class="mt-4 whitespace-pre-line"><%= @vacation.description %></p>
       <% end %>
     </div>
   </header>
@@ -37,33 +37,33 @@
     <div class="md:col-span-2 space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-xl font-semibold">Events</h2>
-        <span class="text-sm text-gray-500 dark:text-gray-400">Total expected: <%= number_to_currency(@events.sum { |e| e.expected_price || 0 }) %></span>
+        <span class="text-sm text-app-muted">Total expected: <%= number_to_currency(@events.sum { |e| e.expected_price || 0 }) %></span>
       </div>
 
       <% if @events.empty? %>
-        <p class="text-gray-500 dark:text-gray-400">No events yet. Add the first place or activity below.</p>
+        <p class="text-app-muted">No events yet. Add the first place or activity below.</p>
       <% else %>
-        <ul class="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800">
+        <ul class="app-divide rounded-lg border app-surface">
           <% @events.each do |event| %>
             <li class="flex items-center justify-between p-4">
               <div>
                 <div class="flex items-center gap-2">
-                  <span class="rounded-full px-2 py-0.5 text-xs font-medium <%= event.place? ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200" %>">
+                  <span class="rounded-full px-2 py-0.5 text-xs font-medium <%= event.place? ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800" %>">
                     <%= event.kind.capitalize %>
                   </span>
                   <span class="font-medium"><%= event.name %></span>
                 </div>
-                <p class="text-sm text-gray-500 mt-1 dark:text-gray-400">
+                <p class="text-sm text-app-muted mt-1">
                   <% if event.scheduled_at %><%= event.scheduled_at.strftime("%b %-d, %Y · %H:%M") %> · <% end %>
                   <%= event.expected_price ? number_to_currency(event.expected_price) : "No price set" %>
                 </p>
                 <% if event.description.present? %>
-                  <p class="text-sm text-gray-600 mt-1 dark:text-gray-300"><%= event.description %></p>
+                  <p class="text-sm text-app-muted mt-1"><%= event.description %></p>
                 <% end %>
               </div>
               <%= button_to "Remove", event_path(event), method: :delete,
                     form: { data: { turbo_confirm: "Remove this event?" } },
-                    class: "text-sm text-red-600 hover:text-red-500 dark:text-red-400" %>
+                    class: "text-sm link-danger" %>
             </li>
           <% end %>
         </ul>
@@ -77,14 +77,14 @@
       <ul class="space-y-1 text-sm">
         <li class="flex items-center justify-between">
           <span><%= @vacation.author.email %></span>
-          <span class="text-xs text-gray-400 dark:text-gray-500">author</span>
+          <span class="text-xs text-app-muted">author</span>
         </li>
         <% @vacation.memberships.includes(:user).each do |membership| %>
           <li class="flex items-center justify-between">
             <span><%= membership.user.email %></span>
             <% if is_author %>
               <%= button_to "Remove", membership_path(membership), method: :delete,
-                    class: "text-xs text-red-600 hover:text-red-500 dark:text-red-400" %>
+                    class: "text-xs link-danger" %>
             <% end %>
           </li>
         <% end %>
@@ -96,11 +96,11 @@
           <%= form_with url: vacation_memberships_path(@vacation), method: :post, class: "mt-3 flex gap-2" do %>
             <%= select_tag :user_id,
                   options_from_collection_for_select(addable_friends, :id, :email),
-                  class: "flex-1 rounded-md border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100" %>
-            <%= submit_tag "Add", class: "rounded-md bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-500 cursor-pointer" %>
+                  class: "flex-1 rounded-md border px-2 py-1.5 text-sm app-field" %>
+            <%= submit_tag "Add", class: "rounded-md btn-primary px-3 py-1.5 text-sm cursor-pointer" %>
           <% end %>
         <% else %>
-          <p class="text-xs text-gray-400 dark:text-gray-500">All your friends are already members, or you have no friends to add yet.</p>
+          <p class="text-xs text-app-muted">All your friends are already members, or you have no friends to add yet.</p>
         <% end %>
       <% end %>
     </aside>

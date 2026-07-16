@@ -29,6 +29,12 @@ class UserTest < ActiveSupport::TestCase
     assert_equal [ incoming ], @alice.pending_received_requests.to_a
   end
 
+  test "theme must be one of the allowed themes" do
+    @alice.theme = "neon"
+    assert_not @alice.valid?
+    assert_includes @alice.errors[:theme], "is not included in the list"
+  end
+
   test "friendship_with finds the record in either direction" do
     friendship = Friendship.create!(user: @bob, friend: @alice, status: :pending)
 

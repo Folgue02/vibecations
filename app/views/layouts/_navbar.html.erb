@@ -1,23 +1,25 @@
-<nav class="bg-white border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700">
+<nav class="app-surface border-b">
   <div class="container mx-auto max-w-5xl px-5">
     <div class="flex h-16 items-center justify-between">
-      <%= link_to "Vibecations", root_path, class: "text-xl font-bold text-indigo-600 dark:text-indigo-400" %>
+      <%= link_to "Vibecations", root_path, class: "text-xl font-bold link-accent" %>
 
       <div class="flex items-center gap-4 text-sm">
         <% if user_signed_in? %>
-          <%= link_to "Vacations", vacations_path, class: "text-gray-700 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400" %>
-          <%= link_to "Friends", friendships_path, class: "text-gray-700 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400" %>
-          <span class="text-gray-300 dark:text-gray-600">|</span>
-          <span class="text-gray-500 dark:text-gray-400"><%= current_user.email %></span>
-          <%= button_to "Sign out", destroy_user_session_path, method: :delete,
-                class: "text-gray-700 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400" %>
+          <%= link_to "Vacations", vacations_path, class: "link-nav" %>
+          <%= link_to "Friends", friendships_path, class: "link-nav" %>
+          <span class="text-app-muted opacity-40">|</span>
+          <span class="text-app-muted"><%= current_user.email %></span>
+          <%= button_to "Sign out", destroy_user_session_path, method: :delete, class: "link-nav" %>
+          <%= link_to settings_path, class: "link-nav flex items-center", aria: { label: "Settings" }, title: "Settings" do %>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.53 1.53 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.53 1.53 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.53 1.53 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.532 1.532 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.53 1.53 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.53 1.53 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.53 1.53 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
+            </svg>
+          <% end %>
         <% else %>
-          <%= link_to "Sign in", new_user_session_path, class: "text-gray-700 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400" %>
+          <%= link_to "Sign in", new_user_session_path, class: "link-nav" %>
           <%= link_to "Sign up", new_user_registration_path,
-                class: "rounded-md bg-indigo-600 px-3 py-1.5 text-white hover:bg-indigo-500" %>
+                class: "rounded-md btn-primary px-3 py-1.5" %>
         <% end %>
-
-        <%= render "layouts/theme_toggle" %>
       </div>
     </div>
   </div>

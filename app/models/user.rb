@@ -4,6 +4,12 @@ class User < ApplicationRecord
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable
 
+  # Selectable UI themes, in display order. See the settings page and the
+  # [data-theme] token definitions in app/assets/tailwind/application.css.
+  THEMES = %w[light dark sakura tropical deep_sea].freeze
+
+  validates :theme, inclusion: { in: THEMES }
+
   # Friend requests this user sent / received. Friendship is directional in the
   # table but conceptually mutual once accepted (see #friends).
   has_many :friendships, dependent: :destroy
