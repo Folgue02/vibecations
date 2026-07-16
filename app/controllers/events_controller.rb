@@ -1,13 +1,13 @@
 class EventsController < ApplicationController
   before_action :set_vacation, only: [ :new, :create ]
   before_action :set_event, only: :destroy
-  before_action :require_participant
+  before_action :require_event_manager
 
   def new
     @event = @vacation.events.build
   end
 
-  # Any participant (author or member) can add an event to the vacation.
+  # The author and guides may add events; tourists can only view them.
   def create
     @event = @vacation.events.build(event_params)
 
@@ -34,8 +34,8 @@ class EventsController < ApplicationController
     @vacation = @event.vacation
   end
 
-  def require_participant
-    head :forbidden unless @vacation.participant?(current_user)
+  def require_event_manager
+    head :forbidden unless @vacation.manages_events?(current_user)
   end
 
   def event_params

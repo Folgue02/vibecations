@@ -23,8 +23,10 @@
       <p class="text-sm text-app-muted mt-1"><%= event.description %></p>
     <% end %>
   </div>
-  <%= button_to event_path(event), method: :delete, class: "btn btn-danger btn-sm shrink-0",
-        form: { data: { turbo_confirm: "Remove this event?" } } do %>
-    <%= icon(:trash) %> Remove
+  <% if local_assigns.fetch(:manageable, false) %>
+    <%= button_to event_path(event), method: :delete, class: "btn btn-danger btn-sm shrink-0",
+          form: { data: { turbo_confirm: "Remove this event?" } } do %>
+      <%= icon(:trash) %> Remove
+    <% end %>
   <% end %>
 </div>

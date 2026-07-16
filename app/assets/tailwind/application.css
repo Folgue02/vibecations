@@ -256,6 +256,12 @@
     color: var(--accent);
   }
 
+  /* Small count badge next to navbar links. */
+  .nav-count {
+    background-color: color-mix(in oklab, var(--accent) 16%, transparent);
+    color: var(--accent);
+  }
+
   /* Left-hand settings navigation items. */
   .settings-nav-item {
     color: var(--muted);

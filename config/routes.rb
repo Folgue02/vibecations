@@ -18,7 +18,12 @@ Rails.application.routes.draw do
 
   resources :vacations do
     resources :events, only: [ :new, :create, :destroy ], shallow: true
-    resources :memberships, only: [ :create, :destroy ], shallow: true
+    resources :memberships, only: [ :create, :update, :destroy ], shallow: true do
+      member do
+        patch :accept
+        patch :reject
+      end
+    end
   end
 
   # Signed-in users land on their vacations; everyone else on the marketing page.

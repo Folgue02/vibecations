@@ -8,6 +8,7 @@ class VacationsController < ApplicationController
     @joined_vacations = current_user.joined_vacations
                                     .where.not(author_id: current_user.id)
                                     .order(start_date: :desc)
+    @invitations = current_user.pending_vacation_invitations
   end
 
   def show

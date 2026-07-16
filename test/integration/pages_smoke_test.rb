@@ -39,6 +39,16 @@ class PagesSmokeTest < ActionDispatch::IntegrationTest
     assert_select "form"
   end
 
+  test "edit vacation shows the breadcrumb trail" do
+    sign_in @alice
+    get edit_vacation_path(@beach)
+    assert_select "nav[aria-label=?]", "Breadcrumb" do
+      assert_select "a", text: "Vacations"
+      assert_select "a", text: @beach.name
+      assert_select "[aria-current=?]", "page", text: "Edit"
+    end
+  end
+
   test "friends page renders" do
     sign_in @alice
     get friendships_path

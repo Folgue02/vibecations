@@ -8,7 +8,7 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
     @beach = vacations(:beach) # author: alice, member: bob
   end
 
-  test "creating a vacation adds selected friends as members" do
+  test "creating a vacation invites selected friends (pending)" do
     Friendship.create!(user: @alice, friend: @carol, status: :accepted)
     sign_in @alice
 
@@ -23,7 +23,9 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
 
     vacation = Vacation.order(:created_at).last
     assert_redirected_to vacation
-    assert_includes vacation.members, @carol
+    invitation = vacation.memberships.find_by(user: @carol)
+    assert invitation.pending?
+    assert_not_includes vacation.members, @carol
   end
 
   test "creating a vacation ignores non-friend member ids" do

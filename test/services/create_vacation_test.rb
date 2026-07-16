@@ -17,7 +17,7 @@ class CreateVacationTest < ActiveSupport::TestCase
     assert_equal @alice, vacation.author
   end
 
-  test "adds only real friends as members" do
+  test "invites only real friends (as pending tourists)" do
     Friendship.create!(user: @alice, friend: @bob, status: :accepted)
 
     vacation = CreateVacation.call(
@@ -26,7 +26,10 @@ class CreateVacationTest < ActiveSupport::TestCase
       member_ids: [ @bob.id, @carol.id ] # carol is not a friend
     )
 
-    assert_equal [ @bob ], vacation.members.to_a
+    invitations = vacation.memberships.to_a
+    assert_equal [ @bob ], invitations.map(&:user)
+    assert invitations.all? { |m| m.pending? && m.tourist? }
+    assert_empty vacation.members # not members until accepted
   end
 
   test "returns an unsaved vacation with errors when invalid" do

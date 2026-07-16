@@ -5,8 +5,20 @@
 
       <div class="flex items-center gap-4 text-sm">
         <% if user_signed_in? %>
-          <%= link_to "Vacations", vacations_path, class: "link-nav" %>
-          <%= link_to "Friends", friendships_path, class: "link-nav" %>
+          <% vacations_count = current_user.vacations.count + current_user.joined_vacations.count %>
+          <%= link_to vacations_path, class: "link-nav inline-flex items-center gap-1.5" do %>
+            Vacations
+            <% if vacations_count.positive? %>
+              <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= vacations_count %></span>
+            <% end %>
+          <% end %>
+          <% friends_count = current_user.friends.count %>
+          <%= link_to friendships_path, class: "link-nav inline-flex items-center gap-1.5" do %>
+            Friends
+            <% if friends_count.positive? %>
+              <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= friends_count %></span>
+            <% end %>
+          <% end %>
           <span class="text-app-muted opacity-40">|</span>
           <%= link_to account_settings_path, class: "flex items-center gap-2 text-app-muted hover:opacity-80", title: "Account settings" do %>
             <%= user_avatar(current_user, classes: "h-7 w-7 text-xs") %>

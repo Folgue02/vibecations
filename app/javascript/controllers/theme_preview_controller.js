@@ -1,17 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Live-previews a theme on the settings page by swapping the [data-theme] token
-// on <body> as the user picks a radio option. The token lives on <body> (not
-// <html>) so Turbo Drive re-renders it on every visit: an unsaved preview is
-// discarded on navigation, and a saved theme applies immediately after the
-// redirect. The choice isn't persisted until the form is submitted.
-//
-// The swap is wrapped in a View Transition so the whole page (gradient
-// background included) cross-fades between themes instead of snapping. CSS
-// gradients can't be animated with `transition`, so this is the clean way to
-// soften the change; browsers without the API just apply it instantly.
+// Applies a theme the moment its option is chosen and immediately persists the
+// choice — no separate "Save" step. The [data-theme] token lives on <body> so
+// the swap is instant (and cross-fades via the View Transitions API); the form
+// is then submitted in the background to save it. The server responds 204, so
+// there's no page re-render or flash.
 export default class extends Controller {
-  preview(event) {
+  choose(event) {
     const theme = event.target.value
     const apply = () => { document.body.dataset.theme = theme }
 
@@ -20,5 +15,7 @@ export default class extends Controller {
     } else {
       apply()
     }
+
+    this.element.requestSubmit()
   }
 }

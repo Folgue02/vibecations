@@ -17,7 +17,7 @@ class SettingsFlowTest < ActionDispatch::IntegrationTest
   test "updates the theme" do
     sign_in @alice
     patch settings_path, params: { user: { theme: "tropical" } }
-    assert_redirected_to settings_path
+    assert_response :no_content
     assert_equal "tropical", @alice.reload.theme
   end
 

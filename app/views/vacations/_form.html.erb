@@ -41,7 +41,7 @@
 
   <% if vacation.new_record? && current_user.friends.any? %>
     <fieldset>
-      <legend class="text-sm font-medium text-app-muted">Add friends as members</legend>
+      <legend class="text-sm font-medium text-app-muted">Invite friends (as tourists)</legend>
       <div class="mt-2 space-y-1">
         <% current_user.friends.each do |friend| %>
           <label class="flex items-center gap-2 text-sm">

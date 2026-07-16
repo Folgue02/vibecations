@@ -20,10 +20,20 @@ class User < ApplicationRecord
   has_many :received_friendships, class_name: "Friendship",
            foreign_key: :friend_id, inverse_of: :friend, dependent: :destroy
 
-  # Vacations this user owns, and the ones they belong to as a member.
+  # Vacations this user owns, and the ones they belong to as an accepted member.
   has_many :vacations, foreign_key: :author_id, inverse_of: :author, dependent: :destroy
   has_many :memberships, dependent: :destroy
-  has_many :joined_vacations, through: :memberships, source: :vacation
+  has_many :accepted_memberships, -> { accepted }, class_name: "Membership"
+  has_many :joined_vacations, through: :accepted_memberships, source: :vacation
+  # Invitations this user sent to others; keep the records but drop the pointer
+  # if the inviter is deleted.
+  has_many :sent_invitations, class_name: "Membership",
+           foreign_key: :invited_by_id, inverse_of: :invited_by, dependent: :nullify
+
+  # Pending vacation invitations awaiting this user's answer.
+  def pending_vacation_invitations
+    memberships.pending.includes(:vacation, :invited_by)
+  end
 
   # Users connected to this one through an accepted friendship, in either
   # direction.

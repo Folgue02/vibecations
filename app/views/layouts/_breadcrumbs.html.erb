@@ -1,0 +1,19 @@
+<% if breadcrumbs.any? %>
+  <nav aria-label="Breadcrumb" class="mb-6">
+    <ol class="flex flex-wrap items-center gap-1.5 text-sm">
+      <% breadcrumbs.each_with_index do |crumb, i| %>
+        <% last = i == breadcrumbs.size - 1 %>
+        <li class="flex items-center gap-1.5 min-w-0">
+          <% if i.positive? %>
+            <%= icon(:chevron, classes: "h-4 w-4 text-app-muted opacity-60 shrink-0") %>
+          <% end %>
+          <% if crumb[:path] && !last %>
+            <%= link_to crumb[:label], crumb[:path], class: "link-nav truncate" %>
+          <% else %>
+            <span class="truncate <%= last ? "font-medium" : "text-app-muted" %>"<%= ' aria-current="page"'.html_safe if last %>><%= crumb[:label] %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  </nav>
+<% end %>

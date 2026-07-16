@@ -1,3 +1,5 @@
 bob_in_beach:
   vacation: beach
   user: bob
+  role: guide
+  status: accepted

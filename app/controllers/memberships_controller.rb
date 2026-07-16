@@ -1,33 +1,73 @@
 class MembershipsController < ApplicationController
-  before_action :set_vacation_for_create, only: :create
-  before_action :set_membership, only: :destroy
-  before_action :require_author
+  before_action :set_vacation, only: :create
+  before_action :set_membership, only: [ :update, :destroy, :accept, :reject ]
 
-  # The author adds one of their friends to the vacation.
+  # Invite one of the current user's friends to the vacation with a role. This
+  # creates a pending invitation the friend must accept. Guides may invite only
+  # tourists; the author may invite either role.
   def create
-    friend = current_user.friends.find_by(id: params[:user_id])
+    role = Membership.roles.key?(params[:role]) ? params[:role] : "tourist"
 
+    return head :forbidden unless allowed_to_invite?(role)
+
+    friend = current_user.friends.find_by(id: params[:user_id])
     if friend.nil?
-      redirect_to @vacation, alert: "You can only add your friends as members."
-      return
+      return redirect_to @vacation, alert: "You can only invite your friends."
     end
 
-    membership = @vacation.memberships.build(user: friend)
+    membership = @vacation.memberships.build(
+      user: friend, role: role, status: :pending, invited_by: current_user
+    )
     if membership.save
-      redirect_to @vacation, notice: "#{friend.email} added to the vacation."
+      redirect_to @vacation, notice: "Invitation sent to #{friend.email}."
     else
       redirect_to @vacation, alert: membership.errors.full_messages.to_sentence
     end
   end
 
+  # The author promotes/demotes a member (changes their role).
+  def update
+    return head :forbidden unless @vacation.author?(current_user)
+
+    if @membership.update(role: role_param)
+      redirect_to @vacation, notice: "#{@membership.user.email} is now a #{@membership.role_label.downcase}."
+    else
+      redirect_to @vacation, alert: "Couldn't change the role."
+    end
+  end
+
+  # The author removes a member or cancels an invitation; a member can also
+  # remove themselves (leave / decline).
   def destroy
+    return head :forbidden unless @vacation.author?(current_user) || own_membership?
+
     @membership.destroy
-    redirect_to @vacation, notice: "Member removed."
+    if own_membership? && !@vacation.author?(current_user)
+      redirect_to vacations_path, notice: "You left #{@vacation.name}."
+    else
+      redirect_to @vacation, notice: "Member removed."
+    end
+  end
+
+  # The invitee accepts a pending invitation and joins the vacation.
+  def accept
+    return head :forbidden unless own_membership?
+
+    @membership.accepted!
+    redirect_to @vacation, notice: "You joined #{@vacation.name}."
+  end
+
+  # The invitee declines a pending invitation.
+  def reject
+    return head :forbidden unless own_membership?
+
+    @membership.destroy
+    redirect_to vacations_path, notice: "Invitation to #{@vacation.name} declined."
   end
 
   private
 
-  def set_vacation_for_create
+  def set_vacation
     @vacation = Vacation.find(params[:vacation_id])
   end
 
@@ -36,7 +76,19 @@ class MembershipsController < ApplicationController
     @vacation = @membership.vacation
   end
 
-  def require_author
-    head :forbidden unless @vacation.author_id == current_user.id
+  def own_membership?
+    @membership.user_id == current_user.id
+  end
+
+  def allowed_to_invite?(role)
+    if role == "guide"
+      @vacation.author?(current_user)
+    else
+      @vacation.can_add_members?(current_user)
+    end
+  end
+
+  def role_param
+    params.require(:membership).permit(:role)[:role]
   end
 end

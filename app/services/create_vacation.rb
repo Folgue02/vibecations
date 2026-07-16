@@ -1,7 +1,8 @@
-# Creates a vacation for +author+ and, in the same transaction, adds the
-# selected friends as members. Only users who are actually friends with the
-# author can be added, so a tampered member id list can't leak strangers into a
-# trip. Returns the vacation (persisted on success, with errors otherwise).
+# Creates a vacation for +author+ and, in the same transaction, invites the
+# selected friends as tourists (pending invitations they must accept). Only
+# users who are actually friends with the author can be invited, so a tampered
+# id list can't leak strangers into a trip. Returns the vacation (persisted on
+# success, with errors otherwise).
 class CreateVacation
   def self.call(...)
     new(...).call
@@ -19,7 +20,7 @@ class CreateVacation
     ActiveRecord::Base.transaction do
       vacation.save!
       eligible_member_ids(vacation).each do |friend_id|
-        vacation.memberships.create!(user_id: friend_id)
+        vacation.memberships.create!(user_id: friend_id, invited_by: @author, status: :pending, role: :tourist)
       end
     end
 

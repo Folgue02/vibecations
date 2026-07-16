@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_16_092158) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_16_115840) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -67,9 +67,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_092158) do
 
   create_table "memberships", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.bigint "invited_by_id"
+    t.integer "role", default: 0, null: false
+    t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.bigint "vacation_id", null: false
+    t.index ["invited_by_id"], name: "index_memberships_on_invited_by_id"
     t.index ["user_id"], name: "index_memberships_on_user_id"
     t.index ["vacation_id", "user_id"], name: "index_memberships_on_vacation_id_and_user_id", unique: true
     t.index ["vacation_id"], name: "index_memberships_on_vacation_id"
@@ -106,6 +110,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_092158) do
   add_foreign_key "friendships", "users"
   add_foreign_key "friendships", "users", column: "friend_id"
   add_foreign_key "memberships", "users"
+  add_foreign_key "memberships", "users", column: "invited_by_id"
   add_foreign_key "memberships", "vacations"
   add_foreign_key "vacations", "users", column: "author_id"
 end

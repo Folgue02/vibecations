@@ -7,6 +7,33 @@
   <% end %>
 </div>
 
+<% if @invitations.any? %>
+  <section class="mb-8">
+    <h2 class="text-lg font-semibold mb-3">Invitations</h2>
+    <ul class="app-divide rounded-2xl border app-surface">
+      <% @invitations.each do |invitation| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div class="min-w-0">
+            <p class="font-medium truncate"><%= invitation.vacation.name %></p>
+            <p class="text-sm text-app-muted">
+              <%= invitation.invited_by&.email || "The author" %> invited you as
+              <span class="font-medium"><%= invitation.role_label.downcase %></span>
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <%= button_to accept_membership_path(invitation), method: :patch, class: "btn btn-primary btn-sm" do %>
+              <%= icon(:check) %> Accept
+            <% end %>
+            <%= button_to reject_membership_path(invitation), method: :patch, class: "btn btn-muted btn-sm" do %>
+              <%= icon(:x) %> Decline
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
 <% if @vacations.empty? %>
   <p class="text-app-muted">You haven't created any vacations yet.</p>
 <% else %>

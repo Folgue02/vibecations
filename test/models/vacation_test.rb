@@ -23,11 +23,31 @@ class VacationTest < ActiveSupport::TestCase
 
   test "author and members are both participants" do
     @vacation.save!
-    @vacation.members << @bob
+    @vacation.memberships.create!(user: @bob, status: :accepted)
 
     assert @vacation.participant?(@alice)
     assert @vacation.participant?(@bob)
     assert_not @vacation.participant?(users(:carol))
     assert_not @vacation.participant?(nil)
+  end
+
+  test "a pending invitee is not yet a participant" do
+    @vacation.save!
+    @vacation.memberships.create!(user: @bob, status: :pending, invited_by: @alice)
+
+    assert_not @vacation.participant?(@bob)
+    assert_nil @vacation.role_of(@bob)
+  end
+
+  test "role_of reports author, guide, and tourist" do
+    @vacation.save!
+    guide = @vacation.memberships.create!(user: @bob, role: :guide, status: :accepted)
+    tourist = @vacation.memberships.create!(user: users(:carol), role: :tourist, status: :accepted)
+
+    assert_equal :author, @vacation.role_of(@alice)
+    assert_equal :guide, @vacation.role_of(guide.user)
+    assert_equal :tourist, @vacation.role_of(tourist.user)
+    assert @vacation.manages_events?(guide.user)
+    assert_not @vacation.manages_events?(tourist.user)
   end
 end

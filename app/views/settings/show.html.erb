@@ -1,4 +1,6 @@
 <% content_for :title, "Settings" %>
+<% breadcrumb "Settings", settings_path %>
+<% breadcrumb "Appearance" %>
 
 <h1 class="text-2xl font-bold mb-6">Settings</h1>
 
@@ -17,7 +19,7 @@
           <% @themes.each do |theme| %>
             <label class="block cursor-pointer">
               <%= f.radio_button :theme, theme, class: "sr-only peer",
-                    data: { action: "theme-preview#preview" } %>
+                    data: { action: "theme-preview#choose" } %>
               <div class="theme-option flex items-center gap-4 rounded-xl px-3 py-3">
                 <span class="theme-icon-tile grid h-11 w-11 place-items-center rounded-xl shrink-0" data-theme="<%= theme %>">
                   <%= render "settings/theme_icon", theme: theme %>
@@ -31,12 +33,6 @@
                 </svg>
               </div>
             </label>
-          <% end %>
-        </div>
-
-        <div class="mt-6">
-          <%= f.button class: "btn btn-primary" do %>
-            <%= icon(:check) %> Save theme
           <% end %>
         </div>
       <% end %>

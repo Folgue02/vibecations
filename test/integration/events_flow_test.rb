@@ -45,6 +45,17 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_equal Time.zone.local(2026, 8, 2, 12, 0), event.ends_at
   end
 
+  test "a tourist cannot add an event" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    sign_in @carol
+    get new_vacation_event_path(@beach)
+    assert_response :forbidden
+    assert_no_difference -> { @beach.events.count } do
+      post vacation_events_path(@beach), params: { event: { name: "Sneaky", kind: "place" } }
+    end
+    assert_response :forbidden
+  end
+
   test "a stranger cannot add an event" do
     sign_in @carol
     assert_no_difference -> { @beach.events.count } do

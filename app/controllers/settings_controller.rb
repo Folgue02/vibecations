@@ -4,9 +4,12 @@ class SettingsController < ApplicationController
     @themes = User::THEMES
   end
 
+  # Theme is saved the instant an option is chosen (see theme_preview
+  # controller). It's already applied client-side, so a successful save just
+  # returns 204 — no re-render, no flash.
   def update
     if current_user.update(theme_params)
-      redirect_to settings_path, notice: "Theme updated."
+      head :no_content
     else
       @themes = User::THEMES
       render :show, status: :unprocessable_entity
