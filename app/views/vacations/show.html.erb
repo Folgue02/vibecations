@@ -2,7 +2,7 @@
 <% is_author = @vacation.author_id == current_user.id %>
 
 <article class="space-y-8">
-  <header class="rounded-lg overflow-hidden border app-surface">
+  <header class="rounded-2xl overflow-hidden border app-surface">
     <% if @vacation.banner_photo.attached? %>
       <%= image_tag @vacation.banner_photo, class: "h-48 w-full object-cover" %>
     <% else %>
@@ -43,7 +43,7 @@
       <% if @events.empty? %>
         <p class="text-app-muted">No events yet. Add the first place or activity below.</p>
       <% else %>
-        <ul class="app-divide rounded-lg border app-surface">
+        <ul class="app-divide rounded-2xl border app-surface">
           <% @events.each do |event| %>
             <li class="flex items-center justify-between p-4">
               <div>
@@ -96,8 +96,8 @@
           <%= form_with url: vacation_memberships_path(@vacation), method: :post, class: "mt-3 flex gap-2" do %>
             <%= select_tag :user_id,
                   options_from_collection_for_select(addable_friends, :id, :email),
-                  class: "flex-1 rounded-md border px-2 py-1.5 text-sm app-field" %>
-            <%= submit_tag "Add", class: "rounded-md btn-primary px-3 py-1.5 text-sm cursor-pointer" %>
+                  class: "flex-1 rounded-xl border px-2 py-1.5 text-sm app-field" %>
+            <%= submit_tag "Add", class: "rounded-xl btn-primary px-3 py-1.5 text-sm cursor-pointer" %>
           <% end %>
         <% else %>
           <p class="text-xs text-app-muted">All your friends are already members, or you have no friends to add yet.</p>

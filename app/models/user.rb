@@ -6,7 +6,7 @@ class User < ApplicationRecord
 
   # Selectable UI themes, in display order. See the settings page and the
   # [data-theme] token definitions in app/assets/tailwind/application.css.
-  THEMES = %w[light dark sakura tropical deep_sea].freeze
+  THEMES = %w[light dark sakura dark_sakura tropical deep_sea].freeze
 
   validates :theme, inclusion: { in: THEMES }
 

@@ -3,6 +3,7 @@ module ApplicationHelper
     "light" => { label: "Light", description: "Clean and bright" },
     "dark" => { label: "Dark", description: "Easy on the eyes" },
     "sakura" => { label: "Sakura", description: "Soft pink blossoms" },
+    "dark_sakura" => { label: "Dark Sakura", description: "Blossoms at midnight" },
     "tropical" => { label: "Tropical", description: "Deep jungle greens" },
     "deep_sea" => { label: "Deep Sea", description: "Calm ocean blues" }
   }.freeze

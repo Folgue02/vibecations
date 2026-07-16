@@ -4,13 +4,13 @@
 
 <div class="grid gap-8 md:grid-cols-2">
   <section class="space-y-4">
-    <div class="rounded-lg border app-surface p-4">
+    <div class="rounded-2xl border app-surface p-4">
       <h2 class="font-semibold mb-3">Add a friend</h2>
       <%= form_with model: @friendship, url: friendships_path, method: :post, class: "flex gap-2" do |f| %>
         <%= f.email_field :email, placeholder: "friend@example.com", required: true,
-              class: "flex-1 rounded-md border px-3 py-2 text-sm app-field" %>
+              class: "flex-1 rounded-xl border px-3 py-2 text-sm app-field" %>
         <%= f.submit "Send request",
-              class: "rounded-md btn-primary px-4 py-2 text-sm cursor-pointer" %>
+              class: "rounded-xl btn-primary px-4 py-2 text-sm cursor-pointer" %>
       <% end %>
     </div>
 
@@ -19,7 +19,7 @@
       <% if @friends.empty? %>
         <p class="text-sm text-app-muted">You have no friends yet. Send a request to get started.</p>
       <% else %>
-        <ul class="app-divide rounded-lg border app-surface">
+        <ul class="app-divide rounded-2xl border app-surface">
           <% @friends.each do |friend| %>
             <li class="flex items-center justify-between p-3 text-sm">
               <span><%= friend.email %></span>
@@ -40,15 +40,15 @@
       <% if @received_requests.empty? %>
         <p class="text-sm text-app-muted">No pending requests.</p>
       <% else %>
-        <ul class="app-divide rounded-lg border app-surface">
+        <ul class="app-divide rounded-2xl border app-surface">
           <% @received_requests.each do |request| %>
             <li class="flex items-center justify-between p-3 text-sm">
               <span><%= request.user.email %></span>
               <div class="flex gap-2">
                 <%= button_to "Accept", accept_friendship_path(request), method: :patch,
-                      class: "rounded-md btn-primary px-3 py-1.5" %>
+                      class: "rounded-xl btn-primary px-3 py-1.5" %>
                 <%= button_to "Reject", reject_friendship_path(request), method: :patch,
-                      class: "rounded-md btn-muted px-3 py-1.5" %>
+                      class: "rounded-xl btn-muted px-3 py-1.5" %>
               </div>
             </li>
           <% end %>
@@ -61,7 +61,7 @@
       <% if @sent_requests.empty? %>
         <p class="text-sm text-app-muted">No outgoing requests.</p>
       <% else %>
-        <ul class="app-divide rounded-lg border app-surface">
+        <ul class="app-divide rounded-2xl border app-surface">
           <% @sent_requests.each do |request| %>
             <li class="flex items-center justify-between p-3 text-sm">
               <span><%= request.friend.email %> <span class="text-app-muted">· pending</span></span>

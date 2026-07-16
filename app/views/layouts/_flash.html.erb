@@ -1,7 +1,7 @@
 <% flash.each do |type, message| %>
   <% next if message.blank? %>
   <% css = type.to_sym == :alert ? "flash-alert" : "flash-notice" %>
-  <div class="mb-4 rounded-md border px-4 py-3 text-sm <%= css %>">
+  <div class="mb-4 rounded-xl border px-4 py-3 text-sm <%= css %>">
     <%= message %>
   </div>
 <% end %>
