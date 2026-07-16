@@ -14,6 +14,7 @@
   /* Light (default, also applies to signed-out pages) */
   :root,
   [data-theme="light"] {
+    color-scheme: light;
     --bg-base: #f5f7fb;
     /* Lights drift across the top and settle bottom-right. */
     --app-bg:
@@ -35,6 +36,7 @@
 
   /* Dark */
   [data-theme="dark"] {
+    color-scheme: dark;
     --bg-base: #0b1120;
     /* Aurora glow from the top-right corner with a teal pool low-left. */
     --app-bg:
@@ -56,6 +58,7 @@
 
   /* Sakura — soft, cute, pink blossoms */
   [data-theme="sakura"] {
+    color-scheme: light;
     --bg-base: #fff1f6;
     /* Blossoms scattered like falling petals across the whole canvas. */
     --app-bg:
@@ -79,6 +82,7 @@
 
   /* Dark Sakura — pink blossoms glowing against a midnight plum sky */
   [data-theme="dark_sakura"] {
+    color-scheme: dark;
     --bg-base: #170d13;
     /* Blossoms scattered like sakura, but glowing in the dark. */
     --app-bg:
@@ -102,6 +106,7 @@
 
   /* Tropical — deep jungle green fading to bright tropical green */
   [data-theme="tropical"] {
+    color-scheme: dark;
     --bg-base: #04231f;
     /* Bright tropical light rising from the bottom through a dark canopy. */
     --app-bg:
@@ -123,6 +128,7 @@
 
   /* Deep Sea — dark ocean blues */
   [data-theme="deep_sea"] {
+    color-scheme: dark;
     --bg-base: #04121f;
     /* Surface light filtering down from above into the deep dark. */
     --app-bg:
@@ -140,6 +146,13 @@
     --accent-hover: #38bdf8;
     --on-accent: #ffffff;
     --danger: #fb7185;
+  }
+
+  /* Paint the root element in the theme's base colour so a full page load never
+     flashes the browser's white default before <body> is painted. The body's
+     gradient sits on top once rendered. */
+  html {
+    background-color: var(--bg-base);
   }
 
   body {

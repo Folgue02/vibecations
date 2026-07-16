@@ -8,7 +8,13 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   choose(event) {
     const theme = event.target.value
-    const apply = () => { document.body.dataset.theme = theme }
+    const apply = () => {
+      // Both: <body> drives the visible theme (Turbo re-renders it each visit);
+      // <html> drives the root background and color-scheme (native controls,
+      // scrollbars, no-flash canvas).
+      document.documentElement.dataset.theme = theme
+      document.body.dataset.theme = theme
+    }
 
     if (document.startViewTransition) {
       document.startViewTransition(apply)
