@@ -1,10 +1,16 @@
 # Passwords aren't set here; model tests don't authenticate and integration
 # tests sign in with Devise's `sign_in` helper, which skips password checks.
+# friend_code is required + unique; alice has a nickname, the others fall back
+# to email for display.
 alice:
   email: alice@example.com
+  nickname: Alice A.
+  friend_code: "10001"
 
 bob:
   email: bob@example.com
+  friend_code: "10002"
 
 carol:
   email: carol@example.com
+  friend_code: "10003"

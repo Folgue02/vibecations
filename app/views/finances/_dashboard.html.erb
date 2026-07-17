@@ -1,0 +1,58 @@
+<% manageable = local_assigns.fetch(:manageable, false) %>
+<% donut = finance_donut(vacation) %>
+
+<div class="space-y-4">
+  <% if vacation.planned_total.zero? && !vacation.budget_set? %>
+    <p class="text-app-muted">
+      No finances planned yet<%= manageable ? ". Use “Set up finances” to add a budget and expected costs." : "." %>
+    </p>
+  <% else %>
+    <div class="app-surface rounded-2xl border p-5">
+      <div class="flex flex-col sm:flex-row items-center gap-6">
+        <div class="relative h-40 w-40 shrink-0 rounded-full" style="<%= finance_donut_style(donut) %>">
+          <div class="donut-hole absolute inset-[24%] rounded-full flex flex-col items-center justify-center text-center">
+            <span class="text-xs text-app-muted">Planned</span>
+            <span class="font-bold"><%= number_to_currency(vacation.planned_total) %></span>
+          </div>
+        </div>
+        <ul class="flex-1 w-full space-y-1.5 text-sm">
+          <% donut[:slices].each do |s| %>
+            <li class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="h-3 w-3 rounded-full shrink-0" style="background: <%= s[:color] %>"></span>
+                <span class="truncate"><%= s[:label] %></span>
+              </span>
+              <span class="text-app-muted shrink-0"><%= number_to_currency(s[:amount]) %></span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+
+    <% if vacation.budget_set? %>
+      <div class="app-surface rounded-2xl border p-5 space-y-2">
+        <div class="flex items-center justify-between text-sm">
+          <span class="font-medium">Budget</span>
+          <span class="text-app-muted"><%= number_to_currency(vacation.planned_total) %> of <%= number_to_currency(vacation.budget) %></span>
+        </div>
+        <% pct = vacation.budget.positive? ? [ (vacation.planned_total / vacation.budget * 100).to_f, 100 ].min : 0 %>
+        <div class="h-2.5 w-full rounded-full" style="background: color-mix(in oklab, var(--text) 12%, transparent)">
+          <div class="h-2.5 rounded-full" style="width: <%= pct.round(1) %>%; background: <%= vacation.over_budget? ? "#f59e0b" : "var(--accent)" %>"></div>
+        </div>
+        <% if vacation.over_budget? %>
+          <p class="text-sm text-app-muted"><%= number_to_currency(vacation.planned_total - vacation.budget) %> over your budget.</p>
+        <% else %>
+          <p class="text-sm text-app-muted"><%= number_to_currency(vacation.budget_remaining) %> left in the budget.</p>
+        <% end %>
+      </div>
+    <% end %>
+
+    <div class="app-surface rounded-2xl border p-5 flex items-center justify-between text-sm">
+      <span class="font-medium">Per person</span>
+      <span>
+        <%= number_to_currency(vacation.per_person_share) %>
+        <span class="text-app-muted">· across <%= pluralize(vacation.member_ids.size + 1, "person") %></span>
+      </span>
+    </div>
+  <% end %>
+</div>

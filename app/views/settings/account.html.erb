@@ -10,10 +10,12 @@
   <div class="flex-1">
     <%= form_with model: current_user, url: account_settings_path, method: :patch,
           class: "space-y-6" do |f| %>
-      <%# Profile picture %>
-      <div class="app-surface rounded-2xl border p-6">
-        <h2 class="text-lg font-semibold">Profile picture</h2>
-        <p class="text-app-muted text-sm mb-4">Shown next to your name across Vibecations.</p>
+      <%# Profile %>
+      <div class="app-surface rounded-2xl border p-6 space-y-5">
+        <div>
+          <h2 class="text-lg font-semibold">Profile</h2>
+          <p class="text-app-muted text-sm">Your nickname and picture are what others see; your email stays private.</p>
+        </div>
 
         <div class="flex items-center gap-5">
           <%= user_avatar(current_user, classes: "h-20 w-20 text-2xl") %>
@@ -21,6 +23,19 @@
             <%= f.file_field :avatar, accept: "image/*", class: "block w-full text-sm text-app-muted" %>
             <p class="text-app-muted text-xs mt-2">Square images look best. JPG, PNG or GIF.</p>
           </div>
+        </div>
+
+        <div>
+          <%= f.label :nickname, class: "block text-sm font-medium text-app-muted" %>
+          <%= f.text_field :nickname, maxlength: 40, placeholder: "How should we call you?",
+                class: "mt-1 block w-full max-w-sm rounded-xl border px-3 py-2 app-field" %>
+          <p class="text-app-muted text-xs mt-1">Shown across Vibecations. If empty, your email is shown instead.</p>
+        </div>
+
+        <div>
+          <span class="block text-sm font-medium text-app-muted">Friend code</span>
+          <p class="text-xl font-bold tracking-[0.3em] link-accent mt-1"><%= current_user.friend_code %></p>
+          <p class="text-app-muted text-xs mt-1">Share this code so others can send you a friend request.</p>
         </div>
       </div>
 

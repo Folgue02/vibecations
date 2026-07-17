@@ -8,12 +8,62 @@ class Vacation < ApplicationRecord
   has_many :accepted_memberships, -> { accepted }, class_name: "Membership", inverse_of: :vacation
   has_many :members, through: :accepted_memberships, source: :user
   has_many :events, dependent: :destroy
+  has_many :stays, dependent: :destroy
+  has_many :expenses, dependent: :destroy
 
   has_one_attached :banner_photo
 
   validates :name, presence: true
   validates :start_date, presence: true
+  validates :budget, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :end_date_after_start_date
+
+  # ---- Finances ----------------------------------------------------------
+  def budget_set?
+    budget.present?
+  end
+
+  def events_total
+    events.sum { |e| e.expected_price || 0 }
+  end
+
+  def stays_total
+    stays.sum(&:total_cost)
+  end
+
+  def expenses_total
+    expenses.sum(:amount)
+  end
+
+  # Everything planned to be spent on the trip.
+  def planned_total
+    events_total + stays_total + expenses_total
+  end
+
+  def over_budget?
+    budget_set? && planned_total > budget
+  end
+
+  def budget_remaining
+    return nil unless budget_set?
+
+    budget - planned_total
+  end
+
+  # Planned spend divided across the author + accepted members.
+  def per_person_share
+    people = member_ids.size + 1
+    (planned_total / people).round(2)
+  end
+
+  # Trip nights (check-out day excluded) not covered by any stay. Empty when the
+  # vacation is open-ended (no end_date) or fully covered.
+  def days_without_stay
+    return [] if start_date.blank? || end_date.blank?
+
+    covered = stays.flat_map { |stay| (stay.start_date...stay.end_date).to_a }.to_set
+    (start_date...end_date).reject { |night| covered.include?(night) }
+  end
 
   # Everyone who can see the vacation: the author plus accepted members.
   def participants

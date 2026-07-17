@@ -39,6 +39,13 @@ class SettingsFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "updates the nickname" do
+    sign_in @alice
+    patch account_settings_path, params: { user: { nickname: "Ali" } }
+    assert_redirected_to account_settings_path
+    assert_equal "Ali", @alice.reload.nickname
+  end
+
   test "updates the incoming friend request preference" do
     sign_in @alice
     assert @alice.accepts_friend_requests?

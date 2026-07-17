@@ -1,6 +1,6 @@
 class EventsController < ApplicationController
   before_action :set_vacation, only: [ :new, :create ]
-  before_action :set_event, only: :destroy
+  before_action :set_event, only: [ :edit, :update, :destroy ]
   before_action :require_event_manager
 
   def new
@@ -15,6 +15,18 @@ class EventsController < ApplicationController
       redirect_to @vacation, notice: "Event added."
     else
       render :new, status: :unprocessable_entity
+    end
+  end
+
+  def edit
+    @event.populate_schedule_form
+  end
+
+  def update
+    if @event.update(event_params)
+      redirect_to @vacation, notice: "Event updated."
+    else
+      render :edit, status: :unprocessable_entity
     end
   end
 
@@ -40,7 +52,7 @@ class EventsController < ApplicationController
 
   def event_params
     params.require(:event).permit(
-      :name, :description, :kind, :location, :expected_price,
+      :name, :emoji, :description, :kind, :location, :expected_price,
       :all_day, :start_on, :start_at_local, :end_mode, :duration_amount, :end_on, :end_at_local
     )
   end

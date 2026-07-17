@@ -16,6 +16,7 @@ class Event < ApplicationRecord
   before_validation :compose_schedule
 
   validates :name, presence: true
+  validates :emoji, length: { maximum: 16 }, allow_blank: true
   validates :expected_price, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :ends_after_starts
   validate :within_vacation_dates
@@ -33,6 +34,27 @@ class Event < ApplicationRecord
 
     finish = ends_at&.to_date || starts_at.to_date
     (finish - starts_at.to_date).to_i + 1
+  end
+
+  # Decomposes the stored schedule back into the virtual form fields so the edit
+  # form is pre-filled. An existing end is shown as an explicit end (not a
+  # duration).
+  def populate_schedule_form
+    return if starts_at.blank?
+
+    if all_day?
+      self.start_on = starts_at.to_date.iso8601
+      if ends_at.present?
+        self.end_mode = "end"
+        self.end_on = ends_at.to_date.iso8601
+      end
+    else
+      self.start_at_local = starts_at.strftime("%Y-%m-%dT%H:%M")
+      if ends_at.present?
+        self.end_mode = "end"
+        self.end_at_local = ends_at.strftime("%Y-%m-%dT%H:%M")
+      end
+    end
   end
 
   private

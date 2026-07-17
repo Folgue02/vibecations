@@ -46,7 +46,7 @@
         <% current_user.friends.each do |friend| %>
           <label class="flex items-center gap-2 text-sm">
             <%= check_box_tag "vacation[member_ids][]", friend.id, false, class: "rounded border app-field" %>
-            <%= friend.email %>
+            <%= friend.display_name %>
           </label>
         <% end %>
       </div>

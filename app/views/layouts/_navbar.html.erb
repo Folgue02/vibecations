@@ -20,9 +20,16 @@
             <% end %>
           <% end %>
           <span class="text-app-muted opacity-40">|</span>
+          <%= link_to notifications_path, class: "link-nav relative flex items-center", title: "Notifications", aria: { label: "Notifications" } do %>
+            <%= icon(:bell, classes: "h-5 w-5") %>
+            <% notifications_count = current_user.pending_notifications_count %>
+            <% if notifications_count.positive? %>
+              <span class="notif-dot absolute -top-1.5 -right-2 h-4 min-w-4 px-1 rounded-full text-[10px] leading-none font-semibold flex items-center justify-center"><%= notifications_count %></span>
+            <% end %>
+          <% end %>
           <%= link_to account_settings_path, class: "flex items-center gap-2 text-app-muted hover:opacity-80", title: "Account settings" do %>
             <%= user_avatar(current_user, classes: "h-7 w-7 text-xs") %>
-            <span class="hidden sm:inline"><%= current_user.email %></span>
+            <span class="hidden sm:inline"><%= current_user.display_name %></span>
           <% end %>
           <%= button_to destroy_user_session_path, method: :delete, class: "btn btn-ghost btn-sm" do %>
             <%= icon(:logout) %> Sign out

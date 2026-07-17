@@ -87,6 +87,25 @@ class EventTest < ActiveSupport::TestCase
     assert_not open_vacation.events.build(name: "Before", starts_at: Time.zone.local(2026, 9, 9)).valid?
   end
 
+  test "populate_schedule_form decomposes a timed event for the edit form" do
+    event = @vacation.events.create!(
+      name: "Dinner", starts_at: Time.zone.local(2026, 8, 2, 20), ends_at: Time.zone.local(2026, 8, 2, 22)
+    )
+    event.populate_schedule_form
+    assert_equal "2026-08-02T20:00", event.start_at_local
+    assert_equal "end", event.end_mode
+    assert_equal "2026-08-02T22:00", event.end_at_local
+  end
+
+  test "populate_schedule_form decomposes an all-day event for the edit form" do
+    event = @vacation.events.create!(
+      name: "Beach", all_day: true, starts_at: Time.zone.local(2026, 8, 2), ends_at: Time.zone.local(2026, 8, 4)
+    )
+    event.populate_schedule_form
+    assert_equal "2026-08-02", event.start_on
+    assert_equal "2026-08-04", event.end_on
+  end
+
   test "leaves a directly-assigned schedule untouched when no form fields are given" do
     event = @vacation.events.create!(
       name: "Direct", starts_at: Time.zone.local(2026, 8, 2, 9), ends_at: Time.zone.local(2026, 8, 2, 11)

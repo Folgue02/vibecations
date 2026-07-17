@@ -5,6 +5,8 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
+  get "notifications" => "notifications#show", as: :notifications
+
   resource :settings, only: [ :show, :update ]
   get "settings/account", to: "settings#account", as: :account_settings
   patch "settings/account", to: "settings#update_account"
@@ -17,7 +19,10 @@ Rails.application.routes.draw do
   end
 
   resources :vacations do
-    resources :events, only: [ :new, :create, :destroy ], shallow: true
+    resources :events, only: [ :new, :create, :edit, :update, :destroy ], shallow: true
+    resources :stays, only: [ :new, :create, :edit, :update, :destroy ], shallow: true
+    resource :budget, only: [ :edit, :update ]
+    resources :expenses, only: [ :create, :destroy ], shallow: true
     resources :memberships, only: [ :create, :update, :destroy ], shallow: true do
       member do
         patch :accept

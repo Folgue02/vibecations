@@ -1,10 +1,22 @@
 <% field = "mt-1 block w-full rounded-xl border px-3 py-2 app-field" %>
-<%= form_with model: [vacation, event], class: "space-y-4", data: { controller: "event-form" } do |f| %>
+<% form_url = event.persisted? ? event_path(event) : vacation_events_path(vacation) %>
+<%= form_with model: event, url: form_url, class: "space-y-4", data: { controller: "event-form" } do |f| %>
   <% if event.errors.any? %>
     <div class="rounded-xl border p-3 text-sm flash-alert">
       <%= event.errors.full_messages.to_sentence %>
     </div>
   <% end %>
+
+    <div data-controller="emoji-picker">
+      <span class="block text-sm text-app-muted mb-1">Emoji (optional)</span>
+      <%= f.hidden_field :emoji, data: { "emoji-picker-target": "input" } %>
+      <div class="flex flex-wrap gap-1">
+        <% %w[🍽️ 🏖️ 🏛️ 🎟️ 🚗 🚆 ✈️ 🥾 🛍️ 🎉 ☕ 🍷 🏊 📸 ⛰️ 🗺️ 🎨 🎣].each do |em| %>
+          <button type="button" class="emoji-option" aria-label="<%= em %>"
+                  data-emoji="<%= em %>" data-emoji-picker-target="option" data-action="emoji-picker#select"><%= em %></button>
+        <% end %>
+      </div>
+    </div>
 
     <div class="grid gap-3 sm:grid-cols-2">
       <div>
@@ -76,6 +88,6 @@
     </div>
 
     <%= f.button class: "btn btn-primary" do %>
-      <%= icon(:plus) %> Add event
+      <%= icon(event.persisted? ? :check : :plus) %> <%= event.persisted? ? "Save event" : "Add event" %>
     <% end %>
 <% end %>

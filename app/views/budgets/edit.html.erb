@@ -1,0 +1,69 @@
+<% content_for :title, "Set up finances" %>
+<% breadcrumb "Vacations", vacations_path %>
+<% breadcrumb @vacation.name, vacation_path(@vacation) %>
+<% breadcrumb "Finances" %>
+
+<div class="max-w-2xl space-y-6">
+  <h1 class="text-2xl font-bold">Set up finances</h1>
+
+  <div class="app-surface rounded-2xl border p-6">
+    <h2 class="text-lg font-semibold mb-1">Total budget</h2>
+    <p class="text-app-muted text-sm mb-4">How much you expect to spend on the whole trip.</p>
+    <%= form_with model: @vacation, url: vacation_budget_path(@vacation), method: :patch, class: "flex gap-2" do |f| %>
+      <%= f.number_field :budget, step: 0.01, min: 0, placeholder: "0.00",
+            class: "flex-1 rounded-xl border px-3 py-2 app-field" %>
+      <%= f.button class: "btn btn-primary shrink-0" do %>
+        <%= icon(:check) %> Save
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="app-surface rounded-2xl border p-6" data-controller="suggest">
+    <h2 class="text-lg font-semibold mb-1">Expected expenses</h2>
+    <p class="text-app-muted text-sm mb-4">Extra costs like food, gifts or clothes. Events and stays are counted automatically.</p>
+
+    <% if @vacation.expenses.any? %>
+      <ul class="app-divide rounded-xl border app-surface mb-4">
+        <% @vacation.expenses.each do |expense| %>
+          <li class="flex items-center justify-between gap-2 p-3 text-sm">
+            <span class="truncate"><%= expense.name %></span>
+            <span class="flex items-center gap-3 shrink-0">
+              <span class="text-app-muted"><%= number_to_currency(expense.amount) %></span>
+              <%= button_to expense_path(expense), method: :delete, class: "btn btn-danger btn-sm" do %>
+                <%= icon(:x) %>
+              <% end %>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <% suggestions = %w[Food Drinking Transport Gifts Clothes].reject { |s| @vacation.expenses.any? { |e| e.name.to_s.casecmp?(s) } } %>
+    <% if suggestions.any? %>
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="text-xs text-app-muted">Suggestions:</span>
+        <% suggestions.each do |suggestion| %>
+          <button type="button" class="btn btn-muted btn-sm" data-action="suggest#pick" data-value="<%= suggestion %>">
+            <%= suggestion %>
+          </button>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%= form_with url: vacation_expenses_path(@vacation), method: :post, scope: :expense, class: "flex gap-2" do |f| %>
+      <%= f.text_field :name, placeholder: "e.g. Food", required: true,
+            data: { "suggest-target": "input" },
+            class: "flex-1 rounded-xl border px-3 py-2 text-sm app-field" %>
+      <%= f.number_field :amount, step: 0.01, min: 0, placeholder: "0.00", required: true,
+            data: { "suggest-target": "focus" },
+            class: "w-28 rounded-xl border px-3 py-2 text-sm app-field" %>
+      <%= f.button class: "btn btn-primary btn-sm shrink-0" do %>
+        <%= icon(:plus) %> Add
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= link_to @vacation, class: "btn btn-ghost" do %>
+    <%= icon(:check) %> Done
+  <% end %>
+</div>

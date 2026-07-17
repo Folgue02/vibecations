@@ -9,10 +9,30 @@ class User < ApplicationRecord
   THEMES = %w[light dark sakura dark_sakura tropical deep_sea].freeze
 
   validates :theme, inclusion: { in: THEMES }
+  validates :nickname, length: { maximum: 40 }, allow_blank: true
+  validates :friend_code, presence: true, uniqueness: true
+
+  # A short, shareable code others use to send friend requests (see
+  # FriendshipsController). Assigned once, on creation.
+  before_validation :assign_friend_code, on: :create
+  before_save :normalize_nickname
 
   # Square profile picture, served at its original size (no image processor
   # required — see the banner_photo note on Vacation).
   has_one_attached :avatar
+
+  # Name shown wherever this user appears; email is kept private and only used
+  # as a fallback until a nickname is set.
+  def display_name
+    nickname.presence || email
+  end
+
+  def self.generate_friend_code
+    loop do
+      code = format("%05d", SecureRandom.random_number(100_000))
+      return code unless exists?(friend_code: code)
+    end
+  end
 
   # Friend requests this user sent / received. Friendship is directional in the
   # table but conceptually mutual once accepted (see #friends).
@@ -33,6 +53,12 @@ class User < ApplicationRecord
   # Pending vacation invitations awaiting this user's answer.
   def pending_vacation_invitations
     memberships.pending.includes(:vacation, :invited_by)
+  end
+
+  # Count of things needing attention (vacation invites + friend requests),
+  # surfaced by the navbar bell.
+  def pending_notifications_count
+    memberships.pending.count + received_friendships.pending.count
   end
 
   # Users connected to this one through an accepted friendship, in either
@@ -78,6 +104,14 @@ class User < ApplicationRecord
   end
 
   private
+
+  def assign_friend_code
+    self.friend_code ||= self.class.generate_friend_code
+  end
+
+  def normalize_nickname
+    self.nickname = nickname.presence&.strip
+  end
 
   def accepted_friend_ids
     friendships.accepted.pluck(:friend_id) +

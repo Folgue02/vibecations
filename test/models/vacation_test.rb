@@ -39,6 +39,21 @@ class VacationTest < ActiveSupport::TestCase
     assert_nil @vacation.role_of(@bob)
   end
 
+  test "finance totals, over-budget and per-person split" do
+    @vacation.save!
+    @vacation.memberships.create!(user: @bob, status: :accepted) # 2 people total
+    @vacation.update!(budget: 500)
+    @vacation.events.create!(name: "Museum", expected_price: 100)
+    @vacation.stays.create!(name: "Hotel", start_date: @vacation.start_date,
+                            end_date: @vacation.start_date + 2, price: 150, per_day: false)
+    @vacation.expenses.create!(name: "Food", amount: 300)
+
+    assert_equal 550, @vacation.planned_total # 100 + 150 + 300
+    assert @vacation.over_budget?
+    assert_equal(-50, @vacation.budget_remaining)
+    assert_equal 275, @vacation.per_person_share # 550 / 2
+  end
+
   test "role_of reports author, guide, and tourist" do
     @vacation.save!
     guide = @vacation.memberships.create!(user: @bob, role: :guide, status: :accepted)

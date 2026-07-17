@@ -19,7 +19,7 @@ class MembershipsController < ApplicationController
       user: friend, role: role, status: :pending, invited_by: current_user
     )
     if membership.save
-      redirect_to @vacation, notice: "Invitation sent to #{friend.email}."
+      redirect_to @vacation, notice: "Invitation sent to #{friend.display_name}."
     else
       redirect_to @vacation, alert: membership.errors.full_messages.to_sentence
     end
@@ -30,7 +30,7 @@ class MembershipsController < ApplicationController
     return head :forbidden unless @vacation.author?(current_user)
 
     if @membership.update(role: role_param)
-      redirect_to @vacation, notice: "#{@membership.user.email} is now a #{@membership.role_label.downcase}."
+      redirect_to @vacation, notice: "#{@membership.user.display_name} is now a #{@membership.role_label.downcase}."
     else
       redirect_to @vacation, alert: "Couldn't change the role."
     end
@@ -62,7 +62,7 @@ class MembershipsController < ApplicationController
     return head :forbidden unless own_membership?
 
     @membership.destroy
-    redirect_to vacations_path, notice: "Invitation to #{@vacation.name} declined."
+    redirect_back fallback_location: vacations_path, notice: "Invitation to #{@vacation.name} declined."
   end
 
   private

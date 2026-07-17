@@ -19,11 +19,16 @@
           <p class="text-sm text-app-muted mt-1">
             <%= @vacation.start_date.strftime("%B %-d, %Y") %>
             <% if @vacation.end_date %> – <%= @vacation.end_date.strftime("%B %-d, %Y") %><% end %>
-            · created by <%= @vacation.author.email %>
+            · created by <%= @vacation.author.display_name %>
           </p>
         </div>
-        <% if is_author %>
-          <div class="flex gap-2">
+        <div class="flex items-center gap-2 shrink-0" data-controller="dialog">
+          <% if @warnings.any? %>
+            <button type="button" data-action="dialog#open" class="btn btn-warning btn-sm" title="Warnings">
+              <%= icon(:warning) %> <%= @warnings.count %>
+            </button>
+          <% end %>
+          <% if is_author %>
             <%= link_to edit_vacation_path(@vacation), class: "btn btn-ghost btn-sm" do %>
               <%= icon(:pencil) %> Edit
             <% end %>
@@ -31,8 +36,39 @@
                   form: { data: { turbo_confirm: "Delete this vacation and all its events?" } } do %>
               <%= icon(:trash) %> Delete
             <% end %>
-          </div>
-        <% end %>
+          <% end %>
+
+          <% if @warnings.any? %>
+            <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
+              <div class="p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-lg font-semibold flex items-center gap-2">
+                    <%= icon(:warning, classes: "h-5 w-5") %> Warnings
+                  </h3>
+                  <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
+                    <%= icon(:x, classes: "h-5 w-5") %>
+                  </button>
+                </div>
+                <% @warnings.by_category.each do |category, list| %>
+                  <% meta = warning_category_meta(category) %>
+                  <div>
+                    <h4 class="text-sm font-semibold text-app-muted flex items-center gap-1.5 mb-2">
+                      <%= icon(meta[:icon], classes: "h-4 w-4") %> <%= meta[:label] %>
+                    </h4>
+                    <ul class="space-y-1.5 pl-6">
+                      <% list.each do |warning| %>
+                        <li class="flex items-start gap-2 text-sm">
+                          <span class="mt-0.5 shrink-0" style="color:#b45309"><%= icon(:warning, classes: "h-4 w-4") %></span>
+                          <span><%= warning.message %></span>
+                        </li>
+                      <% end %>
+                    </ul>
+                  </div>
+                <% end %>
+              </div>
+            </dialog>
+          <% end %>
+        </div>
       </div>
       <% if @vacation.description.present? %>
         <p class="mt-4 whitespace-pre-line"><%= @vacation.description %></p>
@@ -41,17 +77,28 @@
   </header>
 
   <section class="grid gap-8 md:grid-cols-3">
-    <div class="md:col-span-2 space-y-4">
+    <div class="md:col-span-2" data-controller="tabs">
+      <div class="flex gap-6 border-b mb-5" style="border-color: var(--surface-border)">
+        <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="events" data-action="tabs#select">
+          <%= icon(:calendar, classes: "h-4 w-4") %> Events
+        </button>
+        <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="stays" data-action="tabs#select">
+          <%= icon(:home, classes: "h-4 w-4") %> Stays
+        </button>
+        <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="finances" data-action="tabs#select">
+          <%= icon(:money, classes: "h-4 w-4") %> Finances
+        </button>
+      </div>
+
+      <%# ---- Events panel ---- %>
+      <div data-tabs-target="panel" data-tab-name="events" class="space-y-4">
       <div class="flex items-center justify-between gap-3">
-        <h2 class="text-xl font-semibold">Events</h2>
-        <div class="flex items-center gap-3">
-          <span class="text-sm text-app-muted whitespace-nowrap">Total: <%= number_to_currency(@events.sum { |e| e.expected_price || 0 }) %></span>
-          <% if can_manage_events %>
-            <%= link_to new_vacation_event_path(@vacation), class: "btn btn-primary btn-sm" do %>
-              <%= icon(:plus) %> Add event
-            <% end %>
+        <span class="text-sm text-app-muted whitespace-nowrap">Total: <%= number_to_currency(@events.sum { |e| e.expected_price || 0 }) %></span>
+        <% if can_manage_events %>
+          <%= link_to new_vacation_event_path(@vacation), class: "btn btn-primary btn-sm" do %>
+            <%= icon(:plus) %> Add event
           <% end %>
-        </div>
+        <% end %>
       </div>
 
       <% if @events.empty? %>
@@ -102,11 +149,56 @@
           <% end %>
         </div>
       <% end %>
+      </div><%# /events panel %>
+
+      <%# ---- Stays panel ---- %>
+      <div data-tabs-target="panel" data-tab-name="stays" class="space-y-4" hidden>
+        <% if can_manage_events %>
+          <div class="flex justify-end">
+            <%= link_to new_vacation_stay_path(@vacation), class: "btn btn-primary btn-sm" do %>
+              <%= icon(:plus) %> Add stay
+            <% end %>
+          </div>
+        <% end %>
+
+        <% if @stays.empty? %>
+          <p class="text-app-muted">No places to stay yet<%= can_manage_events ? ". Use “Add stay” to add one." : "." %></p>
+        <% else %>
+          <div class="relative">
+            <% @stays.each do |stay| %>
+              <div class="flex gap-3">
+                <div class="w-14 shrink-0 pt-2 text-right leading-tight">
+                  <span class="text-xs font-semibold"><%= stay.start_date.strftime("%b %-d") %></span>
+                </div>
+                <div class="relative w-3 shrink-0">
+                  <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
+                  <span class="tl-dot tl-dot-day absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
+                </div>
+                <div class="min-w-0 flex-1 pb-4">
+                  <%= render "stays/stay", stay: stay, manageable: can_manage_events %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+
+      <%# ---- Finances panel ---- %>
+      <div data-tabs-target="panel" data-tab-name="finances" class="space-y-4" hidden>
+        <% if can_manage_events %>
+          <div class="flex justify-end">
+            <%= link_to edit_vacation_budget_path(@vacation), class: "btn btn-primary btn-sm" do %>
+              <%= icon(:pencil) %> Set up finances
+            <% end %>
+          </div>
+        <% end %>
+        <%= render "finances/dashboard", vacation: @vacation, manageable: can_manage_events %>
+      </div>
     </div>
 
     <aside class="space-y-3" data-controller="dialog list-filter">
       <div class="flex items-center justify-between">
-        <h2 class="text-xl font-semibold">Members</h2>
+        <h2 class="text-xl font-semibold flex items-center gap-2"><%= icon(:users, classes: "h-5 w-5 text-app-muted") %> Members</h2>
         <% if can_invite %>
           <button type="button" data-action="dialog#open" class="btn btn-ghost btn-sm">
             <%= icon(:plus) %> Add
@@ -119,7 +211,7 @@
         <li class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 min-w-0">
             <%= user_avatar(@vacation.author, classes: "h-7 w-7 text-xs") %>
-            <span class="truncate"><%= @vacation.author.email %></span>
+            <span class="truncate"><%= @vacation.author.display_name %></span>
           </span>
           <span class="rounded-full bg-indigo-100 text-indigo-800 px-2 py-0.5 text-xs shrink-0">Author</span>
         </li>
@@ -129,7 +221,7 @@
           <li class="flex flex-wrap items-center justify-between gap-2">
             <span class="flex items-center gap-2 min-w-0">
               <%= user_avatar(membership.user, classes: "h-7 w-7 text-xs") %>
-              <span class="truncate"><%= membership.user.email %></span>
+              <span class="truncate"><%= membership.user.display_name %></span>
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="rounded-full px-2 py-0.5 text-xs <%= membership.guide? ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700" %>">
@@ -142,7 +234,7 @@
                   <%= membership.guide? ? "Demote" : "Promote" %>
                 <% end %>
                 <%= button_to membership_path(membership), method: :delete, class: "btn btn-danger btn-sm",
-                      form: { "aria-label": "Remove #{membership.user.email}" } do %>
+                      form: { "aria-label": "Remove #{membership.user.display_name}" } do %>
                   <%= icon(:x) %>
                 <% end %>
               <% end %>
@@ -156,13 +248,13 @@
             <li class="flex flex-wrap items-center justify-between gap-2 opacity-70">
               <span class="flex items-center gap-2 min-w-0">
                 <%= user_avatar(invite.user, classes: "h-7 w-7 text-xs") %>
-                <span class="truncate"><%= invite.user.email %></span>
+                <span class="truncate"><%= invite.user.display_name %></span>
               </span>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-xs text-app-muted">invited · <%= invite.role_label.downcase %></span>
                 <% if is_author || invite.invited_by_id == current_user.id %>
                   <%= button_to membership_path(invite), method: :delete, class: "btn btn-danger btn-sm",
-                        form: { "aria-label": "Cancel invitation to #{invite.user.email}" } do %>
+                        form: { "aria-label": "Cancel invitation to #{invite.user.display_name}" } do %>
                     <%= icon(:x) %>
                   <% end %>
                 <% end %>
@@ -190,11 +282,11 @@
                      class="block w-full rounded-xl border px-3 py-2 text-sm app-field">
               <ul class="space-y-1 max-h-72 overflow-y-auto">
                 <% invitable_friends.each do |friend| %>
-                  <li data-list-filter-target="item" data-name="<%= friend.email.downcase %>"
+                  <li data-list-filter-target="item" data-name="<%= friend.display_name.downcase %>"
                       class="flex flex-wrap items-center justify-between gap-2 rounded-xl p-2">
                     <span class="flex items-center gap-2 min-w-0">
                       <%= user_avatar(friend, classes: "h-8 w-8 text-xs") %>
-                      <span class="truncate text-sm"><%= friend.email %></span>
+                      <span class="truncate text-sm"><%= friend.display_name %></span>
                     </span>
                     <%= form_with url: vacation_memberships_path(@vacation), method: :post,
                           class: "flex items-center gap-2 shrink-0" do %>

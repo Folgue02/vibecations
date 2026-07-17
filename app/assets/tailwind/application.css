@@ -269,10 +269,57 @@
     color: var(--accent);
   }
 
+  /* Center hole for the finances donut chart. */
+  .donut-hole {
+    background-color: var(--bg-base);
+  }
+
+  /* Tab bar on the vacation page. */
+  .tab {
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    padding-bottom: 0.6rem;
+    margin-bottom: -1px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab:hover {
+    color: var(--text);
+  }
+  .tab-active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* Emoji palette buttons on the event form. */
+  .emoji-option {
+    font-size: 1.2rem;
+    line-height: 1;
+    padding: 0.3rem 0.4rem;
+    border-radius: 0.6rem;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 0.12s, border-color 0.12s;
+  }
+  .emoji-option:hover {
+    background-color: color-mix(in oklab, var(--text) 8%, transparent);
+  }
+  .emoji-active {
+    border-color: var(--accent);
+    background-color: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+
   /* Small count badge next to navbar links. */
   .nav-count {
     background-color: color-mix(in oklab, var(--accent) 16%, transparent);
     color: var(--accent);
+  }
+
+  /* Solid accent badge on the notification bell. */
+  .notif-dot {
+    background-color: var(--accent);
+    color: var(--on-accent);
   }
 
   /* Left-hand settings navigation items. */
@@ -315,6 +362,15 @@
   }
   .btn-danger:hover {
     background-color: color-mix(in oklab, var(--danger) 22%, transparent);
+  }
+  /* Soft amber "warning" button — light, not aggressive. Light chip reads on
+     every theme. */
+  .btn-warning {
+    background-color: #fef3c7;
+    color: #92400e;
+  }
+  .btn-warning:hover {
+    background-color: #fde68a;
   }
 
   /* Theme picker list rows on the settings page; the radio precedes the row. */

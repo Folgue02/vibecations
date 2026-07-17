@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_16_115840) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_16_211021) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -43,6 +43,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_115840) do
     t.boolean "all_day", default: false, null: false
     t.datetime "created_at", null: false
     t.text "description"
+    t.string "emoji"
     t.datetime "ends_at"
     t.decimal "expected_price", precision: 10, scale: 2
     t.integer "kind", default: 0, null: false
@@ -52,6 +53,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_115840) do
     t.datetime "updated_at", null: false
     t.bigint "vacation_id", null: false
     t.index ["vacation_id"], name: "index_events_on_vacation_id"
+  end
+
+  create_table "expenses", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.decimal "amount", precision: 10, scale: 2, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "vacation_id", null: false
+    t.index ["vacation_id"], name: "index_expenses_on_vacation_id"
   end
 
   create_table "friendships", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
@@ -79,22 +89,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_115840) do
     t.index ["vacation_id"], name: "index_memberships_on_vacation_id"
   end
 
+  create_table "stays", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.string "address"
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.date "end_date", null: false
+    t.string "name", null: false
+    t.boolean "per_day", default: false, null: false
+    t.decimal "price", precision: 10, scale: 2
+    t.date "start_date", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "vacation_id", null: false
+    t.index ["vacation_id"], name: "index_stays_on_vacation_id"
+  end
+
   create_table "users", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.boolean "accepts_friend_requests", default: true, null: false
     t.datetime "created_at", null: false
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
+    t.string "friend_code", null: false
+    t.string "nickname"
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
     t.string "theme", default: "light", null: false
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
+    t.index ["friend_code"], name: "index_users_on_friend_code", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
   create_table "vacations", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "author_id", null: false
+    t.decimal "budget", precision: 10, scale: 2
     t.datetime "created_at", null: false
     t.text "description"
     t.date "end_date"
@@ -107,10 +135,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_16_115840) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "events", "vacations"
+  add_foreign_key "expenses", "vacations"
   add_foreign_key "friendships", "users"
   add_foreign_key "friendships", "users", column: "friend_id"
   add_foreign_key "memberships", "users"
   add_foreign_key "memberships", "users", column: "invited_by_id"
   add_foreign_key "memberships", "vacations"
+  add_foreign_key "stays", "vacations"
   add_foreign_key "vacations", "users", column: "author_id"
 end

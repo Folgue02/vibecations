@@ -29,6 +29,17 @@ class UserTest < ActiveSupport::TestCase
     assert_equal [ incoming ], @alice.pending_received_requests.to_a
   end
 
+  test "a unique 5-digit friend code is generated on creation" do
+    user = User.create!(email: "newbie@example.com", password: "password123")
+    assert_match(/\A\d{5}\z/, user.friend_code)
+    assert_not_equal @alice.friend_code, user.friend_code
+  end
+
+  test "display_name uses the nickname, falling back to email" do
+    assert_equal "Alice A.", @alice.display_name # alice has a nickname
+    assert_equal @bob.email, @bob.display_name    # bob has none
+  end
+
   test "theme must be one of the allowed themes" do
     @alice.theme = "neon"
     assert_not @alice.valid?

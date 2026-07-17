@@ -1,0 +1,73 @@
+<% content_for :title, "Notifications" %>
+
+<h1 class="text-2xl font-bold mb-6 flex items-center gap-2">
+  <%= icon(:bell, classes: "h-6 w-6") %> Notifications
+</h1>
+
+<div class="max-w-2xl" data-controller="tabs">
+  <div class="flex gap-6 border-b mb-5" style="border-color: var(--surface-border)">
+    <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="invitations" data-action="tabs#select">
+      <%= icon(:mail, classes: "h-4 w-4") %> Invitations
+      <% if @invitations.any? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= @invitations.size %></span><% end %>
+    </button>
+    <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="friends" data-action="tabs#select">
+      <%= icon(:users, classes: "h-4 w-4") %> Friend requests
+      <% if @friend_requests.any? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= @friend_requests.size %></span><% end %>
+    </button>
+  </div>
+
+  <%# ---- Vacation invitations ---- %>
+  <div data-tabs-target="panel" data-tab-name="invitations">
+    <% if @invitations.empty? %>
+      <p class="text-app-muted">No vacation invitations right now.</p>
+    <% else %>
+      <ul class="app-divide rounded-2xl border app-surface">
+        <% @invitations.each do |invitation| %>
+          <li class="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div class="min-w-0">
+              <p class="font-medium truncate"><%= invitation.vacation.name %></p>
+              <p class="text-sm text-app-muted">
+                <%= invitation.invited_by&.display_name || "The author" %> invited you as
+                <span class="font-medium"><%= invitation.role_label.downcase %></span>
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <%= button_to accept_membership_path(invitation), method: :patch, class: "btn btn-primary btn-sm" do %>
+                <%= icon(:check) %> Accept
+              <% end %>
+              <%= button_to reject_membership_path(invitation), method: :patch, class: "btn btn-muted btn-sm" do %>
+                <%= icon(:x) %> Decline
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+
+  <%# ---- Friend requests ---- %>
+  <div data-tabs-target="panel" data-tab-name="friends" hidden>
+    <% if @friend_requests.empty? %>
+      <p class="text-app-muted">No friend requests right now.</p>
+    <% else %>
+      <ul class="app-divide rounded-2xl border app-surface">
+        <% @friend_requests.each do |request| %>
+          <li class="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+            <span class="flex items-center gap-2 min-w-0">
+              <%= user_avatar(request.user, classes: "h-8 w-8 text-xs") %>
+              <span class="truncate"><%= request.user.display_name %></span>
+            </span>
+            <div class="flex gap-2 shrink-0">
+              <%= button_to accept_friendship_path(request), method: :patch, class: "btn btn-primary btn-sm" do %>
+                <%= icon(:check) %> Accept
+              <% end %>
+              <%= button_to reject_friendship_path(request), method: :patch, class: "btn btn-muted btn-sm" do %>
+                <%= icon(:x) %> Reject
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</div>

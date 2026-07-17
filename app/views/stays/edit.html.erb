@@ -1,0 +1,11 @@
+<% content_for :title, "Edit stay" %>
+<% breadcrumb "Vacations", vacations_path %>
+<% breadcrumb @vacation.name, vacation_path(@vacation) %>
+<% breadcrumb "Edit stay" %>
+
+<div class="max-w-2xl">
+  <h1 class="text-2xl font-bold mb-6">Edit stay</h1>
+  <div class="app-surface rounded-2xl border p-6">
+    <%= render "form", vacation: @vacation, stay: @stay %>
+  </div>
+</div>

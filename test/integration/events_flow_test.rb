@@ -31,18 +31,46 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to @beach
   end
 
-  test "a member can add a timed event with a duration" do
+  test "a member can add a timed event with a duration and an emoji" do
     sign_in @bob
     post vacation_events_path(@beach), params: {
       event: {
-        name: "Kayaking", kind: "activity", location: "Coral Bay",
+        name: "Kayaking", kind: "activity", location: "Coral Bay", emoji: "🏊",
         start_at_local: "2026-08-02T09:00", end_mode: "duration", duration_amount: "3"
       }
     }
     assert_redirected_to @beach
     event = @beach.events.order(:created_at).last
     assert_equal "Coral Bay", event.location
+    assert_equal "🏊", event.emoji
     assert_equal Time.zone.local(2026, 8, 2, 12, 0), event.ends_at
+  end
+
+  test "a guide can edit an event" do
+    event = events(:snorkeling) # on @beach; @bob is a guide there
+    sign_in @bob
+    get edit_event_path(event)
+    assert_response :success
+
+    patch event_path(event), params: {
+      event: { name: "Deep snorkeling", start_at_local: "2026-08-02T09:00",
+               end_mode: "duration", duration_amount: "2" }
+    }
+    assert_redirected_to @beach
+    assert_equal "Deep snorkeling", event.reload.name
+    assert_equal Time.zone.local(2026, 8, 2, 11, 0), event.ends_at
+  end
+
+  test "a tourist cannot edit an event" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    event = events(:snorkeling)
+    sign_in @carol
+    get edit_event_path(event)
+    assert_response :forbidden
+    assert_no_changes -> { event.reload.name } do
+      patch event_path(event), params: { event: { name: "Hacked" } }
+    end
+    assert_response :forbidden
   end
 
   test "a tourist cannot add an event" do
