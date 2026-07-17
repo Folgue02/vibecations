@@ -65,4 +65,62 @@ class VacationTest < ActiveSupport::TestCase
     assert @vacation.manages_events?(guide.user)
     assert_not @vacation.manages_events?(tourist.user)
   end
+
+  # ---- Lifecycle --------------------------------------------------------
+
+  test "new vacations start in the planning state" do
+    assert @vacation.planning?
+    assert @vacation.editable?
+  end
+
+  test "can_start? only in planning and once the start date has arrived" do
+    @vacation.start_date = Date.current + 3
+    assert_not @vacation.can_start?, "should not start before the start date"
+
+    @vacation.start_date = Date.current
+    assert @vacation.can_start?, "should start once the start date arrives"
+
+    @vacation.status = :on_course
+    assert_not @vacation.can_start?, "already started"
+  end
+
+  test "can_finish? only on course and after the end date" do
+    @vacation.status = :on_course
+    @vacation.start_date = Date.current - 5
+
+    @vacation.end_date = Date.current + 1
+    assert_not @vacation.can_finish?, "cannot finish before the end date"
+
+    @vacation.end_date = Date.current - 1
+    assert @vacation.can_finish?, "can finish after the end date"
+
+    @vacation.status = :planning
+    assert_not @vacation.can_finish?, "must be on course first"
+  end
+
+  test "open-ended trips can be finished anytime while on course" do
+    @vacation.status = :on_course
+    @vacation.end_date = nil
+    assert @vacation.can_finish?
+  end
+
+  test "can_revert_to_planning? only while on course" do
+    @vacation.status = :planning
+    assert_not @vacation.can_revert_to_planning?
+
+    @vacation.status = :on_course
+    assert @vacation.can_revert_to_planning?
+
+    @vacation.status = :finished
+    assert_not @vacation.can_revert_to_planning?
+  end
+
+  test "editable? is false only when finished" do
+    @vacation.status = :planning
+    assert @vacation.editable?
+    @vacation.status = :on_course
+    assert @vacation.editable?
+    @vacation.status = :finished
+    assert_not @vacation.editable?
+  end
 end

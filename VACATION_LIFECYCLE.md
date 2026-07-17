@@ -1,0 +1,67 @@
+# Vacation lifecycle: Planning → On course → Finished
+
+A vacation moves through three states. Transitions are **author-only** and
+**manual** — dates only *prompt* the author, they never flip the state
+automatically.
+
+| State | When | What changes |
+|---|---|---|
+| **Planning** (default) | Before the trip starts | Current view + members can react to events freely |
+| **On course** | Author starts it, on/after `start_date` | Adds a "Now" tab; reactions allowed only on events that haven't happened |
+| **Finished** | Author finishes it, after `end_date` (or anytime for open-ended trips) | Everything read-only; adds a "Summary" tab |
+
+## Transition rules
+
+- `planning → on_course` — author only, allowed once `Date.current >= start_date` (no starting early).
+- `on_course → planning` — author only, allowed anytime (revert).
+- `on_course → finished` — author only, allowed once `end_date` has passed; open-ended trips (no `end_date`) can be finished anytime.
+- `finished` is **terminal** — no revert, no finishing early.
+
+## Cross-cutting rules
+
+- **Editing lock:** in `finished`, events/stays/expenses/finances are read-only (buttons hidden + controllers enforce).
+- **On-course future-only events:** while `on_course`, a created/edited event must start in the future (timed: `starts_at > now`; all-day: date `>= today`).
+- **Money is *planned*, not actual** — the Summary reuses `planned_total`. Spend-logging may replace this later.
+- **Author prompts** are contextual banners on the vacation show page, not the notification bell.
+
+## Assumptions (waved through unless changed)
+
+1. No starting early — `planning → on_course` only once `start_date` arrives.
+2. In on-course, unscheduled (no-time) events remain reactable (treated as not-yet-happened).
+3. Card reaction counts = number of reactions per polarity; avatars = distinct reactors (max 4 + `[+N]`).
+
+---
+
+## Phases
+
+### Phase 1 — State foundation
+- Migration: `status:integer default 0 not null`; backfill existing rows to `planning`.
+- `Vacation`: `enum :status`, guards `can_start?` / `can_finish?` / `can_revert_to_planning?`, `editable?`.
+- Header status badge.
+- Tests: enum defaults, guard matrices, backfill.
+
+### Phase 2 — Transitions, author prompts & editing lock
+- Author-only member actions: `start`, `finish`, `revert_to_planning` (guard-checked, `redirect_back`).
+- Show-page banners: start prompt / on-course indicator + revert / finish prompt.
+- Editing lock when `finished` (gate `manages_events?` etc. with `editable?`; hide buttons).
+- On-course future-only-event validation.
+- Tests: endpoints (authorized/forbidden), lock, future validation.
+
+### Phase 3 — Finished "Summary" tab
+- Tab visible only when `finished?`.
+- Days; Activities & Places counts (by `kind`); Stays; Planned total + per-person + budget comparison.
+- Handle open-ended trips (day span from events).
+- Tests: summary numbers, open-ended handling.
+
+### Phase 4 — On-course "Now" tab
+- Tab visible only when `on_course?`.
+- Scope: ongoing event(s) + all events occurring today or tomorrow (incl. all-day). Reuse timeline partial/helpers.
+- Tests: ongoing detection, today/tomorrow window incl. all-day, exclusions.
+
+### Phase 5 — Event reactions (voting)
+- Reactions catalog constant (key/label/emoji/polarity). Positive: Fun, Relaxing, Entertaining… Negative: Boring, Hard, Repetitive, Bad… (final lists TBD).
+- `EventReaction` model: `belongs_to :event, :user`, `reaction:string`, unique `(event_id, user_id, reaction)` — multi-select across polarities.
+- `event.reactable?(user, now)`: finished → false; planning → all; on_course → future/unscheduled only; any participant may react.
+- Card: 👍 count + ≤4 avatars + `[+N]`, same for 👎; reaction picker when reactable.
+- Toggle via Turbo Stream replacing the single event card (no reload).
+- Tests: uniqueness, multi-select, `reactable?` matrix, Turbo Stream, avatar overflow.

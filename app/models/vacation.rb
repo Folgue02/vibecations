@@ -13,10 +13,38 @@ class Vacation < ApplicationRecord
 
   has_one_attached :banner_photo
 
+  # Lifecycle state. Transitions are author-driven and manual (see the guards
+  # below); dates only gate whether a transition is allowed, never trigger it.
+  enum :status, { planning: 0, on_course: 1, finished: 2 }
+
   validates :name, presence: true
   validates :start_date, presence: true
   validates :budget, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :end_date_after_start_date
+
+  # ---- Lifecycle ---------------------------------------------------------
+  # Planning -> On course, once the start date has arrived (no starting early).
+  def can_start?
+    planning? && start_date.present? && Date.current >= start_date
+  end
+
+  # On course -> Finished. Allowed once the end date has passed; open-ended
+  # trips (no end_date) can be finished whenever the author decides. No
+  # finishing early.
+  def can_finish?
+    on_course? && (end_date.nil? || Date.current > end_date)
+  end
+
+  # On course -> Planning. The author can always step back to planning.
+  def can_revert_to_planning?
+    on_course?
+  end
+
+  # Content (events, stays, expenses) can only be changed before the trip is
+  # finished.
+  def editable?
+    !finished?
+  end
 
   # ---- Finances ----------------------------------------------------------
   def budget_set?
