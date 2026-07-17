@@ -22,6 +22,17 @@ class Event < ApplicationRecord
   validate :within_vacation_dates
   validate :starts_in_future_when_on_course
 
+  # True when the event's date range overlaps the inclusive [from, to] window.
+  # Unscheduled events (no start) are never in a window. Covers timed and
+  # all-day events, single- or multi-day, and events already in progress.
+  def occurs_between?(from_date, to_date)
+    return false if starts_at.blank?
+
+    first = starts_at.to_date
+    last = (ends_at || starts_at).to_date
+    first <= to_date && last >= from_date
+  end
+
   # Length of a timed event as seconds, or nil when all-day / open-ended.
   def duration
     return nil if all_day? || starts_at.blank? || ends_at.blank?

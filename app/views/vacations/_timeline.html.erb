@@ -1,0 +1,47 @@
+<%# Renders a day-grouped timeline for the given +events+. Locals:
+      events     – the events to lay out
+      manageable – whether edit/remove affordances should show on cards %>
+<div class="relative">
+  <% event_timeline_rows(events).each do |row| %>
+    <div class="flex gap-3">
+      <%# Left gutter: day / noon / event-time label %>
+      <div class="w-14 shrink-0 pt-2 text-right leading-tight">
+        <% case row[:type] %>
+        <% when :day %>
+          <span class="text-xs font-semibold"><%= row[:date].strftime("%b %-d") %></span>
+        <% when :noon %>
+          <span class="text-[11px] text-app-muted">12:00</span>
+        <% when :event %>
+          <% if (t = event_timeline_time(row[:event])) %>
+            <span class="text-xs text-app-muted"><%= t %></span>
+          <% end %>
+        <% end %>
+      </div>
+
+      <%# Rail: continuous line with a dot on marker rows %>
+      <div class="relative w-3 shrink-0">
+        <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
+        <% case row[:type] %>
+        <% when :day %>
+          <span class="tl-dot tl-dot-day absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
+        <% when :unscheduled %>
+          <span class="tl-dot tl-dot-noon absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
+        <% when :noon %>
+          <span class="tl-dot tl-dot-noon absolute left-1/2 -translate-x-1/2 top-2 h-2 w-2"></span>
+        <% end %>
+      </div>
+
+      <%# Content %>
+      <div class="min-w-0 flex-1 pb-4">
+        <% case row[:type] %>
+        <% when :day %>
+          <p class="pt-1.5 text-sm font-semibold"><%= row[:date].strftime("%A") %></p>
+        <% when :unscheduled %>
+          <p class="pt-1.5 text-sm font-semibold text-app-muted">Not scheduled</p>
+        <% when :event %>
+          <%= render "events/event", event: row[:event], manageable: manageable %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

@@ -137,4 +137,28 @@ class EventTest < ActiveSupport::TestCase
       assert past.valid?, past.errors.full_messages.to_sentence
     end
   end
+
+  test "occurs_between? matches events overlapping the window" do
+    from = Date.new(2026, 8, 10)
+    to   = Date.new(2026, 8, 11)
+
+    today = @vacation.events.build(name: "T", starts_at: Time.zone.local(2026, 8, 10, 15))
+    assert today.occurs_between?(from, to)
+
+    tomorrow = @vacation.events.build(name: "Tm", starts_at: Time.zone.local(2026, 8, 11, 10))
+    assert tomorrow.occurs_between?(from, to)
+
+    later = @vacation.events.build(name: "L", starts_at: Time.zone.local(2026, 8, 13, 10))
+    assert_not later.occurs_between?(from, to)
+
+    past = @vacation.events.build(name: "P", starts_at: Time.zone.local(2026, 8, 8, 10))
+    assert_not past.occurs_between?(from, to)
+
+    spanning = @vacation.events.build(name: "S", all_day: true,
+      starts_at: Time.zone.local(2026, 8, 8), ends_at: Time.zone.local(2026, 8, 10))
+    assert spanning.occurs_between?(from, to), "an event running into the window counts"
+
+    unscheduled = @vacation.events.build(name: "U")
+    assert_not unscheduled.occurs_between?(from, to)
+  end
 end

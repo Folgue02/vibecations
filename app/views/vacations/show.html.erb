@@ -120,6 +120,11 @@
             <%= icon(:check, classes: "h-4 w-4") %> Summary
           </button>
         <% end %>
+        <% if @vacation.on_course? %>
+          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="now" data-action="tabs#select">
+            <%= icon(:clock, classes: "h-4 w-4") %> Now
+          </button>
+        <% end %>
         <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="events" data-action="tabs#select">
           <%= icon(:calendar, classes: "h-4 w-4") %> Events
         </button>
@@ -181,6 +186,19 @@
         </div>
       <% end %>
 
+      <%# ---- Now panel (on-course trips) ---- %>
+      <% if @vacation.on_course? %>
+        <% now_events = @events.select { |e| e.occurs_between?(Date.current, Date.current + 1) } %>
+        <div data-tabs-target="panel" data-tab-name="now" class="space-y-4">
+          <p class="text-sm text-app-muted">Happening now, plus today and tomorrow.</p>
+          <% if now_events.empty? %>
+            <p class="text-app-muted">Nothing scheduled for today or tomorrow.</p>
+          <% else %>
+            <%= render "vacations/timeline", events: now_events, manageable: can_manage_events %>
+          <% end %>
+        </div>
+      <% end %>
+
       <%# ---- Events panel ---- %>
       <div data-tabs-target="panel" data-tab-name="events" class="space-y-4">
       <div class="flex items-center justify-between gap-3">
@@ -195,50 +213,7 @@
       <% if @events.empty? %>
         <p class="text-app-muted">No events planned yet<%= can_manage_events ? ". Use “Add event” to plan the first place or activity." : "." %></p>
       <% else %>
-        <div class="relative">
-          <% event_timeline_rows(@events).each do |row| %>
-            <div class="flex gap-3">
-              <%# Left gutter: day / noon / event-time label %>
-              <div class="w-14 shrink-0 pt-2 text-right leading-tight">
-                <% case row[:type] %>
-                <% when :day %>
-                  <span class="text-xs font-semibold"><%= row[:date].strftime("%b %-d") %></span>
-                <% when :noon %>
-                  <span class="text-[11px] text-app-muted">12:00</span>
-                <% when :event %>
-                  <% if (t = event_timeline_time(row[:event])) %>
-                    <span class="text-xs text-app-muted"><%= t %></span>
-                  <% end %>
-                <% end %>
-              </div>
-
-              <%# Rail: continuous line with a dot on marker rows %>
-              <div class="relative w-3 shrink-0">
-                <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
-                <% case row[:type] %>
-                <% when :day %>
-                  <span class="tl-dot tl-dot-day absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
-                <% when :unscheduled %>
-                  <span class="tl-dot tl-dot-noon absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
-                <% when :noon %>
-                  <span class="tl-dot tl-dot-noon absolute left-1/2 -translate-x-1/2 top-2 h-2 w-2"></span>
-                <% end %>
-              </div>
-
-              <%# Content %>
-              <div class="min-w-0 flex-1 pb-4">
-                <% case row[:type] %>
-                <% when :day %>
-                  <p class="pt-1.5 text-sm font-semibold"><%= row[:date].strftime("%A") %></p>
-                <% when :unscheduled %>
-                  <p class="pt-1.5 text-sm font-semibold text-app-muted">Not scheduled</p>
-                <% when :event %>
-                  <%= render "events/event", event: row[:event], manageable: can_manage_events %>
-                <% end %>
-              </div>
-            </div>
-          <% end %>
-        </div>
+        <%= render "vacations/timeline", events: @events, manageable: can_manage_events %>
       <% end %>
       </div><%# /events panel %>
 

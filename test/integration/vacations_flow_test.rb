@@ -128,4 +128,14 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
     get vacation_path(@beach)
     assert_select "[data-tab-name=?]", "summary"
   end
+
+  test "the now tab appears only for on-course trips" do
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-tab-name=?]", "now", false
+
+    @beach.update!(status: :on_course)
+    get vacation_path(@beach)
+    assert_select "[data-tab-name=?]", "now"
+  end
 end
