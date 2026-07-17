@@ -123,4 +123,25 @@ class VacationTest < ActiveSupport::TestCase
     @vacation.status = :finished
     assert_not @vacation.editable?
   end
+
+  test "length_in_days uses the end date when present" do
+    @vacation.start_date = Date.new(2026, 8, 1)
+    @vacation.end_date = Date.new(2026, 8, 8)
+    assert_equal 8, @vacation.length_in_days
+  end
+
+  test "length_in_days falls back to the event span when open-ended" do
+    @vacation.start_date = Date.new(2026, 8, 1)
+    @vacation.end_date = nil
+    @vacation.save!
+    @vacation.events.create!(name: "A", starts_at: Time.zone.local(2026, 8, 1, 10))
+    @vacation.events.create!(name: "B", starts_at: Time.zone.local(2026, 8, 4, 10))
+    assert_equal 4, @vacation.length_in_days
+  end
+
+  test "length_in_days is nil for open-ended trips without events" do
+    @vacation.end_date = nil
+    @vacation.save!
+    assert_nil @vacation.length_in_days
+  end
 end

@@ -118,4 +118,14 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
     end
     assert_response :forbidden
   end
+
+  test "the summary tab appears only for finished trips" do
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-tab-name=?]", "summary", false
+
+    @beach.update!(status: :finished)
+    get vacation_path(@beach)
+    assert_select "[data-tab-name=?]", "summary"
+  end
 end

@@ -115,6 +115,11 @@
   <section class="grid gap-8 md:grid-cols-3">
     <div class="md:col-span-2" data-controller="tabs">
       <div class="flex gap-6 border-b mb-5" style="border-color: var(--surface-border)">
+        <% if @vacation.finished? %>
+          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="summary" data-action="tabs#select">
+            <%= icon(:check, classes: "h-4 w-4") %> Summary
+          </button>
+        <% end %>
         <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="events" data-action="tabs#select">
           <%= icon(:calendar, classes: "h-4 w-4") %> Events
         </button>
@@ -125,6 +130,56 @@
           <%= icon(:money, classes: "h-4 w-4") %> Finances
         </button>
       </div>
+
+      <%# ---- Summary panel (finished trips) ---- %>
+      <% if @vacation.finished? %>
+        <% activities = @events.count(&:activity?) %>
+        <% places = @events.count(&:place?) %>
+        <% days = @vacation.length_in_days %>
+        <% nights = @stays.sum(&:nights) %>
+        <div data-tabs-target="panel" data-tab-name="summary" class="space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="app-surface rounded-xl border p-4">
+              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:calendar, classes: "h-4 w-4") %> Days</span>
+              <p class="mt-1 text-2xl font-bold"><%= days || "—" %></p>
+            </div>
+            <div class="app-surface rounded-xl border p-4">
+              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:bolt, classes: "h-4 w-4") %> Activities</span>
+              <p class="mt-1 text-2xl font-bold"><%= activities %></p>
+            </div>
+            <div class="app-surface rounded-xl border p-4">
+              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:flag, classes: "h-4 w-4") %> Places</span>
+              <p class="mt-1 text-2xl font-bold"><%= places %></p>
+            </div>
+            <div class="app-surface rounded-xl border p-4">
+              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:home, classes: "h-4 w-4") %> Stays</span>
+              <p class="mt-1 text-2xl font-bold"><%= @stays.size %></p>
+              <% if nights.positive? %><p class="text-xs text-app-muted"><%= pluralize(nights, "night") %></p><% end %>
+            </div>
+            <div class="app-surface rounded-xl border p-4">
+              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:money, classes: "h-4 w-4") %> Planned total</span>
+              <p class="mt-1 text-2xl font-bold"><%= number_to_currency(@vacation.planned_total) %></p>
+            </div>
+            <div class="app-surface rounded-xl border p-4">
+              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:users, classes: "h-4 w-4") %> Per person</span>
+              <p class="mt-1 text-2xl font-bold"><%= number_to_currency(@vacation.per_person_share) %></p>
+            </div>
+          </div>
+
+          <% if @vacation.budget_set? %>
+            <div class="app-surface rounded-xl border p-4 text-sm flex flex-wrap items-center justify-between gap-2">
+              <span class="text-app-muted">Budget: <%= number_to_currency(@vacation.budget) %></span>
+              <% if @vacation.over_budget? %>
+                <span class="link-danger font-medium">Over by <%= number_to_currency(-@vacation.budget_remaining) %></span>
+              <% else %>
+                <span class="font-medium" style="color:#10b981">Under by <%= number_to_currency(@vacation.budget_remaining) %></span>
+              <% end %>
+            </div>
+          <% end %>
+
+          <p class="text-xs text-app-muted">Money shown is planned, not logged spending.</p>
+        </div>
+      <% end %>
 
       <%# ---- Events panel ---- %>
       <div data-tabs-target="panel" data-tab-name="events" class="space-y-4">

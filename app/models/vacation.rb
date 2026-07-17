@@ -46,6 +46,15 @@ class Vacation < ApplicationRecord
     !finished?
   end
 
+  # Calendar days the trip spans. Uses end_date when present; otherwise falls
+  # back to the span of scheduled events (nil when open-ended with no events).
+  def length_in_days
+    finish = end_date || events.filter_map { |e| (e.ends_at || e.starts_at)&.to_date }.max
+    return nil if finish.nil?
+
+    (finish - start_date).to_i + 1
+  end
+
   # ---- Finances ----------------------------------------------------------
   def budget_set?
     budget.present?
