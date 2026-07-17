@@ -54,7 +54,7 @@
         <% @friend_requests.each do |request| %>
           <li class="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
             <span class="flex items-center gap-2 min-w-0">
-              <%= user_avatar(request.user, classes: "h-8 w-8 text-xs") %>
+              <%= user_avatar(request.user, classes: "h-9 w-9 text-sm") %>
               <span class="truncate"><%= request.user.display_name %></span>
             </span>
             <div class="flex gap-2 shrink-0">

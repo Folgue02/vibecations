@@ -175,6 +175,16 @@
     -webkit-backdrop-filter: blur(14px);
   }
 
+  /* Opaque variant for floating overlays (e.g. the account dropdown) so content
+     underneath doesn't bleed through: the translucent surface tint is layered
+     over the solid base colour. */
+  .menu-panel {
+    background: linear-gradient(var(--surface), var(--surface)), var(--bg-base);
+    border-color: var(--surface-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
   .app-field {
     background-color: var(--field);
     border-color: var(--field-border);

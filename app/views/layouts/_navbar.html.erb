@@ -3,23 +3,25 @@
     <div class="flex h-16 items-center justify-between">
       <%= link_to "Vibecations", root_path, class: "text-xl font-bold link-accent" %>
 
-      <div class="flex items-center gap-4 text-sm">
+      <div class="flex items-center gap-2 text-sm sm:gap-4">
         <% if user_signed_in? %>
           <% vacations_count = current_user.vacations.count + current_user.joined_vacations.count %>
-          <%= link_to vacations_path, class: "link-nav inline-flex items-center gap-1.5" do %>
-            Vacations
+          <%= link_to vacations_path, class: "link-nav inline-flex items-center gap-1.5", title: "Vacations" do %>
+            <%= icon(:calendar, classes: "h-5 w-5 sm:hidden") %>
+            <span class="hidden sm:inline">Vacations</span>
             <% if vacations_count.positive? %>
               <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= vacations_count %></span>
             <% end %>
           <% end %>
           <% friends_count = current_user.friends.count %>
-          <%= link_to friendships_path, class: "link-nav inline-flex items-center gap-1.5" do %>
-            Friends
+          <%= link_to friendships_path, class: "link-nav inline-flex items-center gap-1.5", title: "Friends" do %>
+            <%= icon(:users, classes: "h-5 w-5 sm:hidden") %>
+            <span class="hidden sm:inline">Friends</span>
             <% if friends_count.positive? %>
               <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= friends_count %></span>
             <% end %>
           <% end %>
-          <span class="text-app-muted opacity-40">|</span>
+          <span class="text-app-muted opacity-40 hidden sm:inline">|</span>
           <%= link_to notifications_path, class: "link-nav relative flex items-center", title: "Notifications", aria: { label: "Notifications" } do %>
             <%= icon(:bell, classes: "h-5 w-5") %>
             <% notifications_count = current_user.pending_notifications_count %>
@@ -27,18 +29,36 @@
               <span class="notif-dot absolute -top-1.5 -right-2 h-4 min-w-4 px-1 rounded-full text-[10px] leading-none font-semibold flex items-center justify-center"><%= notifications_count %></span>
             <% end %>
           <% end %>
-          <%= link_to account_settings_path, class: "flex items-center gap-2 text-app-muted hover:opacity-80", title: "Account settings" do %>
-            <%= user_avatar(current_user, classes: "h-7 w-7 text-xs") %>
-            <span class="hidden sm:inline"><%= current_user.display_name %></span>
-          <% end %>
-          <%= button_to destroy_user_session_path, method: :delete, class: "btn btn-ghost btn-sm" do %>
-            <%= icon(:logout) %> Sign out
-          <% end %>
-          <%= link_to settings_path, class: "link-nav flex items-center", aria: { label: "Settings" }, title: "Settings" do %>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.53 1.53 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.53 1.53 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.53 1.53 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.532 1.532 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.53 1.53 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.53 1.53 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.53 1.53 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
-            </svg>
-          <% end %>
+
+          <%# Account menu: avatar (+ name on wider screens) opens a dropdown. %>
+          <div class="relative" data-controller="menu">
+            <button type="button" class="flex items-center gap-2 text-app-muted hover:opacity-80"
+                    data-action="menu#toggle" aria-haspopup="true" title="Account">
+              <%= user_avatar(current_user, classes: "h-9 w-9 text-sm") %>
+              <span class="hidden sm:inline max-w-[10rem] truncate"><%= current_user.display_name %></span>
+              <%= icon(:chevron, classes: "h-4 w-4 rotate-90 shrink-0 hidden sm:block") %>
+            </button>
+
+            <div data-menu-target="panel" hidden
+                 class="absolute right-0 mt-2 w-56 rounded-2xl border menu-panel shadow-lg py-1.5 z-30">
+              <div class="px-4 py-2 border-b flex items-baseline gap-2" style="border-color: var(--surface-border)">
+                <span class="font-medium truncate"><%= current_user.display_name %></span>
+                <span class="text-xs text-app-muted shrink-0">#<%= current_user.friend_code %></span>
+              </div>
+              <%= link_to account_settings_path, class: "link-nav flex items-center gap-2.5 px-4 py-2 hover:opacity-80" do %>
+                <%= icon(:user, classes: "h-4 w-4") %> Account
+              <% end %>
+              <%= link_to settings_path, class: "link-nav flex items-center gap-2.5 px-4 py-2 hover:opacity-80" do %>
+                <%= icon(:cog, classes: "h-4 w-4") %> Settings
+              <% end %>
+              <div class="border-t app-divide mt-1.5 pt-1.5">
+                <%= button_to destroy_user_session_path, method: :delete,
+                      class: "link-danger flex w-full items-center gap-2.5 px-4 py-2 hover:opacity-80" do %>
+                  <%= icon(:logout, classes: "h-4 w-4") %> Sign out
+                <% end %>
+              </div>
+            </div>
+          </div>
         <% else %>
           <%= link_to "Sign in", new_user_session_path, class: "link-nav" %>
           <%= link_to new_user_registration_path, class: "btn btn-primary btn-sm" do %>

@@ -27,6 +27,13 @@ class User < ApplicationRecord
     nickname.presence || email
   end
 
+  # Name safe to show to people who aren't already friends (e.g. someone you've
+  # sent a request to via their code). Never reveals the email; falls back to
+  # the friend code the sender already knows.
+  def public_name
+    nickname.presence || "User ##{friend_code}"
+  end
+
   def self.generate_friend_code
     loop do
       code = format("%05d", SecureRandom.random_number(100_000))

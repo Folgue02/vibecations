@@ -32,7 +32,7 @@
           <% @friends.each do |friend| %>
             <li class="flex items-center justify-between gap-2 p-3 text-sm">
               <span class="flex items-center gap-2 min-w-0">
-                <%= user_avatar(friend, classes: "h-8 w-8 text-xs") %>
+                <%= user_avatar(friend, classes: "h-9 w-9 text-sm") %>
                 <span class="truncate"><%= friend.display_name %></span>
               </span>
               <%= button_to friendship_path(current_user.friendship_with(friend)),
@@ -57,7 +57,7 @@
           <% @received_requests.each do |request| %>
             <li class="flex items-center justify-between gap-2 p-3 text-sm">
               <span class="flex items-center gap-2 min-w-0">
-                <%= user_avatar(request.user, classes: "h-8 w-8 text-xs") %>
+                <%= user_avatar(request.user, classes: "h-9 w-9 text-sm") %>
                 <span class="truncate"><%= request.user.display_name %></span>
               </span>
               <div class="flex gap-2 shrink-0">
@@ -83,8 +83,8 @@
           <% @sent_requests.each do |request| %>
             <li class="flex items-center justify-between gap-2 p-3 text-sm">
               <span class="flex items-center gap-2 min-w-0">
-                <%= user_avatar(request.friend, classes: "h-8 w-8 text-xs") %>
-                <span class="truncate"><%= request.friend.display_name %> <span class="text-app-muted">· pending</span></span>
+                <%= user_avatar(request.friend, classes: "h-9 w-9 text-sm") %>
+                <span class="truncate"><%= request.friend.public_name %> <span class="text-app-muted">· pending</span></span>
               </span>
               <%= button_to friendship_path(request), method: :delete, class: "btn btn-danger btn-sm shrink-0" do %>
                 <%= icon(:x) %> Cancel

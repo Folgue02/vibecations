@@ -210,7 +210,7 @@
         <%# Author %>
         <li class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 min-w-0">
-            <%= user_avatar(@vacation.author, classes: "h-7 w-7 text-xs") %>
+            <%= user_avatar(@vacation.author, classes: "h-8 w-8 text-xs") %>
             <span class="truncate"><%= @vacation.author.display_name %></span>
           </span>
           <span class="rounded-full bg-indigo-100 text-indigo-800 px-2 py-0.5 text-xs shrink-0">Author</span>
@@ -220,7 +220,7 @@
         <% @vacation.accepted_memberships.includes(user: { avatar_attachment: :blob }).order(role: :desc).each do |membership| %>
           <li class="flex flex-wrap items-center justify-between gap-2">
             <span class="flex items-center gap-2 min-w-0">
-              <%= user_avatar(membership.user, classes: "h-7 w-7 text-xs") %>
+              <%= user_avatar(membership.user, classes: "h-8 w-8 text-xs") %>
               <span class="truncate"><%= membership.user.display_name %></span>
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -247,7 +247,7 @@
           <% @vacation.memberships.pending.includes(user: { avatar_attachment: :blob }).each do |invite| %>
             <li class="flex flex-wrap items-center justify-between gap-2 opacity-70">
               <span class="flex items-center gap-2 min-w-0">
-                <%= user_avatar(invite.user, classes: "h-7 w-7 text-xs") %>
+                <%= user_avatar(invite.user, classes: "h-8 w-8 text-xs") %>
                 <span class="truncate"><%= invite.user.display_name %></span>
               </span>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -285,7 +285,7 @@
                   <li data-list-filter-target="item" data-name="<%= friend.display_name.downcase %>"
                       class="flex flex-wrap items-center justify-between gap-2 rounded-xl p-2">
                     <span class="flex items-center gap-2 min-w-0">
-                      <%= user_avatar(friend, classes: "h-8 w-8 text-xs") %>
+                      <%= user_avatar(friend, classes: "h-9 w-9 text-sm") %>
                       <span class="truncate text-sm"><%= friend.display_name %></span>
                     </span>
                     <%= form_with url: vacation_memberships_path(@vacation), method: :post,
