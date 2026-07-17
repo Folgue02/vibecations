@@ -113,4 +113,28 @@ class EventTest < ActiveSupport::TestCase
     assert_equal Time.zone.local(2026, 8, 2, 9), event.reload.starts_at
     assert_equal Time.zone.local(2026, 8, 2, 11), event.ends_at
   end
+
+  test "on-course trips only accept events scheduled in the future" do
+    travel_to Time.zone.local(2026, 8, 3, 12, 0) do
+      @vacation.update!(start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 8), status: :on_course)
+
+      past = @vacation.events.build(name: "Past", starts_at: Time.zone.local(2026, 8, 2, 10))
+      assert_not past.valid?
+      assert_includes past.errors[:base], "While the trip is on course, events can only be scheduled for the future."
+
+      future = @vacation.events.build(name: "Future", starts_at: Time.zone.local(2026, 8, 4, 10))
+      assert future.valid?, future.errors.full_messages.to_sentence
+
+      unscheduled = @vacation.events.build(name: "Someday")
+      assert unscheduled.valid?, unscheduled.errors.full_messages.to_sentence
+    end
+  end
+
+  test "planning trips still accept past-dated events" do
+    travel_to Time.zone.local(2026, 8, 3, 12, 0) do
+      @vacation.update!(start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 8), status: :planning)
+      past = @vacation.events.build(name: "Past", starts_at: Time.zone.local(2026, 8, 2, 10))
+      assert past.valid?, past.errors.full_messages.to_sentence
+    end
+  end
 end

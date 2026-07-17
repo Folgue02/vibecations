@@ -20,6 +20,7 @@ class Event < ApplicationRecord
   validates :expected_price, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :ends_after_starts
   validate :within_vacation_dates
+  validate :starts_in_future_when_on_course
 
   # Length of a timed event as seconds, or nil when all-day / open-ended.
   def duration
@@ -131,5 +132,16 @@ class Event < ApplicationRecord
     if vacation.end_date && last > vacation.end_date
       errors.add(:base, "The event can't run past the vacation's end (#{vacation.end_date.strftime('%b %-d, %Y')}).")
     end
+  end
+
+  # Once the trip is on course, new or edited events can only be scheduled for
+  # the future (all-day events for today or later). Unscheduled events are
+  # exempt. Planning and finished trips aren't affected here.
+  def starts_in_future_when_on_course
+    return unless vacation&.on_course?
+    return if starts_at.blank?
+
+    too_early = all_day? ? starts_at.to_date < Date.current : starts_at <= Time.current
+    errors.add(:base, "While the trip is on course, events can only be scheduled for the future.") if too_early
   end
 end

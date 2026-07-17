@@ -1,7 +1,7 @@
 class VacationsController < ApplicationController
-  before_action :set_vacation, only: [ :show, :edit, :update, :destroy ]
+  before_action :set_vacation, only: [ :show, :edit, :update, :destroy, :start, :finish, :revert_to_planning ]
   before_action :require_participant, only: :show
-  before_action :require_author, only: [ :edit, :update, :destroy ]
+  before_action :require_author, only: [ :edit, :update, :destroy, :start, :finish, :revert_to_planning ]
 
   def index
     @vacations = current_user.vacations.order(start_date: :desc)
@@ -50,7 +50,33 @@ class VacationsController < ApplicationController
     redirect_to vacations_path, notice: "Vacation deleted."
   end
 
+  # ---- Lifecycle transitions (author only) -------------------------------
+  def start
+    return reject_transition unless @vacation.can_start?
+
+    @vacation.on_course!
+    redirect_to @vacation, notice: "#{@vacation.name} is now on course. Have a great trip!"
+  end
+
+  def finish
+    return reject_transition unless @vacation.can_finish?
+
+    @vacation.finished!
+    redirect_to @vacation, notice: "#{@vacation.name} is finished."
+  end
+
+  def revert_to_planning
+    return reject_transition unless @vacation.can_revert_to_planning?
+
+    @vacation.planning!
+    redirect_to @vacation, notice: "#{@vacation.name} is back in planning."
+  end
+
   private
+
+  def reject_transition
+    redirect_to @vacation, alert: "That change isn't allowed right now."
+  end
 
   def set_vacation
     @vacation = Vacation.find(params[:id])

@@ -67,4 +67,55 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to vacations_path
   end
+
+  # ---- Lifecycle transitions --------------------------------------------
+
+  test "author starts the trip once the start date has arrived" do
+    @beach.update!(start_date: Date.current, status: :planning)
+    sign_in @alice
+    patch start_vacation_path(@beach)
+    assert @beach.reload.on_course?
+  end
+
+  test "the trip cannot be started before its start date" do
+    @beach.update!(start_date: Date.current + 5, status: :planning)
+    sign_in @alice
+    patch start_vacation_path(@beach)
+    assert @beach.reload.planning?
+  end
+
+  test "a non-author cannot transition the trip" do
+    @beach.update!(start_date: Date.current, status: :planning)
+    sign_in @bob
+    patch start_vacation_path(@beach)
+    assert_response :forbidden
+    assert @beach.reload.planning?
+  end
+
+  test "author finishes the trip only after the end date" do
+    @beach.update!(start_date: Date.current - 5, end_date: Date.current + 1, status: :on_course)
+    sign_in @alice
+    patch finish_vacation_path(@beach)
+    assert @beach.reload.on_course?, "cannot finish before the end date"
+
+    @beach.update!(end_date: Date.current - 1)
+    patch finish_vacation_path(@beach)
+    assert @beach.reload.finished?
+  end
+
+  test "author can revert an on-course trip back to planning" do
+    @beach.update!(status: :on_course)
+    sign_in @alice
+    patch revert_to_planning_vacation_path(@beach)
+    assert @beach.reload.planning?
+  end
+
+  test "a finished trip locks content editing" do
+    @beach.update!(status: :finished)
+    sign_in @alice
+    assert_no_difference -> { Event.count } do
+      post vacation_events_path(@beach), params: { event: { name: "Late plan" } }
+    end
+    assert_response :forbidden
+  end
 end

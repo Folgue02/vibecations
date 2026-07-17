@@ -116,9 +116,10 @@ class Vacation < ApplicationRecord
     role_of(user).present?
   end
 
-  # Author and guides may create/edit/remove events.
+  # Author and guides may create/edit/remove events — but not once the trip is
+  # finished (everything becomes read-only then).
   def manages_events?(user)
-    %i[author guide].include?(role_of(user))
+    editable? && %i[author guide].include?(role_of(user))
   end
 
   # Author and guides may invite plain members (tourists). Only the author may

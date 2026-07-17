@@ -19,6 +19,11 @@ Rails.application.routes.draw do
   end
 
   resources :vacations do
+    member do
+      patch :start
+      patch :finish
+      patch :revert_to_planning
+    end
     resources :events, only: [ :new, :create, :edit, :update, :destroy ], shallow: true
     resources :stays, only: [ :new, :create, :edit, :update, :destroy ], shallow: true
     resource :budget, only: [ :edit, :update ]
