@@ -1,0 +1,180 @@
+# Vibecations — Domain reference
+
+What the application is meant to do, described by module. This is a **living
+specification of intended behaviour**, not a changelog: when a feature is added
+or its behaviour changes, update the relevant module here so this file always
+describes how the app *should* work today.
+
+Vibecations is a group vacation-planning app. People become friends, form trips
+together, and collaboratively plan the itinerary (activities and places),
+accommodation, and budget. A trip moves through a lifecycle from planning, to
+being underway, to finished.
+
+---
+
+## Accounts & identity
+
+- Authentication is handled by Devise (email + password).
+- Every user has a **nickname** (optional, ≤40 chars) and a **friend code** — a
+  unique 5-digit code assigned once at sign-up, used to receive friend requests.
+- Users can upload a square **avatar** (served at original size; no image
+  processing).
+- **Display names:**
+  - `display_name` — the nickname, falling back to the email. Shown to people
+    who already share context with the user (friends, co-members).
+  - `public_name` — the nickname, falling back to `User #<friend_code>`. Used
+    where the user shouldn't have their email exposed (e.g. a request sent to
+    someone found only by their code). The email is never shown publicly.
+- Users choose a **theme** for the UI (see *Theming*).
+- A user may opt out of receiving friend requests (`accepts_friend_requests`).
+
+## Friendships
+
+- Friendship is a **directed request** from a requester to a receiver, with a
+  status of pending / accepted / rejected. Once accepted it's treated as mutual
+  — a user's friend list is the accepted set from either direction.
+- A request is sent by entering another user's **friend code**. Self-requests and
+  duplicate requests (in either direction) are rejected with a reason.
+- **Silent drop:** if the recipient has disabled incoming requests, the sender
+  sees the same success message but no request is created — the opt-out is never
+  revealed.
+- Either party can remove a friendship; the receiver can accept or reject a
+  pending request. Requests are actionable from the Friends page and the
+  Notification centre.
+
+## Vacations
+
+- A **vacation** (trip) is owned by its **author** and has a name, description,
+  optional banner photo, a required start date, and an optional end date
+  (open-ended trips are allowed). End date, if set, must be ≥ start date.
+- Other users join as **members** via memberships (see below). "Participants" =
+  author + accepted members; only participants can view the trip.
+- **Roles & permissions** (`role_of` → `:author` / `:guide` / `:tourist` / nil):
+  - **Author** — full control: edit/delete the trip, invite anyone, promote
+    members, manage all content, and drive the lifecycle.
+  - **Guide** (co-administrator) — manage events/stays/finances and invite
+    tourists.
+  - **Tourist** — plain member: view only.
+  - Everyone (any participant) can react to events.
+- Only the author can edit the vacation itself, delete it, invite guides, and
+  change roles (`can_administer?`).
+
+### Memberships (invitations)
+
+- A membership places a user in a vacation. Like a friend request it starts
+  **pending** (an invitation) and becomes **accepted** when the invitee joins.
+- Guides may invite only tourists; the author may invite either role. You can
+  only invite your own friends.
+- No invitations can be sent once the trip is **finished**.
+- The invitee accepts (joins) or declines (removes the invitation). The author
+  can remove members or cancel invitations; a member can remove themselves
+  (leave / decline).
+
+### Lifecycle (planning → on course → finished)
+
+A trip has a **status**; transitions are author-driven and manual — dates only
+gate whether a transition is allowed, they never flip the state automatically.
+Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
+
+- **Planning** (default) — before the trip. Normal editing; members react freely.
+- **On course** — the author starts it once the start date has arrived (no
+  starting early). Adds a "Now" tab; new/edited events must be scheduled in the
+  future; reactions allowed only on events that haven't happened yet.
+- **Finished** — the author finishes it once the end date has passed (open-ended
+  trips can be finished anytime). Terminal: no revert, no finishing early. All
+  content becomes read-only and a "Summary" tab appears.
+- The author can revert on-course → planning. Contextual prompts on the trip
+  page offer the next transition.
+
+## Events
+
+- An **event** is an itinerary item belonging to a vacation, of **kind**
+  activity or place (a label; either kind can name a location). It has a name,
+  optional emoji, optional location, optional expected price, and optional
+  description.
+- **Scheduling is flexible:** an event may be unscheduled, all-day (date, or a
+  date range), or timed (datetime). Extent is given as either an explicit end or
+  a duration (the other is derived). All event dates must fall within the
+  vacation's range.
+- On the trip page events render as a **day-grouped timeline** (with a noon
+  marker and an "unscheduled" group).
+- The **kind** is shown by a faded background watermark on the card (amber bolt
+  for activities, green flag for places).
+- While a trip is **on course**, events can only be created/edited to start in
+  the future.
+
+### Event reactions
+
+- Participants leave **one reaction per event** — positive or negative, never
+  both and never several. Choosing another switches it; choosing the current one
+  removes it.
+- Reactions come from a fixed catalog grouped by polarity (positive: Fun,
+  Relaxing, Entertaining, Worth it, Beautiful; negative: Boring, Tiring,
+  Repetitive, Overrated, Pricey).
+- The card shows positive/negative **counts + reactor avatars** (up to 4, then a
+  `+N` tile). The picker lives in a modal opened from the card.
+- **When you can react** (`reactable?`): never once finished; during planning on
+  any event; while on course only on events that haven't happened yet
+  (unscheduled events count as not-yet-happened).
+- Reacting updates just that event's card in place (Turbo Stream, no reload).
+
+## Stays (accommodation)
+
+- A **stay** is a place the group lodges at for part of the trip, with a name,
+  optional address/description, check-in (start) and check-out (end) dates
+  (dates only), and an optional price.
+- Price is either a flat **total** or **per night** (`per_day`); `total_cost`
+  and `nights` derive the cost (a same-day stay counts as 1 night).
+- Stays can have **photos** (shown as a carousel; original-size).
+- Stay dates must fall within the vacation's range.
+
+## Expenses & finances
+
+- An **expense** is a free-form planned budget line (e.g. "Food", "Gifts") with
+  an expected amount. Suggestions are offered when adding one.
+- **All money in the app is *planned/estimated*, not logged spending.** (Actual
+  spend logging is a possible future addition.)
+- A vacation has an optional **budget**. Totals:
+  - `events_total`, `stays_total`, `expenses_total` → `planned_total`.
+  - `per_person_share` = planned total ÷ (author + accepted members).
+  - `budget_remaining` and `over_budget?` compare planned total to budget.
+- The Finances tab visualises the breakdown as a pure-CSS donut, adding a
+  "Remaining" wedge when under budget.
+
+## Warnings
+
+- A generic, reusable framework (`Warnings` base + per-subclass `check` DSL)
+  surfaces non-blocking nudges, each tagged with a category.
+- `VacationWarnings` currently checks:
+  - **stays** — nights of the trip with no accommodation booked
+    (`days_without_stay`).
+  - **budget** — planned spending over budget.
+- Warnings show as an amber button (with a count) on the trip header that opens
+  a modal listing them grouped by category. Add a new nudge by adding one
+  `check` block.
+
+## Notifications
+
+- A **notification centre** (bell in the navbar, with a pending count badge)
+  gathers things needing the user's attention, split into tabs:
+  - **Invitations** — pending vacation invitations (accept / decline).
+  - **Friend requests** — pending received requests (accept / reject).
+- The vacations index shows a light alert linking here when invitations are
+  pending. Acting on an item keeps the user where they acted (`redirect_back`).
+
+## Theming
+
+- Users pick from several themes: light, dark, sakura, dark_sakura, tropical,
+  deep_sea — each a full background (gradients/blurs), not just a colour scheme.
+- Themes are defined as CSS custom-property tokens under `[data-theme]` on both
+  `<html>` (no-flash / colour-scheme) and `<body>` (Turbo re-renders the body).
+  Components use semantic classes (`.app-surface`, `.btn*`, `.app-field`, etc.).
+- The theme is chosen on the settings page and previews live.
+
+## UI & interaction conventions
+
+- **Hotwire-first:** Turbo Drive for navigation, small Stimulus controllers for
+  interactivity (tabs, dialogs/modals, dropdown menu, emoji picker, list filter,
+  suggestions), and Turbo Streams for in-place updates (e.g. event reactions).
+  No front-end framework.
+- Inline SVG icons via the `icon(name)` helper; tabs deep-link via the URL hash.
