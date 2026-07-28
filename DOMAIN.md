@@ -152,7 +152,8 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   page (navbar icon). You can start one with a **friend** or **anyone you share
   a trip with** (buttons on the Friends page and a trip's member list); the same
   pair always reuses one conversation. A DM goes **read-only** if the two people
-  are no longer friends *and* no longer share a trip.
+  are no longer friends *and* no longer share a trip. The inbox previews each
+  conversation's last message (prefixed "You:" when you sent it).
 - A **conversation** is real-time: messages posted by any participant appear live
   for everyone in the channel via Turbo Stream broadcasts (no reload), with the
   server as the source of truth.

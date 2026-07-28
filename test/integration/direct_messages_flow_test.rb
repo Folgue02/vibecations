@@ -62,4 +62,13 @@ class DirectMessagesFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match @bob.display_name, response.body
   end
+
+  test "the inbox previews the last message, prefixed with You: for your own" do
+    convo = Conversation.find_or_create_direct(@alice, @bob)
+    convo.messages.create!(user: @bob, body: "you around?")
+    convo.messages.create!(user: @alice, body: "yep, what's up?")
+    sign_in @alice
+    get conversations_path
+    assert_select "p", /You:\s*yep, what's up\?/
+  end
 end

@@ -13,13 +13,23 @@
     <ul class="app-divide rounded-2xl border app-surface">
       <% @conversations.each do |conversation| %>
         <% other = conversation.other_participant(current_user) %>
+        <% last = @last_messages[conversation.id] %>
         <li>
           <%= link_to conversation_path(conversation), class: "flex items-center gap-3 p-4 hover:opacity-80" do %>
-            <%= user_avatar(other, classes: "h-9 w-9 text-sm") if other %>
-            <span class="font-medium truncate"><%= other&.display_name || "Direct message" %></span>
-            <% if conversation.locked? %>
-              <span class="text-xs text-app-muted">· locked</span>
-            <% end %>
+            <%= user_avatar(other, classes: "h-9 w-9 text-sm shrink-0") if other %>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="font-medium truncate"><%= other&.display_name || "Direct message" %></span>
+                <% if conversation.locked? %>
+                  <span class="text-xs text-app-muted shrink-0">· locked</span>
+                <% end %>
+              </div>
+              <% if last %>
+                <p class="text-xs text-app-muted truncate">
+                  <% if last.user_id == current_user.id %>You: <% end %><%= message_body_html(last) %>
+                </p>
+              <% end %>
+            </div>
           <% end %>
         </li>
       <% end %>

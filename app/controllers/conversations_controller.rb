@@ -4,9 +4,10 @@ class ConversationsController < ApplicationController
   before_action :set_conversation, only: :show
   before_action :require_participant, only: :show
 
-  # The direct-message inbox.
+  # The direct-message inbox, each row previewing its latest message.
   def index
-    @conversations = current_user.direct_conversations
+    @conversations = current_user.direct_conversations.to_a
+    @last_messages = last_messages_for(@conversations)
   end
 
   def show
@@ -69,5 +70,15 @@ class ConversationsController < ApplicationController
 
   def conversation_params
     params.require(:conversation).permit(:title)
+  end
+
+  # The latest message for each conversation, keyed by conversation_id, in two
+  # queries (newest id per conversation, then those messages) — no N+1.
+  def last_messages_for(conversations)
+    latest_ids = Message.where(conversation_id: conversations.map(&:id))
+                        .group(:conversation_id).maximum(:id).values
+    Message.where(id: latest_ids)
+           .includes(:user, message_references: :referenceable)
+           .index_by(&:conversation_id)
   end
 end
