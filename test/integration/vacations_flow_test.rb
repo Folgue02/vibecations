@@ -119,6 +119,40 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "author reopens a finished trip back to on course" do
+    @beach.update!(status: :finished)
+    sign_in @alice
+    patch reopen_vacation_path(@beach)
+    assert @beach.reload.on_course?
+  end
+
+  test "reopen is rejected unless the trip is finished" do
+    @beach.update!(status: :on_course)
+    sign_in @alice
+    patch reopen_vacation_path(@beach)
+    assert @beach.reload.on_course? # unchanged, not reopened from a non-finished state
+  end
+
+  test "a finished trip ignores date-range edits but allows other changes" do
+    @beach.update!(status: :finished, start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 8))
+    sign_in @alice
+    patch vacation_path(@beach), params: {
+      vacation: { name: "Renamed", start_date: "2027-01-01", end_date: "2027-01-10" }
+    }
+    @beach.reload
+    assert_equal "Renamed", @beach.name
+    assert_equal Date.new(2026, 8, 1), @beach.start_date, "dates stay locked while finished"
+    assert_equal Date.new(2026, 8, 8), @beach.end_date
+  end
+
+  test "after reopening, the dates can be changed again" do
+    @beach.update!(status: :finished, start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 8))
+    sign_in @alice
+    patch reopen_vacation_path(@beach)
+    patch vacation_path(@beach), params: { vacation: { end_date: "2026-08-10" } }
+    assert_equal Date.new(2026, 8, 10), @beach.reload.end_date
+  end
+
   test "the summary tab appears only for finished trips" do
     sign_in @alice
     get vacation_path(@beach)

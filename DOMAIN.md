@@ -81,10 +81,11 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   starting early). Adds a "Now" tab; new/edited events must be scheduled in the
   future; reactions allowed only on events that haven't happened yet.
 - **Finished** — the author finishes it once the end date has passed (open-ended
-  trips can be finished anytime). Terminal: no revert, no finishing early. All
-  content becomes read-only and a "Summary" tab appears.
-- The author can revert on-course → planning. Contextual prompts on the trip
-  page offer the next transition.
+  trips can be finished anytime). Content becomes read-only, the **date range is
+  locked**, and a "Summary" tab appears.
+- The author can revert on-course → planning, and can **reopen** a finished trip
+  back to on-course (the way to change its dates or plan again). No finishing
+  early. Contextual prompts on the trip page offer the next transition.
 
 ## Events
 

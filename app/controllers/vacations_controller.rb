@@ -1,7 +1,7 @@
 class VacationsController < ApplicationController
-  before_action :set_vacation, only: [ :show, :edit, :update, :destroy, :start, :finish, :revert_to_planning ]
+  before_action :set_vacation, only: [ :show, :edit, :update, :destroy, :start, :finish, :revert_to_planning, :reopen ]
   before_action :require_participant, only: :show
-  before_action :require_author, only: [ :edit, :update, :destroy, :start, :finish, :revert_to_planning ]
+  before_action :require_author, only: [ :edit, :update, :destroy, :start, :finish, :revert_to_planning, :reopen ]
 
   def index
     @vacations = current_user.vacations.order(start_date: :desc)
@@ -42,7 +42,10 @@ class VacationsController < ApplicationController
   def edit; end
 
   def update
-    if @vacation.update(vacation_params)
+    # A finished trip's dates are locked; the author reopens it to change them.
+    attrs = @vacation.finished? ? vacation_params.except(:start_date, :end_date) : vacation_params
+
+    if @vacation.update(attrs)
       redirect_to @vacation, notice: "Vacation updated."
     else
       render :edit, status: :unprocessable_entity
@@ -74,6 +77,13 @@ class VacationsController < ApplicationController
 
     @vacation.planning!
     redirect_to @vacation, notice: "#{@vacation.name} is back in planning."
+  end
+
+  def reopen
+    return reject_transition unless @vacation.can_reopen?
+
+    @vacation.on_course!
+    redirect_to @vacation, notice: "#{@vacation.name} is on course again."
   end
 
   private

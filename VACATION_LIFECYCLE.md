@@ -15,7 +15,7 @@ automatically.
 - `planning → on_course` — author only, allowed once `Date.current >= start_date` (no starting early).
 - `on_course → planning` — author only, allowed anytime (revert).
 - `on_course → finished` — author only, allowed once `end_date` has passed; open-ended trips (no `end_date`) can be finished anytime.
-- `finished` is **terminal** — no revert, no finishing early.
+- `finished → on_course` — author only, anytime (**reopen**). A finished trip's date range is locked; reopening is how the author changes dates or the plan again. No finishing early.
 
 ## Cross-cutting rules
 

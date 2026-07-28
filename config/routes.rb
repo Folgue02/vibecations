@@ -23,6 +23,7 @@ Rails.application.routes.draw do
       patch :start
       patch :finish
       patch :revert_to_planning
+      patch :reopen
     end
     resources :events, only: [ :new, :create, :edit, :update, :destroy ], shallow: true do
       member { post :react, controller: "event_reactions", action: :toggle }

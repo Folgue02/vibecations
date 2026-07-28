@@ -20,16 +20,22 @@
     <%= f.text_area :description, rows: 3, class: "mt-1 block w-full rounded-xl border px-3 py-2 app-field" %>
   </div>
 
+  <% dates_locked = vacation.persisted? && vacation.finished? %>
   <div class="grid grid-cols-2 gap-4">
     <div>
       <%= f.label :start_date, class: "block text-sm font-medium text-app-muted" %>
-      <%= f.date_field :start_date, class: "mt-1 block w-full rounded-xl border px-3 py-2 app-field" %>
+      <%= f.date_field :start_date, disabled: dates_locked,
+            class: "mt-1 block w-full rounded-xl border px-3 py-2 app-field #{'opacity-60' if dates_locked}" %>
     </div>
     <div>
       <%= f.label :end_date, "End date (optional)", class: "block text-sm font-medium text-app-muted" %>
-      <%= f.date_field :end_date, class: "mt-1 block w-full rounded-xl border px-3 py-2 app-field" %>
+      <%= f.date_field :end_date, disabled: dates_locked,
+            class: "mt-1 block w-full rounded-xl border px-3 py-2 app-field #{'opacity-60' if dates_locked}" %>
     </div>
   </div>
+  <% if dates_locked %>
+    <p class="text-xs text-app-muted">This trip is finished, so its dates are locked. Reopen it (from the trip page) to change them.</p>
+  <% end %>
 
   <div>
     <%= f.label :banner_photo, class: "block text-sm font-medium text-app-muted" %>

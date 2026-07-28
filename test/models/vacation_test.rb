@@ -115,6 +115,15 @@ class VacationTest < ActiveSupport::TestCase
     assert_not @vacation.can_revert_to_planning?
   end
 
+  test "can_reopen? only when finished" do
+    @vacation.status = :planning
+    assert_not @vacation.can_reopen?
+    @vacation.status = :on_course
+    assert_not @vacation.can_reopen?
+    @vacation.status = :finished
+    assert @vacation.can_reopen?
+  end
+
   test "editable? is false only when finished" do
     @vacation.status = :planning
     assert @vacation.editable?

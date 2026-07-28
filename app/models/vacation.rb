@@ -41,6 +41,12 @@ class Vacation < ApplicationRecord
     on_course?
   end
 
+  # Finished -> On course. A finished trip's dates are locked; reopening it is how
+  # the author makes further changes.
+  def can_reopen?
+    finished?
+  end
+
   # Content (events, stays, expenses) can only be changed before the trip is
   # finished.
   def editable?

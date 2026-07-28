@@ -109,6 +109,16 @@
           <% end %>
         </div>
       </div>
+    <% elsif @vacation.finished? %>
+      <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+        <span class="flex items-center gap-2">
+          <%= icon(:check, classes: "h-5 w-5 link-accent") %>
+          This trip is finished. Reopen it to change the dates or edit the plan.
+        </span>
+        <%= button_to reopen_vacation_path(@vacation), method: :patch, class: "btn btn-muted btn-sm shrink-0" do %>
+          <%= icon(:clock, classes: "h-4 w-4") %> Reopen to on course
+        <% end %>
+      </div>
     <% end %>
   <% end %>
 
