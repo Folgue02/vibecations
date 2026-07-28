@@ -11,14 +11,14 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
 
   test "a participant can open a channel" do
     sign_in @bob
-    get vacation_conversation_path(@beach, @general)
+    get conversation_path(@general)
     assert_response :success
   end
 
   test "the channel loads only the most recent page" do
     (Message::PAGE_SIZE + 3).times { |i| @general.messages.create!(user: @alice, body: "m#{i}") }
     sign_in @bob
-    get vacation_conversation_path(@beach, @general)
+    get conversation_path(@general)
     assert_response :success
     assert_select "#messages [id^=message_]", count: Message::PAGE_SIZE
     assert_select "#load_older_trigger a" # "load earlier" is offered
@@ -29,7 +29,7 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     cursor = @general.recent_messages.first
     sign_in @bob
 
-    get vacation_conversation_messages_path(@beach, @general, before: cursor.id),
+    get conversation_messages_path(@general, before: cursor.id),
         headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :success
     assert_match "m0", response.body
@@ -38,21 +38,21 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
 
   test "load-earlier is participant-only" do
     sign_in @carol
-    get vacation_conversation_messages_path(@beach, @general, before: 1),
+    get conversation_messages_path(@general, before: 1),
         headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :forbidden
   end
 
   test "a non-participant cannot open a channel" do
     sign_in @carol
-    get vacation_conversation_path(@beach, @general)
+    get conversation_path(@general)
     assert_response :forbidden
   end
 
   test "a participant posts a message" do
     sign_in @bob
     assert_difference -> { @general.messages.count }, 1 do
-      post vacation_conversation_messages_path(@beach, @general),
+      post conversation_messages_path(@general),
            params: { message: { body: "Hey team!" } }
     end
     assert_response :redirect # HTML fallback; the Turbo path is covered in system tests
@@ -61,7 +61,7 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
   test "a non-participant cannot post" do
     sign_in @carol
     assert_no_difference -> { Message.count } do
-      post vacation_conversation_messages_path(@beach, @general),
+      post conversation_messages_path(@general),
            params: { message: { body: "sneaking in" } }
     end
     assert_response :forbidden
@@ -70,7 +70,7 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
   test "a blank message is rejected" do
     sign_in @bob
     assert_no_difference -> { Message.count } do
-      post vacation_conversation_messages_path(@beach, @general),
+      post conversation_messages_path(@general),
            params: { message: { body: " " } }
     end
   end
@@ -78,7 +78,7 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
   test "an @mention notifies the mentioned user and shows in their notification centre" do
     @alice.update!(nickname: "Alice")
     sign_in @bob
-    post vacation_conversation_messages_path(@beach, @general), params: { message: { body: "hey @Alice" } }
+    post conversation_messages_path(@general), params: { message: { body: "hey @Alice" } }
     assert_equal 1, @alice.notifications.mention.unread.count
 
     sign_in @alice
@@ -103,7 +103,7 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     end
     thread = @beach.conversations.thread.last
     assert_equal @bob, thread.created_by
-    assert_redirected_to vacation_conversation_path(@beach, thread)
+    assert_redirected_to conversation_path(thread)
   end
 
   test "a non-participant cannot create a thread" do
@@ -137,12 +137,12 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     sign_in @bob
 
     assert_no_difference -> { Message.count } do
-      post vacation_conversation_messages_path(@beach, thread), params: { message: { body: "late" } }
+      post conversation_messages_path(thread), params: { message: { body: "late" } }
     end
     assert_response :forbidden
 
     assert_difference -> { Message.count }, 1 do
-      post vacation_conversation_messages_path(@beach, @general), params: { message: { body: "still open" } }
+      post conversation_messages_path(@general), params: { message: { body: "still open" } }
     end
   end
 end

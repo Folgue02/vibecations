@@ -277,7 +277,7 @@
 
           <ul class="app-divide rounded-2xl border app-surface">
             <li>
-              <%= link_to vacation_conversation_path(@vacation, @general_conversation),
+              <%= link_to conversation_path(@general_conversation),
                     class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>
                 <%= icon(:home, classes: "h-5 w-5 link-accent shrink-0") %>
                 <span class="font-medium">General</span>
@@ -286,7 +286,7 @@
             </li>
             <% @threads.each do |thread| %>
               <li>
-                <%= link_to vacation_conversation_path(@vacation, thread),
+                <%= link_to conversation_path(thread),
                       class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>
                   <%= icon(:chat, classes: "h-5 w-5 text-app-muted shrink-0") %>
                   <span class="min-w-0">
@@ -336,7 +336,15 @@
             <%= user_avatar(@vacation.author, classes: "h-8 w-8 text-xs") %>
             <span class="truncate"><%= @vacation.author.display_name %></span>
           </span>
-          <span class="rounded-full bg-indigo-100 text-indigo-800 px-2 py-0.5 text-xs shrink-0">Author</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <% unless @vacation.author == current_user %>
+              <%= button_to direct_conversations_path, params: { with_user_id: @vacation.author_id },
+                    class: "btn btn-ghost btn-sm", title: "Message #{@vacation.author.display_name}" do %>
+                <%= icon(:chat, classes: "h-4 w-4") %>
+              <% end %>
+            <% end %>
+            <span class="rounded-full bg-indigo-100 text-indigo-800 px-2 py-0.5 text-xs">Author</span>
+          </div>
         </li>
 
         <%# Accepted members, guides first %>
@@ -347,6 +355,12 @@
               <span class="truncate"><%= membership.user.display_name %></span>
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
+              <% unless membership.user == current_user %>
+                <%= button_to direct_conversations_path, params: { with_user_id: membership.user_id },
+                      class: "btn btn-ghost btn-sm", title: "Message #{membership.user.display_name}" do %>
+                  <%= icon(:chat, classes: "h-4 w-4") %>
+                <% end %>
+              <% end %>
               <span class="rounded-full px-2 py-0.5 text-xs <%= membership.guide? ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700" %>">
                 <%= membership.role_label %>
               </span>

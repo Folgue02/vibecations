@@ -2,6 +2,5 @@
     reset the composer to an empty field. %>
 <%= turbo_stream.replace "composer" do %>
   <%= render "conversations/composer",
-        vacation: @vacation, conversation: @conversation,
-        message: @conversation.messages.build %>
+        conversation: @conversation, message: @conversation.messages.build %>
 <% end %>

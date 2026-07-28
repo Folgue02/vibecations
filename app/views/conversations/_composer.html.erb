@@ -1,7 +1,7 @@
 <%= form_with model: message,
-      url: vacation_conversation_messages_path(vacation, conversation),
+      url: conversation_messages_path(conversation),
       id: "composer", class: "flex items-end gap-2" do |f| %>
-  <%= f.text_area :body, rows: 1, placeholder: "Message #{conversation.display_title}…",
+  <%= f.text_area :body, rows: 1, placeholder: "Message #{conversation.title_for(current_user)}…",
         class: "app-field flex-1 rounded-xl px-3 py-2 resize-none",
         data: { controller: "textarea-autogrow", action: "input->textarea-autogrow#grow keydown.enter->textarea-autogrow#submit" } %>
   <%= f.submit "Send", class: "btn btn-primary btn-sm shrink-0" %>

@@ -6,7 +6,7 @@ class Message < ApplicationRecord
   # How many messages load at once (initial page and each "load earlier").
   PAGE_SIZE = 30
 
-  belongs_to :conversation
+  belongs_to :conversation, touch: true # bump the conversation so DM inboxes sort by recent activity
   belongs_to :user
 
   has_many :message_references, dependent: :destroy

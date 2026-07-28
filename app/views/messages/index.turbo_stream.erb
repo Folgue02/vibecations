@@ -4,6 +4,6 @@
   <%= render @messages %>
 <% end %>
 <%= turbo_stream.replace "load_older_trigger" do %>
-  <%= render "conversations/load_older", vacation: @vacation, conversation: @conversation,
+  <%= render "conversations/load_older", conversation: @conversation,
         oldest: @messages.first, more: @older_exist %>
 <% end %>

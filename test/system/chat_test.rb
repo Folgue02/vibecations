@@ -9,7 +9,7 @@ class ChatTest < ApplicationSystemTestCase
   end
 
   test "posting a message shows it live in the channel" do
-    visit vacation_conversation_path(@beach, @general)
+    visit conversation_path(@general)
     assert_text "No messages yet"
 
     fill_in "message[body]", with: "Hello from the beach"
@@ -33,7 +33,7 @@ class ChatTest < ApplicationSystemTestCase
   test "load earlier reveals older messages without a reload" do
     (Message::PAGE_SIZE + 2).times { |i| @general.messages.create!(user: @bob, body: "msg-#{i}") }
 
-    visit vacation_conversation_path(@beach, @general)
+    visit conversation_path(@general)
     assert_no_text "msg-0"                       # paged out of the initial load
     assert_text "msg-#{Message::PAGE_SIZE + 1}"  # newest is shown
 

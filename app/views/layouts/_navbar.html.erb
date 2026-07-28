@@ -22,6 +22,9 @@
             <% end %>
           <% end %>
           <span class="text-app-muted opacity-40 hidden sm:inline">|</span>
+          <%= link_to conversations_path, class: "link-nav flex items-center", title: "Messages", aria: { label: "Messages" } do %>
+            <%= icon(:chat, classes: "h-5 w-5") %>
+          <% end %>
           <%= link_to notifications_path, class: "link-nav relative flex items-center", title: "Notifications", aria: { label: "Notifications" } do %>
             <%= icon(:bell, classes: "h-5 w-5") %>
             <% notifications_count = current_user.pending_notifications_count %>

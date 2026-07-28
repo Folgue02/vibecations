@@ -19,16 +19,16 @@ class MessagesController < ApplicationController
       # create; the response just resets the composer.
       respond_to do |format|
         format.turbo_stream
-        format.html { redirect_to vacation_conversation_path(@vacation, @conversation) }
+        format.html { redirect_to conversation_path(@conversation) }
       end
     else
       respond_to do |format|
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace("composer",
             partial: "conversations/composer",
-            locals: { vacation: @vacation, conversation: @conversation, message: @message })
+            locals: { conversation: @conversation, message: @message })
         end
-        format.html { redirect_to vacation_conversation_path(@vacation, @conversation), alert: "Your message couldn't be sent." }
+        format.html { redirect_to conversation_path(@conversation), alert: "Your message couldn't be sent." }
       end
     end
   end
@@ -36,8 +36,7 @@ class MessagesController < ApplicationController
   private
 
   def set_conversation
-    @vacation = Vacation.find(params[:vacation_id])
-    @conversation = @vacation.conversations.find(params[:conversation_id])
+    @conversation = Conversation.find(params[:conversation_id])
   end
 
   def require_participant

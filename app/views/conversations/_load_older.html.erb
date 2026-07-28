@@ -1,6 +1,6 @@
 <div id="load_older_trigger" class="text-center">
   <% if more && oldest %>
-    <%= link_to vacation_conversation_messages_path(vacation, conversation, before: oldest.id),
+    <%= link_to conversation_messages_path(conversation, before: oldest.id),
           data: { turbo_stream: true }, class: "btn btn-muted btn-sm my-2" do %>
       Load earlier messages
     <% end %>

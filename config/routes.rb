@@ -36,9 +36,14 @@ Rails.application.routes.draw do
         patch :reject
       end
     end
-    resources :conversations, only: [ :show, :create ] do
-      resources :messages, only: [ :index, :create ]
-    end
+    resources :conversations, only: [ :create ] # thread creation (vacation-scoped)
+  end
+
+  # Conversations (vacation channels and direct messages) and their messages live
+  # at the top level; a channel reaches its vacation via conversation.vacation.
+  resources :conversations, only: [ :index, :show ] do
+    resources :messages, only: [ :index, :create ]
+    post :direct, on: :collection # open/start a DM with params[:with_user_id]
   end
 
   # Signed-in users land on their vacations; everyone else on the marketing page.

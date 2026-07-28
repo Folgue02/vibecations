@@ -1,0 +1,28 @@
+<% content_for :title, "Messages" %>
+<% breadcrumb "Messages" %>
+
+<h1 class="text-2xl font-bold mb-6 flex items-center gap-2">
+  <%= icon(:chat, classes: "h-6 w-6") %> Messages
+</h1>
+
+<div class="max-w-2xl">
+  <% if @conversations.empty? %>
+    <p class="text-app-muted">No direct messages yet. Start one from a friend on your
+      <%= link_to "Friends", friendships_path, class: "link-accent" %> page or from a trip's members.</p>
+  <% else %>
+    <ul class="app-divide rounded-2xl border app-surface">
+      <% @conversations.each do |conversation| %>
+        <% other = conversation.other_participant(current_user) %>
+        <li>
+          <%= link_to conversation_path(conversation), class: "flex items-center gap-3 p-4 hover:opacity-80" do %>
+            <%= user_avatar(other, classes: "h-9 w-9 text-sm") if other %>
+            <span class="font-medium truncate"><%= other&.display_name || "Direct message" %></span>
+            <% if conversation.locked? %>
+              <span class="text-xs text-app-muted">· locked</span>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

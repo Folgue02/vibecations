@@ -106,6 +106,34 @@ class User < ApplicationRecord
     friendship_with(other)&.accepted? || false
   end
 
+  # A DM can be started/kept open with friends, or with people you share an
+  # accepted vacation with.
+  def can_dm_with?(other)
+    return false if other.nil? || other == self
+
+    friends_with?(other) || shares_vacation_with?(other)
+  end
+
+  def shares_vacation_with?(other)
+    return false if other.nil?
+
+    (participating_vacation_ids & other.participating_vacation_ids).any?
+  end
+
+  # Vacations this user takes part in — as author or accepted member.
+  def participating_vacation_ids
+    vacations.ids | joined_vacations.ids
+  end
+
+  # This user's direct conversations, most recently active first.
+  def direct_conversations
+    Conversation.direct
+                .joins(:conversation_participants)
+                .where(conversation_participants: { user_id: id })
+                .includes(conversation_participants: { user: { avatar_attachment: :blob } })
+                .order(updated_at: :desc)
+  end
+
   # Build and persist a pending friend request toward +other+. Returns the
   # (unsaved, error-carrying) Friendship if a relationship already exists in
   # either direction, so the caller can surface why nothing was sent.

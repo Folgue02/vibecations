@@ -84,15 +84,15 @@
           <% message = mention.message %>
           <% conversation = message.conversation %>
           <li class="p-4">
-            <%= link_to vacation_conversation_path(conversation.vacation, conversation),
+            <%= link_to conversation_path(conversation),
                   class: "flex items-start gap-3 hover:opacity-80" do %>
               <%= user_avatar(message.user, classes: "h-9 w-9 text-sm mt-0.5") %>
               <div class="min-w-0">
                 <p class="text-sm">
                   <span class="font-medium"><%= message.user.display_name %></span>
                   mentioned you in
-                  <span class="font-medium"><%= conversation.display_title %></span>
-                  <span class="text-app-muted">· <%= conversation.vacation.name %></span>
+                  <span class="font-medium"><%= conversation.direct? ? "a direct message" : conversation.display_title %></span>
+                  <% if conversation.vacation %><span class="text-app-muted">· <%= conversation.vacation.name %></span><% end %>
                 </p>
                 <p class="text-sm text-app-muted truncate"><%= message_body_html(message) %></p>
                 <p class="text-xs text-app-muted mt-0.5"><%= message.created_at.strftime("%b %-d, %H:%M") %></p>

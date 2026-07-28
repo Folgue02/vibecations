@@ -1,9 +1,16 @@
 class ConversationsController < ApplicationController
-  before_action :set_vacation
-  before_action :require_participant
+  before_action :set_vacation, only: :create
+  before_action :require_vacation_participant, only: :create
   before_action :set_conversation, only: :show
+  before_action :require_participant, only: :show
+
+  # The direct-message inbox.
+  def index
+    @conversations = current_user.direct_conversations
+  end
 
   def show
+    @vacation = @conversation.vacation
     @messages = @conversation.recent_messages
     @older_exist = @conversation.older_than?(@messages.first)
     @message = @conversation.messages.build
@@ -22,11 +29,24 @@ class ConversationsController < ApplicationController
     )
 
     if @conversation.save
-      redirect_to vacation_conversation_path(@vacation, @conversation)
+      redirect_to conversation_path(@conversation)
     else
       redirect_to vacation_path(@vacation, anchor: "chat"),
                   alert: @conversation.errors.full_messages.to_sentence
     end
+  end
+
+  # Open (or start) a direct message with another user.
+  def direct
+    other = User.find(params[:with_user_id])
+
+    unless current_user.can_dm_with?(other)
+      return redirect_back fallback_location: conversations_path,
+                           alert: "You can only message friends or people you share a trip with."
+    end
+
+    conversation = Conversation.find_or_create_direct(current_user, other)
+    redirect_to conversation_path(conversation)
   end
 
   private
@@ -36,13 +56,14 @@ class ConversationsController < ApplicationController
   end
 
   def set_conversation
-    @conversation = @vacation.conversations.find(params[:id])
+    @conversation = Conversation.find(params[:id])
   end
 
-  # Channels are visible to the vacation's current participants. Rendering the
-  # page is also what hands the client the signed stream name, so this check
-  # gates real-time access too.
   def require_participant
+    head :forbidden unless @conversation.participant?(current_user)
+  end
+
+  def require_vacation_participant
     head :forbidden unless @vacation.participant?(current_user)
   end
 

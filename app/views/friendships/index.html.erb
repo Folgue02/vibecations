@@ -35,11 +35,17 @@
                 <%= user_avatar(friend, classes: "h-9 w-9 text-sm") %>
                 <span class="truncate"><%= friend.display_name %></span>
               </span>
-              <%= button_to friendship_path(current_user.friendship_with(friend)),
-                    method: :delete, class: "btn btn-danger btn-sm shrink-0",
-                    form: { data: { turbo_confirm: "Remove #{friend.display_name} from your friends?" } } do %>
-                <%= icon(:trash) %> Remove
-              <% end %>
+              <div class="flex items-center gap-2 shrink-0">
+                <%= button_to direct_conversations_path, params: { with_user_id: friend.id },
+                      class: "btn btn-muted btn-sm" do %>
+                  <%= icon(:chat, classes: "h-4 w-4") %> Message
+                <% end %>
+                <%= button_to friendship_path(current_user.friendship_with(friend)),
+                      method: :delete, class: "btn btn-danger btn-sm",
+                      form: { data: { turbo_confirm: "Remove #{friend.display_name} from your friends?" } } do %>
+                  <%= icon(:trash) %> Remove
+                <% end %>
+              </div>
             </li>
           <% end %>
         </ul>

@@ -5,12 +5,11 @@ channel plus topic **threads**), and — later — private **direct messages**
 between friends. This is a phase plan; when a phase lands, fold its behaviour
 into `DOMAIN.md` (chat has no `DOMAIN.md` section until Phase 1 ships).
 
-> **Scope note.** V1 deliberately ships only what's needed to talk inside a
-> vacation. Two things from the original ask are **specified but deferred** to
-> keep V1 lean, and can be promoted anytime:
-> - **Direct messages** (fully specified under *Future* — the planned next increment).
+> **Status.** V1 (General channel, threads, @mentions + notifications) and
+> **direct messages** are built. Still deferred:
 > - **`#event` / `$stay` references** — these really need the inline picker, which
->   is also deferred, so V1 keeps mentions to `@user` typed by name.
+>   is also deferred, so mentions stay `@user` typed by name.
+> - Editing/deleting messages, moderation, unread indicators (see *Future*).
 
 ---
 
@@ -91,15 +90,16 @@ into `DOMAIN.md` (chat has no `DOMAIN.md` section until Phase 1 ships).
 
 ---
 
+## Done since V1
+
+- **Direct messages** — private 1:1 on the `/conversations` (Messages) page.
+  Startable when the two users are **friends OR share an accepted vacation**;
+  `Conversation#dm_open?` recomputed on access, so a DM **locks when neither
+  friendship nor a shared trip holds**. `@user` mentions only. Reuses the
+  message model, rendering, real-time, pagination, and mention pipeline.
+
 ## Future (specified, deferred)
 
-- **Direct messages** — private 1:1, on a **separate page** (e.g. `/messages`).
-  - Startable when the two users are **friends OR share an accepted vacation**.
-  - `dm_open?(user)` recomputed on access; a DM **locks (read-only) when neither
-    friendship nor a shared trip holds** — so unfriending locks it *unless* they
-    still share a trip.
-  - `@user` mentions only (no event/stay references — a DM has no vacation).
-  - Reuses the message model, rendering, real-time, and mention pipeline.
 - **`#event` / `$stay` references + inline picker** — `#`=event, `$`=stay, only
   in vacation channels. A while-typing picker (plain `<textarea>`, candidate
   lists embedded in the page — no `contenteditable`, no autocomplete API; tokens
