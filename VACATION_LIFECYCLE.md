@@ -28,7 +28,7 @@ automatically.
 
 1. No starting early — `planning → on_course` only once `start_date` arrives.
 2. In on-course, unscheduled (no-time) events remain reactable (treated as not-yet-happened).
-3. Card reaction counts = number of reactions per polarity; avatars = distinct reactors (max 4 + `[+N]`).
+3. Each user holds **one** reaction per event (positive or negative, not both). Card shows per-polarity user counts + avatars (max 4 + `[+N]`); the picker lives in a modal.
 
 ---
 
@@ -60,8 +60,8 @@ automatically.
 
 ### Phase 5 — Event reactions (voting)
 - Reactions catalog constant (key/label/emoji/polarity). Positive: Fun, Relaxing, Entertaining… Negative: Boring, Hard, Repetitive, Bad… (final lists TBD).
-- `EventReaction` model: `belongs_to :event, :user`, `reaction:string`, unique `(event_id, user_id, reaction)` — multi-select across polarities.
+- `EventReaction` model: `belongs_to :event, :user`, `reaction:string`, unique `(event_id, user_id)` — one reaction per user per event.
 - `event.reactable?(user, now)`: finished → false; planning → all; on_course → future/unscheduled only; any participant may react.
-- Card: 👍 count + ≤4 avatars + `[+N]`, same for 👎; reaction picker when reactable.
-- Toggle via Turbo Stream replacing the single event card (no reload).
+- Card: 👍 user-count + ≤4 avatars + `[+N]`, same for 👎, plus a React button opening a modal picker (positive / negative sets).
+- Setting/switching/removing a reaction via Turbo Stream replacing the single event card (no reload); picking the current reaction again removes it.
 - Tests: uniqueness, multi-select, `reactable?` matrix, Turbo Stream, avatar overflow.

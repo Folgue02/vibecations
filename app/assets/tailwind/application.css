@@ -185,6 +185,26 @@
     -webkit-backdrop-filter: blur(14px);
   }
 
+  /* Emoji reaction toggle on event cards. */
+  .reaction-chip {
+    border: 1px solid var(--surface-border);
+    border-radius: 9999px;
+    padding: 0.15rem 0.45rem;
+    line-height: 1;
+    font-size: 0.95rem;
+  }
+  .reaction-chip:hover {
+    border-color: var(--accent);
+  }
+  .reaction-chip-on-pos {
+    background-color: rgba(16, 185, 129, 0.18);
+    border-color: #10b981;
+  }
+  .reaction-chip-on-neg {
+    background-color: rgba(239, 68, 68, 0.16);
+    border-color: #ef4444;
+  }
+
   .app-field {
     background-color: var(--field);
     border-color: var(--field-border);

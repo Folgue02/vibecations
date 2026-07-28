@@ -52,6 +52,32 @@ module EventsHelper
     rows
   end
 
+  # A stack of up to +limit+ reactor avatars, with a "+N" tile for the rest.
+  def reactor_avatars(users, limit: 4)
+    shown = users.first(limit)
+    overflow = users.size - shown.size
+    tiles = shown.map { |u| user_avatar(u, classes: "h-6 w-6 text-[10px] ring-1 ring-[color:var(--bg-base)]") }
+    if overflow.positive?
+      tiles << content_tag(:span, "+#{overflow}",
+        class: "h-6 w-6 rounded-lg grid place-items-center text-[10px] font-semibold theme-icon-tile ring-1 ring-[color:var(--bg-base)]")
+    end
+    safe_join(tiles)
+  end
+
+  # A single toggle button for one reaction on an event, highlighted when the
+  # current user has already picked it.
+  def reaction_chip_button(event, key)
+    meta = EventReaction.meta(key)
+    active = event.reacted?(current_user, key)
+    klass = "reaction-chip"
+    klass += " reaction-chip-on-#{meta[:polarity] == :positive ? 'pos' : 'neg'}" if active
+
+    button_to react_event_path(event), params: { reaction: key }, title: meta[:label],
+              class: klass, aria: { pressed: active, label: meta[:label] } do
+      safe_join([ meta[:emoji], " ", meta[:label] ])
+    end
+  end
+
   # The left-gutter time label for an event row.
   def event_timeline_time(event)
     return nil if event.starts_at.blank?

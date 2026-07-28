@@ -138,6 +138,47 @@ class EventTest < ActiveSupport::TestCase
     end
   end
 
+  test "reaction counts and reactors group by polarity" do
+    event = @vacation.events.create!(name: "Museum")
+    event.event_reactions.create!(user: users(:alice), reaction: "fun")
+    event.event_reactions.create!(user: users(:bob), reaction: "boring")
+    event.reload
+
+    assert_equal 1, event.reaction_count(:positive)
+    assert_equal 1, event.reaction_count(:negative)
+    assert_equal [ users(:alice) ], event.reaction_users(:positive)
+    assert_equal [ users(:bob) ], event.reaction_users(:negative)
+    assert event.reacted?(users(:alice), "fun")
+    assert_not event.reacted?(users(:bob), "fun")
+    assert_equal "fun", event.user_reaction(users(:alice))
+    assert_nil event.user_reaction(users(:carol))
+  end
+
+  test "reactable? follows state and participation" do
+    @vacation.update!(status: :planning)
+    event = @vacation.events.create!(name: "X")
+    assert event.reactable?(users(:alice)),      "author can react"
+    assert event.reactable?(users(:bob)),        "member can react"
+    assert_not event.reactable?(users(:carol)),  "a non-participant cannot"
+
+    @vacation.update!(status: :finished)
+    assert_not event.reactable?(users(:alice)), "finished trips are read-only"
+  end
+
+  test "on-course reactions are allowed only on events that haven't happened" do
+    travel_to Time.zone.local(2026, 8, 5, 12) do
+      @vacation.update!(start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 8), status: :planning)
+      past = @vacation.events.create!(name: "Past", starts_at: Time.zone.local(2026, 8, 3, 10))
+      future = @vacation.events.create!(name: "Future", starts_at: Time.zone.local(2026, 8, 7, 10))
+      unscheduled = @vacation.events.create!(name: "Someday")
+      @vacation.update!(status: :on_course)
+
+      assert_not past.reactable?(users(:alice))
+      assert future.reactable?(users(:alice))
+      assert unscheduled.reactable?(users(:alice))
+    end
+  end
+
   test "occurs_between? matches events overlapping the window" do
     from = Date.new(2026, 8, 10)
     to   = Date.new(2026, 8, 11)

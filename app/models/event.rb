@@ -6,7 +6,48 @@
 class Event < ApplicationRecord
   belongs_to :vacation
 
+  has_many :event_reactions, dependent: :destroy
+
   enum :kind, { activity: 0, place: 1 }
+
+  # ---- Reactions ---------------------------------------------------------
+  # Distinct users who left at least one reaction of the given polarity. Works
+  # off the loaded association, so preload event_reactions: :user to avoid N+1.
+  def reaction_users(polarity)
+    keys = EventReaction.keys_for(polarity)
+    event_reactions.select { |r| keys.include?(r.reaction) }.map(&:user).uniq
+  end
+
+  # Total number of reactions of the given polarity (a user may add several).
+  def reaction_count(polarity)
+    keys = EventReaction.keys_for(polarity)
+    event_reactions.count { |r| keys.include?(r.reaction) }
+  end
+
+  def reacted?(user, key)
+    return false if user.nil?
+
+    event_reactions.any? { |r| r.user_id == user.id && r.reaction == key }
+  end
+
+  # The reaction key the user currently holds on this event, or nil.
+  def user_reaction(user)
+    return nil if user.nil?
+
+    event_reactions.find { |r| r.user_id == user.id }&.reaction
+  end
+
+  # Whether +user+ may add/remove reactions right now. Any participant can react
+  # while planning; on course, only events that haven't happened yet (unscheduled
+  # events count as not-yet-happened); never once finished.
+  def reactable?(user, now = Time.current)
+    return false if user.nil? || vacation.nil?
+    return false if vacation.finished?
+    return false unless vacation.participant?(user)
+    return true if vacation.planning?
+
+    starts_at.blank? || starts_at > now
+  end
 
   # Virtual inputs from the event form. The stored schedule (starts_at, ends_at,
   # all_day) is composed from these before validation; when they're blank — e.g.
