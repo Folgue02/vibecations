@@ -15,6 +15,34 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the channel loads only the most recent page" do
+    (Message::PAGE_SIZE + 3).times { |i| @general.messages.create!(user: @alice, body: "m#{i}") }
+    sign_in @bob
+    get vacation_conversation_path(@beach, @general)
+    assert_response :success
+    assert_select "#messages [id^=message_]", count: Message::PAGE_SIZE
+    assert_select "#load_older_trigger a" # "load earlier" is offered
+  end
+
+  test "load-earlier returns the older page as a turbo stream" do
+    (Message::PAGE_SIZE + 3).times { |i| @general.messages.create!(user: @alice, body: "m#{i}") }
+    cursor = @general.recent_messages.first
+    sign_in @bob
+
+    get vacation_conversation_messages_path(@beach, @general, before: cursor.id),
+        headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :success
+    assert_match "m0", response.body
+    assert_match "turbo-stream", response.body
+  end
+
+  test "load-earlier is participant-only" do
+    sign_in @carol
+    get vacation_conversation_messages_path(@beach, @general, before: 1),
+        headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :forbidden
+  end
+
   test "a non-participant cannot open a channel" do
     sign_in @carol
     get vacation_conversation_path(@beach, @general)

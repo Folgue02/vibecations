@@ -33,7 +33,36 @@ class Conversation < ApplicationRecord
     vacation.present? && vacation.participant?(user)
   end
 
+  # ---- Message paging -----------------------------------------------------
+  # The newest page of messages, oldest-first for display. The full history is
+  # never loaded at once — older messages are fetched on demand.
+  def recent_messages
+    message_page(messages)
+  end
+
+  # The page of messages immediately older than +before_id+, oldest-first.
+  def messages_before(before_id)
+    return [] if before_id.blank?
+
+    message_page(messages.where("messages.id < ?", before_id))
+  end
+
+  # Whether any message older than +message+ still exists (drives "load earlier").
+  def older_than?(message)
+    return false if message.nil?
+
+    messages.where("messages.id < ?", message.id).exists?
+  end
+
   private
+
+  def message_page(scope)
+    scope.includes(user: { avatar_attachment: :blob })
+         .order(created_at: :desc)
+         .limit(Message::PAGE_SIZE)
+         .to_a
+         .reverse
+  end
 
   def single_general_per_vacation
     scope = Conversation.where(vacation_id: vacation_id, kind: :general)

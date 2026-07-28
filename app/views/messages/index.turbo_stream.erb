@@ -1,0 +1,9 @@
+<%# Insert the older page just below the trigger (above current messages), then
+    refresh the trigger with the new cursor (or drop it when nothing's older). %>
+<%= turbo_stream.after "load_older_trigger" do %>
+  <%= render @messages %>
+<% end %>
+<%= turbo_stream.replace "load_older_trigger" do %>
+  <%= render "conversations/load_older", vacation: @vacation, conversation: @conversation,
+        oldest: @messages.first, more: @older_exist %>
+<% end %>

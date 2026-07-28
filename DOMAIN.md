@@ -157,6 +157,8 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   vacation, so removed members lose access and new members see full history.
 - The **General** channel is always open; **threads** become read-only once the
   trip is finished. Messages are plain text; editing/deleting are not in v1.
+- A channel loads only its most recent page of messages (never the whole
+  history); a **"Load earlier messages"** control fetches older pages on demand.
 
 ## Warnings
 

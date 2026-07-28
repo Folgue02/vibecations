@@ -21,6 +21,8 @@
   </header>
 
   <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-1">
+    <%= render "conversations/load_older", vacation: @vacation, conversation: @conversation,
+          oldest: @messages.first, more: @older_exist %>
     <% if @messages.empty? %>
       <p class="text-app-muted text-sm text-center py-8">No messages yet. Say hi!</p>
     <% end %>

@@ -3,6 +3,9 @@
 # appears live without a reload. The server is the source of truth — there is no
 # optimistic client rendering.
 class Message < ApplicationRecord
+  # How many messages load at once (initial page and each "load earlier").
+  PAGE_SIZE = 30
+
   belongs_to :conversation
   belongs_to :user
 

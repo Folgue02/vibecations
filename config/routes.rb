@@ -37,7 +37,7 @@ Rails.application.routes.draw do
       end
     end
     resources :conversations, only: [ :show, :create ] do
-      resources :messages, only: [ :create ]
+      resources :messages, only: [ :index, :create ]
     end
   end
 

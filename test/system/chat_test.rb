@@ -29,6 +29,17 @@ class ChatTest < ApplicationSystemTestCase
     assert_selector "h1", text: "General"
   end
 
+  test "load earlier reveals older messages without a reload" do
+    (Message::PAGE_SIZE + 2).times { |i| @general.messages.create!(user: @bob, body: "msg-#{i}") }
+
+    visit vacation_conversation_path(@beach, @general)
+    assert_no_text "msg-0"                       # paged out of the initial load
+    assert_text "msg-#{Message::PAGE_SIZE + 1}"  # newest is shown
+
+    click_link "Load earlier messages"
+    assert_text "msg-0"                          # now revealed, no navigation
+  end
+
   test "creating a thread from the Chat tab opens it" do
     visit vacation_path(@beach)
     click_button "Chat"

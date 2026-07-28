@@ -4,9 +4,8 @@ class ConversationsController < ApplicationController
   before_action :set_conversation, only: :show
 
   def show
-    @messages = @conversation.messages
-                             .includes(user: { avatar_attachment: :blob })
-                             .order(:created_at)
+    @messages = @conversation.recent_messages
+    @older_exist = @conversation.older_than?(@messages.first)
     @message = @conversation.messages.build
   end
 

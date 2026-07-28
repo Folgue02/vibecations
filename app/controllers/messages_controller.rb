@@ -2,6 +2,13 @@ class MessagesController < ApplicationController
   before_action :set_conversation
   before_action :require_participant
 
+  # Fetch the page of messages older than params[:before] (for "load earlier").
+  def index
+    @messages = @conversation.messages_before(params[:before])
+    @older_exist = @conversation.older_than?(@messages.first)
+    respond_to :turbo_stream
+  end
+
   def create
     return head :forbidden if @conversation.locked?
 

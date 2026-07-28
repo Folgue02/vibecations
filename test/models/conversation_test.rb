@@ -46,4 +46,29 @@ class ConversationTest < ActiveSupport::TestCase
     assert_not convo.participant?(users(:carol))
     assert_not convo.participant?(nil)
   end
+
+  test "recent_messages returns the newest page, oldest-first, capped" do
+    convo = @vacation.general_conversation
+    total = Message::PAGE_SIZE + 5
+    total.times { |i| convo.messages.create!(user: users(:alice), body: "m#{i}") }
+
+    page = convo.recent_messages
+    assert_equal Message::PAGE_SIZE, page.size
+    assert_equal "m5", page.first.body                      # oldest shown (0..4 paged out)
+    assert_equal "m#{total - 1}", page.last.body            # newest at the bottom
+    assert convo.older_than?(page.first)
+  end
+
+  test "messages_before returns the page just older than a cursor" do
+    convo = @vacation.general_conversation
+    (Message::PAGE_SIZE + 5).times { |i| convo.messages.create!(user: users(:alice), body: "m#{i}") }
+    cursor = convo.recent_messages.first # message "m5"
+
+    older = convo.messages_before(cursor.id)
+    assert_equal 5, older.size
+    assert_equal "m0", older.first.body
+    assert_equal "m4", older.last.body
+    assert_not convo.older_than?(older.first)
+    assert_equal [], convo.messages_before(nil)
+  end
 end
