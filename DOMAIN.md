@@ -159,6 +159,18 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   trip is finished. Messages are plain text; editing/deleting are not in v1.
 - A channel loads only its most recent page of messages (never the whole
   history); a **"Load earlier messages"** control fetches older pages on demand.
+- **@mentions:** typing `@` and a participant's name (matched at post time, no
+  autocomplete) renders their name as a highlighted chip and notifies them. A
+  reference whose target no longer exists shows as a muted broken chip.
+
+## Notifications
+
+- The navbar **bell** and the notification centre gather what needs a user's
+  attention across three tabs: **Invitations** (pending vacation invites),
+  **Friend requests** (pending received), and **Mentions** (chat @mentions).
+- Invitations and friend requests are derived live from their tables; **mentions**
+  are stored `Notification` records. The bell count sums all three; opening the
+  centre marks mentions as seen (clearing their part of the count).
 
 ## Warnings
 

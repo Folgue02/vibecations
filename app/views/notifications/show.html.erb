@@ -14,6 +14,9 @@
       <%= icon(:users, classes: "h-4 w-4") %> Friend requests
       <% if @friend_requests.any? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= @friend_requests.size %></span><% end %>
     </button>
+    <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="mentions" data-action="tabs#select">
+      <%= icon(:chat, classes: "h-4 w-4") %> Mentions
+    </button>
   </div>
 
   <%# ---- Vacation invitations ---- %>
@@ -65,6 +68,36 @@
                 <%= icon(:x) %> Reject
               <% end %>
             </div>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+
+  <%# ---- Chat mentions ---- %>
+  <div data-tabs-target="panel" data-tab-name="mentions" hidden>
+    <% if @mentions.empty? %>
+      <p class="text-app-muted">No mentions yet.</p>
+    <% else %>
+      <ul class="app-divide rounded-2xl border app-surface">
+        <% @mentions.each do |mention| %>
+          <% message = mention.message %>
+          <% conversation = message.conversation %>
+          <li class="p-4">
+            <%= link_to vacation_conversation_path(conversation.vacation, conversation),
+                  class: "flex items-start gap-3 hover:opacity-80" do %>
+              <%= user_avatar(message.user, classes: "h-9 w-9 text-sm mt-0.5") %>
+              <div class="min-w-0">
+                <p class="text-sm">
+                  <span class="font-medium"><%= message.user.display_name %></span>
+                  mentioned you in
+                  <span class="font-medium"><%= conversation.display_title %></span>
+                  <span class="text-app-muted">· <%= conversation.vacation.name %></span>
+                </p>
+                <p class="text-sm text-app-muted truncate"><%= message_body_html(message) %></p>
+                <p class="text-xs text-app-muted mt-0.5"><%= message.created_at.strftime("%b %-d, %H:%M") %></p>
+              </div>
+            <% end %>
           </li>
         <% end %>
       </ul>

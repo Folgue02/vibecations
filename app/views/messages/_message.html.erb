@@ -5,6 +5,6 @@
       <span class="font-medium"><%= message.user.display_name %></span>
       <span class="text-app-muted text-xs ml-1"><%= message.created_at.strftime("%b %-d, %H:%M") %></span>
     </p>
-    <p class="whitespace-pre-line break-words"><%= message.body %></p>
+    <p class="whitespace-pre-line break-words"><%= message_body_html(message) %></p>
   </div>
 </div>

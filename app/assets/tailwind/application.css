@@ -205,6 +205,18 @@
     border-color: #ef4444;
   }
 
+  /* @mention chips inside chat messages. */
+  .mention {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .mention-broken {
+    color: inherit;
+    opacity: 0.55;
+    font-style: italic;
+    font-weight: 400;
+  }
+
   .app-field {
     background-color: var(--field);
     border-color: var(--field-border);

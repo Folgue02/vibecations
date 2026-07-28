@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_18_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_18_130001) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -111,6 +111,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_18_120001) do
     t.index ["vacation_id"], name: "index_memberships_on_vacation_id"
   end
 
+  create_table "message_references", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "message_id", null: false
+    t.bigint "referenceable_id", null: false
+    t.string "referenceable_type", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_message_references_on_message_id"
+    t.index ["referenceable_type", "referenceable_id"], name: "idx_on_referenceable_type_referenceable_id_ef19a86740"
+  end
+
   create_table "messages", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.text "body", null: false
     t.bigint "conversation_id", null: false
@@ -120,6 +130,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_18_120001) do
     t.index ["conversation_id", "created_at"], name: "index_messages_on_conversation_id_and_created_at"
     t.index ["conversation_id"], name: "index_messages_on_conversation_id"
     t.index ["user_id"], name: "index_messages_on_user_id"
+  end
+
+  create_table "notifications", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "kind", default: 0, null: false
+    t.bigint "message_id", null: false
+    t.datetime "read_at"
+    t.bigint "recipient_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_notifications_on_message_id"
+    t.index ["recipient_id", "read_at"], name: "index_notifications_on_recipient_id_and_read_at"
+    t.index ["recipient_id"], name: "index_notifications_on_recipient_id"
   end
 
   create_table "stays", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
@@ -179,8 +201,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_18_120001) do
   add_foreign_key "memberships", "users"
   add_foreign_key "memberships", "users", column: "invited_by_id"
   add_foreign_key "memberships", "vacations"
+  add_foreign_key "message_references", "messages"
   add_foreign_key "messages", "conversations"
   add_foreign_key "messages", "users"
+  add_foreign_key "notifications", "messages"
+  add_foreign_key "notifications", "users", column: "recipient_id"
   add_foreign_key "stays", "vacations"
   add_foreign_key "vacations", "users", column: "author_id"
 end

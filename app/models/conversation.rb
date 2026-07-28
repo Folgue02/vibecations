@@ -33,6 +33,11 @@ class Conversation < ApplicationRecord
     vacation.present? && vacation.participant?(user)
   end
 
+  # The users who can be @mentioned here — the channel's participants.
+  def participants
+    vacation&.participants || User.none
+  end
+
   # ---- Message paging -----------------------------------------------------
   # The newest page of messages, oldest-first for display. The full history is
   # never loaded at once — older messages are fetched on demand.
@@ -57,7 +62,7 @@ class Conversation < ApplicationRecord
   private
 
   def message_page(scope)
-    scope.includes(user: { avatar_attachment: :blob })
+    scope.includes(user: { avatar_attachment: :blob }, message_references: :referenceable)
          .order(created_at: :desc)
          .limit(Message::PAGE_SIZE)
          .to_a

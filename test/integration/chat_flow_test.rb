@@ -75,6 +75,27 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "an @mention notifies the mentioned user and shows in their notification centre" do
+    @alice.update!(nickname: "Alice")
+    sign_in @bob
+    post vacation_conversation_messages_path(@beach, @general), params: { message: { body: "hey @Alice" } }
+    assert_equal 1, @alice.notifications.mention.unread.count
+
+    sign_in @alice
+    get notifications_path
+    assert_response :success
+    assert_select "[data-tab-name=?]", "mentions"
+    assert_match "mentioned you", response.body
+    # opening the centre clears the unread mentions
+    assert_equal 0, @alice.notifications.mention.unread.count
+  end
+
+  test "the bell count includes unread mentions" do
+    @alice.update!(nickname: "Alice")
+    @general.messages.create!(user: @bob, body: "ping @Alice")
+    assert_equal 1, @alice.pending_notifications_count
+  end
+
   test "any participant can create a thread" do
     sign_in @bob # a guide, but any participant may create
     assert_difference -> { @beach.conversations.thread.count }, 1 do

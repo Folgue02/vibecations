@@ -52,6 +52,7 @@ class User < ApplicationRecord
   has_many :memberships, dependent: :destroy
   has_many :event_reactions, dependent: :destroy
   has_many :messages, dependent: :destroy
+  has_many :notifications, foreign_key: :recipient_id, inverse_of: :recipient, dependent: :destroy
   has_many :accepted_memberships, -> { accepted }, class_name: "Membership"
   has_many :joined_vacations, through: :accepted_memberships, source: :vacation
   # Invitations this user sent to others; keep the records but drop the pointer
@@ -64,10 +65,18 @@ class User < ApplicationRecord
     memberships.pending.includes(:vacation, :invited_by)
   end
 
-  # Count of things needing attention (vacation invites + friend requests),
-  # surfaced by the navbar bell.
+  # Count of things needing attention (vacation invites + friend requests +
+  # unread chat mentions), surfaced by the navbar bell.
   def pending_notifications_count
-    memberships.pending.count + received_friendships.pending.count
+    memberships.pending.count + received_friendships.pending.count + notifications.unread.count
+  end
+
+  # Recent chat mentions, newest first, with what's needed to render them.
+  def recent_mentions(limit = 30)
+    notifications.mention
+                 .includes(message: [ :user, { message_references: :referenceable }, { conversation: :vacation } ])
+                 .order(created_at: :desc)
+                 .limit(limit)
   end
 
   # Users connected to this one through an accepted friendship, in either
