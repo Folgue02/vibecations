@@ -166,9 +166,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - A channel loads only its most recent page of messages (never the whole
   history); a **"Load earlier messages"** control fetches older pages on demand.
 - **Unread counts:** opening a conversation marks it read up to the latest
-  message; unread badges (others' messages you haven't seen) show per conversation
-  in the vacation's Chat tab (and a total on the tab) and in the DM inbox. Your
-  own messages never count as unread.
+  message, and messages that arrive **while you're viewing** (tab visible,
+  scrolled to the bottom) are marked read live too. Unread badges (others'
+  messages you haven't seen) show per conversation in the vacation's Chat tab
+  (and a total on the tab) and in the DM inbox. Your own messages never count.
 - **@mentions:** typing `@` and a participant's name (matched at post time, no
   autocomplete) renders their name as a highlighted chip and notifies them. A
   reference whose target no longer exists shows as a muted broken chip.

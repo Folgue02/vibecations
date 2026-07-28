@@ -30,6 +30,22 @@ class ChatTest < ApplicationSystemTestCase
     assert_selector "h1", text: "General"
   end
 
+  test "a message seen live while viewing is marked read" do
+    visit conversation_path(@general)
+
+    # Alice posts while Bob is looking — it arrives via broadcast...
+    @general.messages.create!(user: users(:alice), body: "seen it live")
+    assert_selector "#messages", text: "seen it live"
+
+    # ...and the read ping should clear Bob's unread for this channel.
+    ok = false
+    30.times do
+      break ok = true if ConversationRead.unread_counts(@bob, [ @general.id ]).empty?
+      sleep 0.1
+    end
+    assert ok, "a live-seen message should be marked read"
+  end
+
   test "a conversation opens scrolled to the newest message" do
     30.times { |i| @general.messages.create!(user: @bob, body: "line #{i}") }
     visit conversation_path(@general)

@@ -110,9 +110,9 @@ into `DOMAIN.md` (chat has no `DOMAIN.md` section until Phase 1 ships).
   delete threads.
 
 Built after V1: **unread indicators** — a unified `conversation_reads` pointer
-(read-on-open), with unread badges in the Chat tab and DM inbox. Not yet: a
-navbar total, live badge updates while viewing, or baselining a new member's
-backlog to when they joined.
+(read-on-open plus a debounced live read-ping while you're viewing at the
+bottom), with unread badges in the Chat tab and DM inbox. Not yet: a navbar
+total, or baselining a new member's backlog to when they joined.
 
 ### Out of scope (not planned)
 Presence / online status, typing indicators, read receipts, message reactions,

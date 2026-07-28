@@ -37,7 +37,8 @@
     <% end %>
   </header>
 
-  <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-1" data-controller="chat-scroll">
+  <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-1"
+       data-controller="chat-scroll" data-chat-scroll-read-url-value="<%= read_conversation_path(@conversation) %>">
     <%= render "conversations/load_older", conversation: @conversation,
           oldest: @messages.first, more: @older_exist %>
     <%# Hidden as soon as any message follows it (including a live-appended one). %>

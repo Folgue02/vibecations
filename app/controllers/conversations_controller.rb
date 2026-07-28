@@ -1,8 +1,8 @@
 class ConversationsController < ApplicationController
   before_action :set_vacation, only: :create
   before_action :require_vacation_participant, only: :create
-  before_action :set_conversation, only: :show
-  before_action :require_participant, only: :show
+  before_action :set_conversation, only: [ :show, :read ]
+  before_action :require_participant, only: [ :show, :read ]
 
   # The direct-message inbox, each row previewing its latest message.
   def index
@@ -37,6 +37,14 @@ class ConversationsController < ApplicationController
       redirect_to vacation_path(@vacation, anchor: "chat"),
                   alert: @conversation.errors.full_messages.to_sentence
     end
+  end
+
+  # Mark the conversation read up to its latest message. Pinged by the client as
+  # messages arrive while the user is viewing (so live-seen messages don't linger
+  # as unread). Idempotent and monotonic — see ConversationRead.mark_read.
+  def read
+    ConversationRead.mark_read(current_user, @conversation, @conversation.messages.maximum(:id))
+    head :no_content
   end
 
   # Open (or start) a direct message with another user.

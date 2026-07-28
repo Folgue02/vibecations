@@ -45,6 +45,7 @@ Rails.application.routes.draw do
   resources :conversations, only: [ :index, :show ] do
     resources :messages, only: [ :index, :create ]
     post :direct, on: :collection # open/start a DM with params[:with_user_id]
+    post :read, on: :member       # advance the read pointer as messages arrive live
   end
 
   # Signed-in users land on their vacations; everyone else on the marketing page.

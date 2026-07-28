@@ -99,6 +99,21 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     assert_equal({}, ConversationRead.unread_counts(@bob, [ @general.id ]))
   end
 
+  test "the read endpoint advances the pointer and is participant-only" do
+    @general.messages.create!(user: @alice, body: "one")
+    @general.messages.create!(user: @alice, body: "two")
+
+    sign_in @carol
+    post read_conversation_path(@general)
+    assert_response :forbidden
+
+    sign_in @bob
+    assert_equal({ @general.id => 2 }, ConversationRead.unread_counts(@bob, [ @general.id ]))
+    post read_conversation_path(@general)
+    assert_response :no_content
+    assert_equal({}, ConversationRead.unread_counts(@bob, [ @general.id ]))
+  end
+
   test "the Chat tab shows an unread badge for the general channel" do
     @general.messages.create!(user: @alice, body: "unread for bob")
     sign_in @bob
