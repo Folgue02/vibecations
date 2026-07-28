@@ -1,0 +1,10 @@
+<div id="<%= dom_id(message) %>" class="flex items-start gap-2.5 px-1 py-1.5">
+  <%= user_avatar(message.user, classes: "h-8 w-8 text-xs mt-0.5") %>
+  <div class="min-w-0">
+    <p class="text-sm leading-tight">
+      <span class="font-medium"><%= message.user.display_name %></span>
+      <span class="text-app-muted text-xs ml-1"><%= message.created_at.strftime("%b %-d, %H:%M") %></span>
+    </p>
+    <p class="whitespace-pre-line break-words"><%= message.body %></p>
+  </div>
+</div>

@@ -6,7 +6,9 @@ development:
   adapter: async
 
 test:
-  adapter: test
+  # async (not the capture-only `test` adapter) so system tests receive live
+  # Turbo Stream broadcasts in the browser, same as development.
+  adapter: async
 
 production:
   adapter: solid_cable

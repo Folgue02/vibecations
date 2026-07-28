@@ -1,0 +1,99 @@
+require "test_helper"
+
+class ChatFlowTest < ActionDispatch::IntegrationTest
+  setup do
+    @alice = users(:alice)
+    @bob = users(:bob)
+    @carol = users(:carol)
+    @beach = vacations(:beach) # author: alice, member: bob; carol is a stranger
+    @general = @beach.general_conversation
+  end
+
+  test "a participant can open a channel" do
+    sign_in @bob
+    get vacation_conversation_path(@beach, @general)
+    assert_response :success
+  end
+
+  test "a non-participant cannot open a channel" do
+    sign_in @carol
+    get vacation_conversation_path(@beach, @general)
+    assert_response :forbidden
+  end
+
+  test "a participant posts a message" do
+    sign_in @bob
+    assert_difference -> { @general.messages.count }, 1 do
+      post vacation_conversation_messages_path(@beach, @general),
+           params: { message: { body: "Hey team!" } }
+    end
+    assert_response :redirect # HTML fallback; the Turbo path is covered in system tests
+  end
+
+  test "a non-participant cannot post" do
+    sign_in @carol
+    assert_no_difference -> { Message.count } do
+      post vacation_conversation_messages_path(@beach, @general),
+           params: { message: { body: "sneaking in" } }
+    end
+    assert_response :forbidden
+  end
+
+  test "a blank message is rejected" do
+    sign_in @bob
+    assert_no_difference -> { Message.count } do
+      post vacation_conversation_messages_path(@beach, @general),
+           params: { message: { body: " " } }
+    end
+  end
+
+  test "any participant can create a thread" do
+    sign_in @bob # a guide, but any participant may create
+    assert_difference -> { @beach.conversations.thread.count }, 1 do
+      post vacation_conversations_path(@beach), params: { conversation: { title: "Restaurants" } }
+    end
+    thread = @beach.conversations.thread.last
+    assert_equal @bob, thread.created_by
+    assert_redirected_to vacation_conversation_path(@beach, thread)
+  end
+
+  test "a non-participant cannot create a thread" do
+    sign_in @carol
+    assert_no_difference -> { Conversation.count } do
+      post vacation_conversations_path(@beach), params: { conversation: { title: "Nope" } }
+    end
+    assert_response :forbidden
+  end
+
+  test "a thread with a blank title is rejected" do
+    sign_in @bob
+    assert_no_difference -> { Conversation.count } do
+      post vacation_conversations_path(@beach), params: { conversation: { title: "" } }
+    end
+    assert_redirected_to vacation_path(@beach, anchor: "chat")
+  end
+
+  test "no new threads once the trip is finished" do
+    @beach.update!(status: :finished)
+    sign_in @bob
+    assert_no_difference -> { Conversation.count } do
+      post vacation_conversations_path(@beach), params: { conversation: { title: "Too late" } }
+    end
+    assert_redirected_to vacation_path(@beach, anchor: "chat")
+  end
+
+  test "posting to a finished thread is locked, but the general channel stays open" do
+    thread = @beach.conversations.create!(kind: :thread, title: "Food", created_by: @alice)
+    @beach.update!(status: :finished)
+    sign_in @bob
+
+    assert_no_difference -> { Message.count } do
+      post vacation_conversation_messages_path(@beach, thread), params: { message: { body: "late" } }
+    end
+    assert_response :forbidden
+
+    assert_difference -> { Message.count }, 1 do
+      post vacation_conversation_messages_path(@beach, @general), params: { message: { body: "still open" } }
+    end
+  end
+end

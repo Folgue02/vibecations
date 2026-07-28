@@ -10,6 +10,7 @@ class Vacation < ApplicationRecord
   has_many :events, dependent: :destroy
   has_many :stays, dependent: :destroy
   has_many :expenses, dependent: :destroy
+  has_many :conversations, dependent: :destroy
 
   has_one_attached :banner_photo
 
@@ -105,6 +106,16 @@ class Vacation < ApplicationRecord
   # Everyone who can see the vacation: the author plus accepted members.
   def participants
     User.where(id: [ author_id, *member_ids ]).distinct
+  end
+
+  # The always-present General channel, created on first use.
+  def general_conversation
+    conversations.find_or_create_by!(kind: :general)
+  end
+
+  # Topic threads, newest first.
+  def threads
+    conversations.thread.order(created_at: :desc)
   end
 
   # The role +user+ holds here: :author, :guide, :tourist, or nil (outsider /

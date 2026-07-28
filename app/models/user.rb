@@ -51,6 +51,7 @@ class User < ApplicationRecord
   has_many :vacations, foreign_key: :author_id, inverse_of: :author, dependent: :destroy
   has_many :memberships, dependent: :destroy
   has_many :event_reactions, dependent: :destroy
+  has_many :messages, dependent: :destroy
   has_many :accepted_memberships, -> { accepted }, class_name: "Membership"
   has_many :joined_vacations, through: :accepted_memberships, source: :vacation
   # Invitations this user sent to others; keep the records but drop the pointer

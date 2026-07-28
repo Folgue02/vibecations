@@ -1,0 +1,37 @@
+<% content_for :title, "#{@conversation.display_title} · #{@vacation.name}" %>
+<% breadcrumb "Vacations", vacations_path %>
+<% breadcrumb @vacation.name, vacation_path(@vacation) %>
+<% breadcrumb "Chat" %>
+<% breadcrumb @conversation.display_title %>
+
+<%= turbo_stream_from @conversation %>
+
+<article class="max-w-2xl mx-auto flex flex-col rounded-2xl border app-surface" style="height: calc(100vh - 9rem)">
+  <header class="flex items-center justify-between gap-3 border-b p-4" style="border-color: var(--surface-border)">
+    <div class="min-w-0">
+      <h1 class="font-semibold flex items-center gap-2">
+        <%= icon(:home, classes: "h-4 w-4 link-accent") %>
+        <span class="truncate"><%= @conversation.display_title %></span>
+      </h1>
+      <p class="text-xs text-app-muted truncate"><%= @vacation.name %></p>
+    </div>
+    <%= link_to vacation_path(@vacation, anchor: "chat"), class: "btn btn-ghost btn-sm shrink-0" do %>
+      <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %> Back
+    <% end %>
+  </header>
+
+  <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-1">
+    <% if @messages.empty? %>
+      <p class="text-app-muted text-sm text-center py-8">No messages yet. Say hi!</p>
+    <% end %>
+    <%= render @messages %>
+  </div>
+
+  <div class="border-t p-3" style="border-color: var(--surface-border)">
+    <% if @conversation.locked? %>
+      <p class="text-sm text-app-muted text-center">This thread is read-only — the trip has finished.</p>
+    <% else %>
+      <%= render "conversations/composer", vacation: @vacation, conversation: @conversation, message: @message %>
+    <% end %>
+  </div>
+</article>

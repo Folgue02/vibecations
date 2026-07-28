@@ -134,6 +134,9 @@
         <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="finances" data-action="tabs#select">
           <%= icon(:money, classes: "h-4 w-4") %> Finances
         </button>
+        <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="chat" data-action="tabs#select">
+          <%= icon(:chat, classes: "h-4 w-4") %> Chat
+        </button>
       </div>
 
       <%# ---- Summary panel (finished trips) ---- %>
@@ -259,6 +262,60 @@
           </div>
         <% end %>
         <%= render "finances/dashboard", vacation: @vacation, manageable: can_manage_events %>
+      </div>
+
+      <%# ---- Chat panel ---- %>
+      <div data-tabs-target="panel" data-tab-name="chat" class="space-y-4" hidden>
+        <div data-controller="dialog">
+          <% unless @vacation.finished? %>
+            <div class="flex justify-end mb-3">
+              <button type="button" data-action="dialog#open" class="btn btn-primary btn-sm">
+                <%= icon(:plus) %> New thread
+              </button>
+            </div>
+          <% end %>
+
+          <ul class="app-divide rounded-2xl border app-surface">
+            <li>
+              <%= link_to vacation_conversation_path(@vacation, @general_conversation),
+                    class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>
+                <%= icon(:home, classes: "h-5 w-5 link-accent shrink-0") %>
+                <span class="font-medium">General</span>
+                <span class="text-xs text-app-muted">— everyone on the trip</span>
+              <% end %>
+            </li>
+            <% @threads.each do |thread| %>
+              <li>
+                <%= link_to vacation_conversation_path(@vacation, thread),
+                      class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>
+                  <%= icon(:chat, classes: "h-5 w-5 text-app-muted shrink-0") %>
+                  <span class="min-w-0">
+                    <span class="font-medium block truncate"><%= thread.title %></span>
+                    <span class="text-xs text-app-muted">by <%= thread.created_by&.display_name || "—" %></span>
+                  </span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+
+          <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
+            <div class="p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-lg font-semibold">New thread</h3>
+                <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
+                  <%= icon(:x, classes: "h-5 w-5") %>
+                </button>
+              </div>
+              <%= form_with model: [ @vacation, Conversation.new ], class: "space-y-3" do |f| %>
+                <%= f.text_field :title, placeholder: "e.g. Restaurants to try", required: true,
+                      class: "app-field w-full rounded-xl px-3 py-2" %>
+                <div class="flex justify-end">
+                  <%= f.submit "Create thread", class: "btn btn-primary btn-sm" %>
+                </div>
+              <% end %>
+            </div>
+          </dialog>
+        </div>
       </div>
     </div>
 

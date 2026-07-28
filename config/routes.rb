@@ -36,6 +36,9 @@ Rails.application.routes.draw do
         patch :reject
       end
     end
+    resources :conversations, only: [ :show, :create ] do
+      resources :messages, only: [ :create ]
+    end
   end
 
   # Signed-in users land on their vacations; everyone else on the marketing page.

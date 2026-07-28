@@ -141,6 +141,23 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - The Finances tab visualises the breakdown as a pure-CSS donut, adding a
   "Remaining" wedge when under budget.
 
+## Chat
+
+- Each vacation has a **Chat** tab listing its conversations, with the
+  always-present **General** channel pinned on top, then **threads** below (each
+  showing its creator). Any participant can create a thread (a titled topic
+  channel); no new threads once the trip is finished. (Direct messages are
+  planned — see `CHAT.md`.)
+- A **conversation** is real-time: messages posted by any participant appear live
+  for everyone in the channel via Turbo Stream broadcasts (no reload), with the
+  server as the source of truth.
+- **Access is limited to the vacation's current participants** — the page only
+  loads for a participant, and that's also what hands the client the signed
+  stream name, so real-time delivery is gated too. Membership is derived from the
+  vacation, so removed members lose access and new members see full history.
+- The **General** channel is always open; **threads** become read-only once the
+  trip is finished. Messages are plain text; editing/deleting are not in v1.
+
 ## Warnings
 
 - A generic, reusable framework (`Warnings` base + per-subclass `check` DSL)
