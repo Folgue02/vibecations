@@ -30,6 +30,18 @@ class ChatTest < ApplicationSystemTestCase
     assert_selector "h1", text: "General"
   end
 
+  test "a conversation opens scrolled to the newest message" do
+    30.times { |i| @general.messages.create!(user: @bob, body: "line #{i}") }
+    visit conversation_path(@general)
+    assert_text "line 29"
+
+    at_bottom = page.evaluate_script(
+      "(() => { const el = document.getElementById('messages'); " \
+      "return el.scrollHeight - (el.scrollTop + el.clientHeight) < 5; })()"
+    )
+    assert at_bottom, "the message list should open scrolled to the bottom"
+  end
+
   test "load earlier reveals older messages without a reload" do
     (Message::PAGE_SIZE + 2).times { |i| @general.messages.create!(user: @bob, body: "msg-#{i}") }
 
