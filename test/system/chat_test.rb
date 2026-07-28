@@ -17,6 +17,7 @@ class ChatTest < ApplicationSystemTestCase
 
     # Arrives via the Turbo Stream broadcast (async cable in test), no reload.
     assert_selector "#messages", text: "Hello from the beach"
+    assert_no_text "No messages yet" # placeholder hides once a message follows it
     assert_equal "Hello from the beach", @general.messages.last.body
   end
 
