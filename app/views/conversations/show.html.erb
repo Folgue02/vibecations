@@ -49,13 +49,22 @@
 
   <div class="border-t p-3" style="border-color: var(--surface-border)">
     <% if @conversation.locked? %>
-      <p class="text-sm text-app-muted text-center">
-        <% if @conversation.direct? %>
-          You can't message each other right now — you're no longer friends or on a trip together.
-        <% else %>
-          This thread is read-only — the trip has finished.
-        <% end %>
-      </p>
+      <% if @conversation.direct? %>
+        <% other = @conversation.other_participant(current_user) %>
+        <% friendship = other && current_user.friendship_with(other) %>
+        <div class="text-center space-y-2">
+          <p class="text-sm text-app-muted">You can't message each other right now — you're no longer friends or on a trip together.</p>
+          <% if other && friendship.nil? %>
+            <%= button_to friendships_path, params: { code: other.friend_code }, class: "btn btn-primary btn-sm" do %>
+              <%= icon(:send) %> Send friend request
+            <% end %>
+          <% elsif friendship&.pending? %>
+            <p class="text-xs text-app-muted">Friend request pending.</p>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-sm text-app-muted text-center">This thread is read-only — the trip has finished.</p>
+      <% end %>
     <% else %>
       <%= render "conversations/composer", conversation: @conversation, message: @message %>
     <% end %>

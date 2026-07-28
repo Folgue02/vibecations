@@ -40,6 +40,23 @@ class DirectMessagesFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "a locked DM offers a friend-request button that sends the request and returns" do
+    friendship = Friendship.create!(user: @alice, friend: @carol, status: :accepted)
+    convo = Conversation.find_or_create_direct(@alice, @carol)
+    friendship.destroy # now strangers → DM locked, no friendship row
+    sign_in @alice
+
+    get conversation_path(convo)
+    assert_select "form[action=?]", friendships_path # the "send friend request" button
+
+    assert_difference -> { Friendship.count }, 1 do
+      post friendships_path, params: { code: @carol.friend_code },
+           headers: { "Referer" => conversation_path(convo) }
+    end
+    assert_redirected_to conversation_path(convo)
+    assert @carol.received_friendships.pending.exists?(user: @alice)
+  end
+
   test "members post to a DM, but not once it is locked" do
     friendship = Friendship.create!(user: @alice, friend: @carol, status: :accepted)
     convo = Conversation.find_or_create_direct(@alice, @carol)
