@@ -33,6 +33,16 @@ class MembershipsFlowTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "you cannot invite once the trip is finished" do
+    Friendship.create!(user: @alice, friend: @carol, status: :accepted)
+    @beach.update!(status: :finished)
+    sign_in @alice
+    assert_no_difference -> { Membership.count } do
+      post vacation_memberships_path(@beach), params: { user_id: @carol.id, role: "tourist" }
+    end
+    assert_response :forbidden
+  end
+
   test "a guide can invite a tourist but not a guide" do
     Friendship.create!(user: @bob, friend: @carol, status: :accepted)
     sign_in @bob # bob is a guide of @beach

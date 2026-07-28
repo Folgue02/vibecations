@@ -132,9 +132,10 @@ class Vacation < ApplicationRecord
   end
 
   # Author and guides may invite plain members (tourists). Only the author may
-  # invite guides — enforced in the controller by the requested role.
+  # invite guides — enforced in the controller by the requested role. No new
+  # invitations once the trip is finished.
   def can_add_members?(user)
-    %i[author guide].include?(role_of(user))
+    editable? && %i[author guide].include?(role_of(user))
   end
 
   # Editing the vacation, deleting it, inviting guides, and changing roles are

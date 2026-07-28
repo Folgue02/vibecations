@@ -81,6 +81,8 @@ class MembershipsController < ApplicationController
   end
 
   def allowed_to_invite?(role)
+    return false unless @vacation.editable?
+
     if role == "guide"
       @vacation.author?(current_user)
     else
