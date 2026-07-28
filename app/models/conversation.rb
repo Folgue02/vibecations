@@ -14,6 +14,7 @@ class Conversation < ApplicationRecord
   has_many :messages, dependent: :destroy
   has_many :conversation_participants, dependent: :destroy
   has_many :direct_members, through: :conversation_participants, source: :user
+  has_many :conversation_reads, dependent: :destroy
 
   enum :kind, { direct: 0, general: 1, thread: 2 }
 

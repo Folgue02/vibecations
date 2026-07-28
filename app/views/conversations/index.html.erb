@@ -23,6 +23,7 @@
                 <% if conversation.locked? %>
                   <span class="text-xs text-app-muted shrink-0">· locked</span>
                 <% end %>
+                <span class="ml-auto"><%= unread_badge(@unread[conversation.id]) %></span>
               </div>
               <% if last %>
                 <p class="text-xs text-app-muted truncate">

@@ -66,6 +66,15 @@ module ApplicationHelper
   # A rounded-square avatar for +user+: their uploaded picture, or a fallback
   # tile showing the first letter of their email. Pass sizing via +classes+
   # (literal Tailwind classes so they're picked up by the build).
+  # A small count pill for unread messages (nil when there's nothing unread).
+  def unread_badge(count)
+    count = count.to_i
+    return if count.zero?
+
+    content_tag :span, (count > 99 ? "99+" : count.to_s),
+                class: "nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none shrink-0"
+  end
+
   def user_avatar(user, classes: "h-8 w-8 text-sm")
     if user.avatar.attached?
       # Host-relative path (not image_tag's default _url) so avatars also resolve

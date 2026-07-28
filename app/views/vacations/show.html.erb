@@ -146,6 +146,7 @@
         </button>
         <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="chat" data-action="tabs#select">
           <%= icon(:chat, classes: "h-4 w-4") %> Chat
+          <%= unread_badge(@chat_unread.values.sum) %>
         </button>
       </div>
 
@@ -292,6 +293,7 @@
                 <%= icon(:home, classes: "h-5 w-5 link-accent shrink-0") %>
                 <span class="font-medium">General</span>
                 <span class="text-xs text-app-muted">— everyone on the trip</span>
+                <span class="ml-auto"><%= unread_badge(@chat_unread[@general_conversation.id]) %></span>
               <% end %>
             </li>
             <% @threads.each do |thread| %>
@@ -303,6 +305,7 @@
                     <span class="font-medium block truncate"><%= thread.title %></span>
                     <span class="text-xs text-app-muted">by <%= thread.created_by&.display_name || "—" %></span>
                   </span>
+                  <span class="ml-auto"><%= unread_badge(@chat_unread[thread.id]) %></span>
                 <% end %>
               </li>
             <% end %>

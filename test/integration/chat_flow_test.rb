@@ -90,6 +90,22 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     assert_equal 0, @alice.notifications.mention.unread.count
   end
 
+  test "opening a channel marks it read" do
+    @general.messages.create!(user: @alice, body: "hi bob")
+    assert_equal({ @general.id => 1 }, ConversationRead.unread_counts(@bob, [ @general.id ]))
+
+    sign_in @bob
+    get conversation_path(@general)
+    assert_equal({}, ConversationRead.unread_counts(@bob, [ @general.id ]))
+  end
+
+  test "the Chat tab shows an unread badge for the general channel" do
+    @general.messages.create!(user: @alice, body: "unread for bob")
+    sign_in @bob
+    get vacation_path(@beach)
+    assert_select "[data-tab-name=?] .nav-count", "chat" # total badge on the Chat tab
+  end
+
   test "the bell count includes unread mentions" do
     @alice.update!(nickname: "Alice")
     @general.messages.create!(user: @bob, body: "ping @Alice")

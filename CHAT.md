@@ -108,7 +108,11 @@ into `DOMAIN.md` (chat has no `DOMAIN.md` section until Phase 1 ships).
 - **Editing & deleting messages** — edit own, delete own.
 - **Moderation** — the vacation **author** deletes others' messages; **guides**
   delete threads.
-- **Unread indicators** — per-user last-read pointers + unread badges.
+
+Built after V1: **unread indicators** — a unified `conversation_reads` pointer
+(read-on-open), with unread badges in the Chat tab and DM inbox. Not yet: a
+navbar total, live badge updates while viewing, or baselining a new member's
+backlog to when they joined.
 
 ### Out of scope (not planned)
 Presence / online status, typing indicators, read receipts, message reactions,

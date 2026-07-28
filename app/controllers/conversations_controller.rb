@@ -8,6 +8,7 @@ class ConversationsController < ApplicationController
   def index
     @conversations = current_user.direct_conversations.to_a
     @last_messages = last_messages_for(@conversations)
+    @unread = ConversationRead.unread_counts(current_user, @conversations.map(&:id))
   end
 
   def show
@@ -15,6 +16,7 @@ class ConversationsController < ApplicationController
     @messages = @conversation.recent_messages
     @older_exist = @conversation.older_than?(@messages.first)
     @message = @conversation.messages.build
+    ConversationRead.mark_read(current_user, @conversation, @messages.last&.id)
   end
 
   # Any participant can open a topic thread — but not once the trip is finished

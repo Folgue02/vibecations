@@ -19,6 +19,7 @@ class VacationsController < ApplicationController
     @warnings = VacationWarnings.new(@vacation)
     @general_conversation = @vacation.general_conversation
     @threads = @vacation.threads.includes(:created_by)
+    @chat_unread = ConversationRead.unread_counts(current_user, [ @general_conversation.id, *@threads.map(&:id) ])
   end
 
   def new
