@@ -170,9 +170,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   scrolled to the bottom) are marked read live too. Unread badges (others'
   messages you haven't seen) show per conversation in the vacation's Chat tab
   (and a total on the tab) and in the DM inbox. Your own messages never count.
-- **@mentions:** typing `@` and a participant's name (matched at post time, no
-  autocomplete) renders their name as a highlighted chip and notifies them. A
-  reference whose target no longer exists shows as a muted broken chip.
+- **@mentions:** typing `@` opens an inline autocomplete of the conversation's
+  participants; picking one (or matching a name at post time) renders it as a
+  highlighted chip and notifies the person. A reference whose target no longer
+  exists shows as a muted broken chip.
 
 ## Notifications
 

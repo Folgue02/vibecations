@@ -205,6 +205,15 @@
     border-color: #ef4444;
   }
 
+  /* Inline mention/reference autocomplete options. */
+  .mention-option {
+    padding: 0.35rem 0.75rem;
+    cursor: pointer;
+  }
+  .mention-option-active {
+    background-color: var(--surface);
+  }
+
   /* @mention chips inside chat messages. */
   .mention {
     color: var(--accent);

@@ -21,6 +21,36 @@ class ChatTest < ApplicationSystemTestCase
     assert_equal "Hello from the beach", @general.messages.last.body
   end
 
+  test "typing @ suggests a participant and inserts the mention" do
+    users(:alice).update!(nickname: "Alice")
+    visit conversation_path(@general)
+
+    fill_in "message[body]", with: "hey @Al"
+    assert_selector "[data-mention-picker-target='menu'] li", text: "Alice"
+    find("[data-mention-picker-target='menu'] li", text: "Alice").click
+
+    assert_equal "hey @Alice ", find("textarea[name='message[body]']").value
+    click_button "Send"
+    assert_selector "#messages .mention", text: "@Alice"
+  end
+
+  test "Enter selects the suggestion instead of submitting when the menu is open" do
+    users(:alice).update!(nickname: "Alice")
+    visit conversation_path(@general)
+
+    field = find("textarea[name='message[body]']")
+    field.send_keys("hi @Al")
+    assert_selector "[data-mention-picker-target='menu'] li", text: "Alice"
+
+    assert_no_difference -> { @general.messages.count } do
+      field.send_keys(:enter) # picks the suggestion, does NOT send
+      assert_equal "hi @Alice ", field.value
+    end
+
+    field.send_keys(:enter) # menu closed now → this one sends
+    assert_selector "#messages .mention", text: "@Alice"
+  end
+
   test "the Chat tab lists the General channel and opens it" do
     visit vacation_path(@beach)
     click_button "Chat"

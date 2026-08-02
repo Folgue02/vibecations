@@ -1,8 +1,16 @@
+<% mention_candidates = conversation.participants.map { |u| { sigil: "@", label: u.display_name } } %>
 <%= form_with model: message,
       url: conversation_messages_path(conversation),
       id: "composer", class: "flex items-end gap-2" do |f| %>
-  <%= f.text_area :body, rows: 1, placeholder: "Message #{conversation.title_for(current_user)}…",
-        class: "app-field flex-1 rounded-xl px-3 py-2 resize-none",
-        data: { controller: "textarea-autogrow", action: "input->textarea-autogrow#grow keydown.enter->textarea-autogrow#submit" } %>
+  <div class="relative flex-1" data-controller="mention-picker"
+       data-mention-picker-candidates-value="<%= mention_candidates.to_json %>">
+    <ul data-mention-picker-target="menu" hidden
+        class="menu-panel absolute bottom-full left-0 mb-1 w-full max-h-48 overflow-y-auto rounded-xl border py-1 text-sm z-30 shadow-lg"></ul>
+    <%= f.text_area :body, rows: 1, placeholder: "Message #{conversation.title_for(current_user)}…",
+          class: "app-field w-full rounded-xl px-3 py-2 resize-none",
+          data: { controller: "textarea-autogrow",
+                  action: "input->textarea-autogrow#grow keydown.enter->textarea-autogrow#submit",
+                  mention_picker_target: "input" } %>
+  </div>
   <%= f.submit "Send", class: "btn btn-primary btn-sm shrink-0" %>
 <% end %>
