@@ -44,4 +44,24 @@ class MessageTest < ActiveSupport::TestCase
       assert_empty message.message_references
     end
   end
+
+  test "referencing an event or stay stores a marker and reference, no notification" do
+    event = events(:snorkeling)
+    stay = @beach.stays.create!(name: "Beach House", start_date: @beach.start_date, end_date: @beach.end_date)
+
+    assert_no_difference -> { Notification.count } do
+      message = @general.messages.create!(user: @bob, body: "book #Snorkeling near $Beach House")
+      assert_equal "book #[event:#{event.id}] near $[stay:#{stay.id}]", message.body
+      refs = message.message_references.index_by(&:referenceable_type)
+      assert_equal event, refs["Event"].referenceable
+      assert_equal stay, refs["Stay"].referenceable
+    end
+  end
+
+  test "event and stay references are not resolved in a DM" do
+    convo = Conversation.find_or_create_direct(@alice, @bob) # no vacation
+    message = convo.messages.create!(user: @bob, body: "let's do #Snorkeling")
+    assert_equal "let's do #Snorkeling", message.body # sigil left as plain text
+    assert_empty message.message_references
+  end
 end

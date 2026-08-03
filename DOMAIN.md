@@ -170,10 +170,14 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   scrolled to the bottom) are marked read live too. Unread badges (others'
   messages you haven't seen) show per conversation in the vacation's Chat tab
   (and a total on the tab) and in the DM inbox. Your own messages never count.
-- **@mentions:** typing `@` opens an inline autocomplete of the conversation's
-  participants; picking one (or matching a name at post time) renders it as a
-  highlighted chip and notifies the person. A reference whose target no longer
-  exists shows as a muted broken chip.
+- **Mentions & references:** typing a sigil opens an inline autocomplete —
+  `@` for the conversation's **participants**, and in a vacation channel also
+  `#` for the trip's **events** and `$` for its **stays** (DMs have no trip, so
+  only `@` resolves). Picking a suggestion (or matching a name at post time)
+  renders a highlighted chip: an `@user` is a plain chip that notifies the
+  person, while a `#event`/`$stay` chip deep-links to that item's tab on the
+  trip page. A reference whose target no longer exists shows as a muted broken
+  chip.
 
 ## Notifications
 
@@ -183,6 +187,8 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - Invitations and friend requests are derived live from their tables; **mentions**
   are stored `Notification` records. The bell count sums all three; opening the
   centre marks mentions as seen (clearing their part of the count).
+- Each tab carries its own count badge: pending invitations, pending friend
+  requests, and unread mentions (captured before the open clears them).
 
 ## Warnings
 

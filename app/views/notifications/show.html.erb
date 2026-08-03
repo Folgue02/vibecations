@@ -16,6 +16,7 @@
     </button>
     <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="mentions" data-action="tabs#select">
       <%= icon(:chat, classes: "h-4 w-4") %> Mentions
+      <% if @unread_mentions.positive? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= @unread_mentions %></span><% end %>
     </button>
   </div>
 

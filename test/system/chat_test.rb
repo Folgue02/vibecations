@@ -34,6 +34,20 @@ class ChatTest < ApplicationSystemTestCase
     assert_selector "#messages .mention", text: "@Alice"
   end
 
+  test "typing # suggests an event and posts a deep-linked chip" do
+    visit conversation_path(@general)
+
+    fill_in "message[body]", with: "let's do #Sn"
+    assert_selector "[data-mention-picker-target='menu'] li", text: "Snorkeling"
+    find("[data-mention-picker-target='menu'] li", text: "Snorkeling").click
+
+    assert_equal "let's do #Snorkeling ", find("textarea[name='message[body]']").value
+    click_button "Send"
+
+    chip = find("#messages a.mention", text: "#Snorkeling")
+    assert_match %r{/vacations/#{@beach.id}#events\z}, chip[:href]
+  end
+
   test "Enter selects the suggestion instead of submitting when the menu is open" do
     users(:alice).update!(nickname: "Alice")
     visit conversation_path(@general)

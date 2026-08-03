@@ -20,18 +20,34 @@ class Message < ApplicationRecord
 
   private
 
-  # Rewrite typed @names into canonical markers and stash who was mentioned.
+  # Rewrite typed mentions into canonical markers and stash the resolved refs.
   def extract_mentions
     return if conversation.nil?
 
-    self.body, @mentioned_user_ids = MentionParser.new(conversation.participants).rewrite(body.to_s)
+    self.body, @references = MentionParser.new(mention_entries).rewrite(body.to_s)
   end
 
-  # Persist a reference per mention and notify each mentioned user (not yourself).
+  # Everything mentionable in this conversation: its people (@), plus — in a
+  # vacation channel — the trip's events (#) and stays ($). DMs have no vacation,
+  # so they only resolve @user mentions.
+  def mention_entries
+    entries = conversation.participants.map do |u|
+      { sigil: "@", type: "User", id: u.id, label: u.display_name }
+    end
+    if (vacation = conversation.vacation)
+      vacation.events.each { |e| entries << { sigil: "#", type: "Event", id: e.id, label: e.name } }
+      vacation.stays.each { |s| entries << { sigil: "$", type: "Stay", id: s.id, label: s.name } }
+    end
+    entries
+  end
+
+  # Persist a reference per mention; notify each mentioned user (but not yourself).
   def record_mentions
-    Array(@mentioned_user_ids).uniq.each do |uid|
-      message_references.create!(referenceable_type: "User", referenceable_id: uid)
-      notifications.create!(recipient_id: uid, kind: :mention) unless uid == user_id
+    Array(@references).each do |ref|
+      message_references.create!(referenceable_type: ref[:type], referenceable_id: ref[:id])
+      next unless ref[:type] == "User" && ref[:id] != user_id
+
+      notifications.create!(recipient_id: ref[:id], kind: :mention)
     end
   end
 

@@ -1,4 +1,8 @@
 <% mention_candidates = conversation.participants.map { |u| { sigil: "@", label: u.display_name } } %>
+<% if conversation.vacation %>
+  <% mention_candidates += conversation.vacation.events.map { |e| { sigil: "#", label: e.name } } %>
+  <% mention_candidates += conversation.vacation.stays.map { |s| { sigil: "$", label: s.name } } %>
+<% end %>
 <%= form_with model: message,
       url: conversation_messages_path(conversation),
       id: "composer", class: "flex items-end gap-2" do |f| %>
