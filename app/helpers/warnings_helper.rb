@@ -1,7 +1,8 @@
 module WarningsHelper
   WARNING_CATEGORIES = {
     stays: { label: "Stays", icon: :home },
-    budget: { label: "Budget", icon: :money }
+    budget: { label: "Budget", icon: :money },
+    reactions: { label: "Reactions", icon: :bolt }
   }.freeze
 
   def warning_category_meta(category)

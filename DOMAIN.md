@@ -212,6 +212,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   - **stays** — nights of the trip with no accommodation booked
     (`days_without_stay`).
   - **budget** — planned spending over budget.
+  - **reactions** — the trip reads as negatively viewed: at least 65% of its
+    event reactions are negative (only once there are ≥3 reactions, so a couple
+    of grumpy votes can't trigger it). Every participant sees it — the whole
+    group gets to know how the plan is landing.
 - Warnings show as an amber button (with a count) on the trip header that opens
   a modal listing them grouped by category. Add a new nudge by adding one
   `check` block.

@@ -26,4 +26,35 @@ class VacationWarningsTest < ActiveSupport::TestCase
     @vacation.update!(budget: 100_000)
     assert_not VacationWarnings.new(@vacation).any?
   end
+
+  test "warns when at least 65% of the trip's reactions are negative" do
+    react(events(:snorkeling), @vacation.author, "boring")
+    react(events(:snorkeling), users(:bob), "tiring")
+    react(events(:old_town), @vacation.author, "overrated")
+    react(events(:old_town), users(:bob), "fun") # 3 of 4 negative = 75%
+
+    warnings = VacationWarnings.new(@vacation)
+    assert(warnings.by_category[:reactions]&.any? { |w| w.message.include?("75% of reactions") })
+  end
+
+  test "no reactions warning below the floor of three reactions" do
+    react(events(:snorkeling), @vacation.author, "boring")
+    react(events(:snorkeling), users(:bob), "tiring") # 100% negative but only 2
+
+    assert_nil VacationWarnings.new(@vacation).by_category[:reactions]
+  end
+
+  test "no reactions warning when negativity stays under 65%" do
+    react(events(:snorkeling), @vacation.author, "boring")
+    react(events(:snorkeling), users(:bob), "fun")
+    react(events(:old_town), @vacation.author, "beautiful") # 1 of 3 negative = 33%
+
+    assert_nil VacationWarnings.new(@vacation).by_category[:reactions]
+  end
+
+  private
+
+  def react(event, user, reaction)
+    EventReaction.create!(event: event, user: user, reaction: reaction)
+  end
 end

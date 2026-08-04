@@ -21,6 +21,9 @@ class EventReaction < ApplicationRecord
   validates :reaction, inclusion: { in: REACTIONS.keys }
   validates :user_id, uniqueness: { scope: :event_id }
 
+  scope :positive, -> { where(reaction: keys_for(:positive)) }
+  scope :negative, -> { where(reaction: keys_for(:negative)) }
+
   # Reaction keys belonging to a polarity, in catalog order.
   def self.keys_for(polarity)
     REACTIONS.select { |_, meta| meta[:polarity] == polarity }.keys
