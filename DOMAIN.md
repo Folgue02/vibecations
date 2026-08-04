@@ -174,7 +174,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   message, and messages that arrive **while you're viewing** (tab visible,
   scrolled to the bottom) are marked read live too. Unread badges (others'
   messages you haven't seen) show per conversation in the vacation's Chat tab
-  (and a total on the tab) and in the DM inbox. Your own messages never count.
+  (and a total on the tab) and in the DM inbox. The navbar **Messages icon**
+  carries a badge of your total unread direct messages. Your own messages never
+  count.
 - **Mentions & references:** typing a sigil opens an inline autocomplete —
   `@` for the conversation's **participants**, and in a vacation channel also
   `#` for the trip's **events** and `$` for its **stays** (DMs have no trip, so

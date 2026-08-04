@@ -22,8 +22,12 @@
             <% end %>
           <% end %>
           <span class="text-app-muted opacity-40 hidden sm:inline">|</span>
-          <%= link_to conversations_path, class: "link-nav flex items-center", title: "Messages", aria: { label: "Messages" } do %>
+          <%= link_to conversations_path, class: "link-nav relative flex items-center", title: "Messages", aria: { label: "Messages" } do %>
             <%= icon(:chat, classes: "h-5 w-5") %>
+            <% dm_unread = current_user.unread_direct_count %>
+            <% if dm_unread.positive? %>
+              <span class="notif-dot absolute -top-1.5 -right-2 h-4 min-w-4 px-1 rounded-full text-[10px] leading-none font-semibold flex items-center justify-center"><%= dm_unread %></span>
+            <% end %>
           <% end %>
           <%= link_to notifications_path, class: "link-nav relative flex items-center", title: "Notifications", aria: { label: "Notifications" } do %>
             <%= icon(:bell, classes: "h-5 w-5") %>

@@ -23,6 +23,18 @@ class DirectMessagesTest < ApplicationSystemTestCase
     assert_equal "Hey Bobby!", Conversation.direct.last.messages.last.body
   end
 
+  test "the Messages icon badges unread DMs and clears when read" do
+    dm = Conversation.find_or_create_direct(@alice, @bob)
+    dm.messages.create!(user: @bob, body: "psst")
+
+    visit friendships_path # anywhere with the navbar
+    assert_selector "a[title='Messages'] .notif-dot", text: "1"
+
+    visit conversation_path(dm) # opening it marks read
+    visit friendships_path
+    assert_no_selector "a[title='Messages'] .notif-dot"
+  end
+
   test "the inbox lists direct conversations" do
     Conversation.find_or_create_direct(@alice, @bob)
     visit conversations_path

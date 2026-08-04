@@ -135,6 +135,16 @@ class User < ApplicationRecord
                 .order(updated_at: :desc)
   end
 
+  # Total unread messages across this user's direct conversations — the number
+  # badged on the navbar Messages icon.
+  def unread_direct_count
+    ids = Conversation.direct
+                      .joins(:conversation_participants)
+                      .where(conversation_participants: { user_id: id })
+                      .pluck(:id)
+    ConversationRead.unread_counts(self, ids).values.sum
+  end
+
   # Build and persist a pending friend request toward +other+. Returns the
   # (unsaved, error-carrying) Friendship if a relationship already exists in
   # either direction, so the caller can surface why nothing was sent.

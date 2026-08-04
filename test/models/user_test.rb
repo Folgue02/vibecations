@@ -52,4 +52,17 @@ class UserTest < ActiveSupport::TestCase
     assert_equal friendship, @alice.friendship_with(@bob)
     assert_equal friendship, @bob.friendship_with(@alice)
   end
+
+  test "unread_direct_count totals unread DM messages from other people" do
+    dm = Conversation.find_or_create_direct(@alice, @bob)
+    dm.messages.create!(user: @bob, body: "hey")
+    dm.messages.create!(user: @bob, body: "you around?")
+    dm.messages.create!(user: @alice, body: "here!") # own messages never count
+
+    assert_equal 2, @alice.unread_direct_count # bob's two messages
+    assert_equal 1, @bob.unread_direct_count   # alice's reply
+
+    ConversationRead.mark_read(@alice, dm, dm.messages.maximum(:id))
+    assert_equal 0, @alice.unread_direct_count
+  end
 end
