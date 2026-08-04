@@ -215,4 +215,26 @@ class EventTest < ActiveSupport::TestCase
     unscheduled = @vacation.events.build(name: "U")
     assert_not unscheduled.occurs_between?(from, to)
   end
+
+  # ---- Suggestions ------------------------------------------------------
+
+  test "events default to confirmed" do
+    assert @vacation.events.create!(name: "Museum").confirmed?
+  end
+
+  test "editable_by? — managers always, the proposer only while suggested" do
+    guide = users(:bob) # already an accepted guide of the beach trip
+    tourist = users(:carol)
+    @vacation.memberships.create!(user: tourist, role: :tourist, status: :accepted)
+
+    suggestion = @vacation.events.create!(name: "Idea", status: :suggested, suggested_by: tourist)
+    assert suggestion.editable_by?(@vacation.author), "author manages content"
+    assert suggestion.editable_by?(guide),  "guide manages content"
+    assert suggestion.editable_by?(tourist), "the proposer may edit their suggestion"
+    assert_not suggestion.editable_by?(nil)
+
+    suggestion.update!(status: :confirmed)
+    assert_not suggestion.editable_by?(tourist), "proposer loses edit once approved"
+    assert suggestion.editable_by?(guide)
+  end
 end

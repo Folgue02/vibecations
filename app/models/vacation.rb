@@ -82,12 +82,14 @@ class Vacation < ApplicationRecord
     budget.present?
   end
 
+  # Only confirmed content counts toward money — a tourist's unapproved
+  # suggestion shouldn't move the budget.
   def events_total
-    events.sum { |e| e.expected_price || 0 }
+    events.select(&:confirmed?).sum { |e| e.expected_price || 0 }
   end
 
   def stays_total
-    stays.sum(&:total_cost)
+    stays.select(&:confirmed?).sum(&:total_cost)
   end
 
   def expenses_total
@@ -120,7 +122,7 @@ class Vacation < ApplicationRecord
   def days_without_stay
     return [] if start_date.blank? || end_date.blank?
 
-    covered = stays.flat_map { |stay| (stay.start_date...stay.end_date).to_a }.to_set
+    covered = stays.select(&:confirmed?).flat_map { |stay| (stay.start_date...stay.end_date).to_a }.to_set
     (start_date...end_date).reject { |night| covered.include?(night) }
   end
 
@@ -161,6 +163,13 @@ class Vacation < ApplicationRecord
   # finished (everything becomes read-only then).
   def manages_events?(user)
     editable? && %i[author guide].include?(role_of(user))
+  end
+
+  # Any participant may contribute itinerary content while the trip is editable.
+  # A manager's addition is confirmed outright; anyone else's comes in as a
+  # suggestion for the guides to approve.
+  def can_add_content?(user)
+    editable? && participant?(user)
   end
 
   # Author and guides may invite plain members (tourists). Only the author may

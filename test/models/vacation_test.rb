@@ -54,6 +54,19 @@ class VacationTest < ActiveSupport::TestCase
     assert_equal 275, @vacation.per_person_share # 550 / 2
   end
 
+  test "suggested events and stays are excluded from money totals" do
+    @vacation.save!
+    @vacation.events.create!(name: "Confirmed", expected_price: 100)
+    @vacation.events.create!(name: "Idea", expected_price: 999, status: :suggested, suggested_by: @bob)
+    @vacation.stays.create!(name: "Booked", start_date: @vacation.start_date,
+                            end_date: @vacation.start_date + 1, price: 50, per_day: false)
+    @vacation.stays.create!(name: "Maybe", start_date: @vacation.start_date,
+                            end_date: @vacation.start_date + 1, price: 500, per_day: false,
+                            status: :suggested, suggested_by: @bob)
+
+    assert_equal 150, @vacation.planned_total # only the confirmed 100 + 50, not the suggestions
+  end
+
   test "role_of reports author, guide, and tourist" do
     @vacation.save!
     guide = @vacation.memberships.create!(user: @bob, role: :guide, status: :accepted)

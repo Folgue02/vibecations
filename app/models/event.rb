@@ -5,10 +5,25 @@
 # event_schedule helper for how this is presented.
 class Event < ApplicationRecord
   belongs_to :vacation
+  # Who proposed this, when it came in as a tourist's suggestion (nil for content
+  # a manager added directly).
+  belongs_to :suggested_by, class_name: "User", optional: true
 
   has_many :event_reactions, dependent: :destroy
 
   enum :kind, { activity: 0, place: 1 }
+  # confirmed = part of the plan; suggested = a tourist's proposal awaiting a
+  # guide's approval. Suggested items are excluded from budget totals.
+  enum :status, { confirmed: 0, suggested: 1 }
+
+  # Who may edit/remove this event: any manager (author/guide), or — while it's
+  # still just a suggestion and the trip is editable — the tourist who proposed it.
+  def editable_by?(user)
+    return false if user.nil? || vacation.nil?
+
+    vacation.manages_events?(user) ||
+      (suggested? && suggested_by_id == user.id && vacation.editable?)
+  end
 
   # ---- Reactions ---------------------------------------------------------
   # Distinct users who left at least one reaction of the given polarity. Works

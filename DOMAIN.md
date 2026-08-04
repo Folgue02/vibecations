@@ -56,9 +56,10 @@ being underway, to finished.
   - **Author** — full control: edit/delete the trip, invite anyone, promote
     members, manage all content, and drive the lifecycle.
   - **Guide** (co-administrator) — manage events/stays/finances and invite
-    tourists.
-  - **Tourist** — plain member: view only.
-  - Everyone (any participant) can react to events.
+    tourists; approve or reject tourists' suggestions.
+  - **Tourist** — plain member: can **suggest** events/stays (which guides
+    approve) and react, but not directly manage content.
+  - Everyone (any participant) can react to events and propose suggestions.
 - Only the author can edit the vacation itself, delete it, invite guides, and
   change roles (`can_administer?`).
 
@@ -112,6 +113,21 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   future; **existing** events can be edited freely (you might be tidying up what
   already happened mid-trip).
 
+### Suggestions (events & stays)
+
+- Any participant can add itinerary content while the trip is editable. A
+  **manager's** (author/guide) addition is **confirmed** outright; anyone else's
+  arrives as a **suggestion** awaiting approval — the tab's "Add" button reads
+  "Suggest" for them.
+- Suggestions render **inline** in the timeline/list (in date order), marked with
+  a muted **"Suggested · <proposer>"** chip and a dashed border. A per-tab
+  **All / Approved / Suggestions** filter shows or hides them.
+- A **guide/author** sees **Approve** (confirm it) and **Reject** (remove it) on
+  each suggestion, plus a **pending-count badge** on the Events/Stays tab. The
+  **proposer** can edit or withdraw their own suggestion until it's approved.
+- **Suggested items don't count as real plan**: they're excluded from budget
+  totals and don't cover nights for the stay warning until approved.
+
 ### Event reactions
 
 - Participants leave **one reaction per event** — positive or negative, never
@@ -136,6 +152,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   and `nights` derive the cost (a same-day stay counts as 1 night).
 - Stays can have **photos** (shown as a carousel; original-size).
 - Stay dates must fall within the vacation's range.
+- Tourists can **suggest** stays the same way they suggest events (see
+  *Events → Suggestions*); suggested stays don't count toward the budget or
+  cover nights until a guide approves them.
 
 ## Expenses & finances
 
@@ -143,6 +162,8 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   an expected amount. Suggestions are offered when adding one.
 - **All money in the app is *planned/estimated*, not logged spending.** (Actual
   spend logging is a possible future addition.)
+- Only **confirmed** events/stays count toward the totals — a tourist's pending
+  suggestion never moves the budget until it's approved.
 - A vacation has an optional **budget**. Totals:
   - `events_total`, `stays_total`, `expenses_total` → `planned_total`.
   - `per_person_share` = planned total ÷ (author + accepted members).

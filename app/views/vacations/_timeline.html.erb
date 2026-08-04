@@ -2,8 +2,15 @@
       events     – the events to lay out
       manageable – whether edit/remove affordances should show on cards %>
 <div class="relative">
+  <% current_day = nil %>
   <% event_timeline_rows(events).each do |row| %>
-    <div class="flex gap-3">
+    <% current_day = row[:date].iso8601 if row[:type] == :day %>
+    <% current_day = "unscheduled" if row[:type] == :unscheduled %>
+    <div class="flex gap-3"
+         data-suggestion-filter-target="row"
+         data-day="<%= current_day %>"
+         data-kind="<%= row[:type] == :event ? "event" : "divider" %>"
+         <%= row[:type] == :event ? "data-suggested=#{row[:event].suggested?}".html_safe : "" %>>
       <%# Left gutter: day / noon / event-time label %>
       <div class="w-14 shrink-0 pt-2 text-right leading-tight">
         <% case row[:type] %>

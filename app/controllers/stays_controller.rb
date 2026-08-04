@@ -1,18 +1,25 @@
 class StaysController < ApplicationController
   before_action :set_vacation, only: [ :new, :create ]
-  before_action :set_stay, only: [ :edit, :update, :destroy ]
-  before_action :require_stay_manager
+  before_action :set_stay, only: [ :edit, :update, :destroy, :approve ]
+  before_action :require_contributor, only: [ :new, :create ]
+  before_action :require_editor, only: [ :edit, :update, :destroy ]
+  before_action :require_manager, only: :approve
 
   def new
     @stay = @vacation.stays.build
   end
 
+  # Any participant may add a stay; a tourist's arrives as a suggestion.
   def create
     @stay = @vacation.stays.build(stay_params)
+    unless @vacation.manages_events?(current_user)
+      @stay.status = :suggested
+      @stay.suggested_by = current_user
+    end
 
     if @stay.save
       attach_photos
-      redirect_to @vacation, notice: "Stay added."
+      redirect_to @vacation, notice: @stay.suggested? ? "Suggestion sent to the guides." : "Stay added."
     else
       render :new, status: :unprocessable_entity
     end
@@ -32,7 +39,13 @@ class StaysController < ApplicationController
 
   def destroy
     @stay.destroy
-    redirect_to @vacation, notice: "Stay removed."
+    redirect_to @vacation, notice: @stay.suggested? ? "Suggestion dismissed." : "Stay removed."
+  end
+
+  # A guide/author accepts a tourist's suggested stay into the plan.
+  def approve
+    @stay.update!(status: :confirmed)
+    redirect_to @vacation, notice: "Suggestion approved."
   end
 
   private
@@ -46,7 +59,15 @@ class StaysController < ApplicationController
     @vacation = @stay.vacation
   end
 
-  def require_stay_manager
+  def require_contributor
+    head :forbidden unless @vacation.can_add_content?(current_user)
+  end
+
+  def require_editor
+    head :forbidden unless @stay.editable_by?(current_user)
+  end
+
+  def require_manager
     head :forbidden unless @vacation.manages_events?(current_user)
   end
 

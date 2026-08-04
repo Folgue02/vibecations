@@ -243,6 +243,32 @@
     font-weight: 400;
   }
 
+  /* "Suggested" tag on an unapproved event/stay card. */
+  .suggestion-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.05rem 0.45rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--accent);
+    background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+
+  /* Segmented All / Approved / Suggestions filter. */
+  .seg-btn {
+    padding: 0.25rem 0.75rem;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .seg-btn:not(:last-child) {
+    border-right: 1px solid var(--surface-border);
+  }
+  .seg-btn-active {
+    background-color: var(--accent);
+    color: #fff;
+  }
+
   .app-field {
     background-color: var(--field);
     border-color: var(--field-border);

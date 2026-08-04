@@ -26,9 +26,14 @@ Rails.application.routes.draw do
       patch :reopen
     end
     resources :events, only: [ :new, :create, :edit, :update, :destroy ], shallow: true do
-      member { post :react, controller: "event_reactions", action: :toggle }
+      member do
+        post :react, controller: "event_reactions", action: :toggle
+        patch :approve
+      end
     end
-    resources :stays, only: [ :new, :create, :edit, :update, :destroy ], shallow: true
+    resources :stays, only: [ :new, :create, :edit, :update, :destroy ], shallow: true do
+      member { patch :approve }
+    end
     resource :budget, only: [ :edit, :update ]
     resources :expenses, only: [ :create, :destroy ], shallow: true
     resources :memberships, only: [ :create, :update, :destroy ], shallow: true do

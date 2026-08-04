@@ -13,9 +13,9 @@ class VacationsController < ApplicationController
 
   def show
     @events = @vacation.events
-                       .includes(event_reactions: { user: { avatar_attachment: :blob } })
+                       .includes(:suggested_by, event_reactions: { user: { avatar_attachment: :blob } })
                        .order(Arel.sql("starts_at IS NULL, starts_at ASC"))
-    @stays = @vacation.stays.includes(photos_attachments: :blob).order(:start_date)
+    @stays = @vacation.stays.includes(:suggested_by, photos_attachments: :blob).order(:start_date)
     @warnings = VacationWarnings.new(@vacation)
     @general_conversation = @vacation.general_conversation
     @threads = @vacation.threads.includes(:created_by)

@@ -1,6 +1,7 @@
 <% content_for :title, @vacation.name %>
 <% is_author = @vacation.author?(current_user) %>
 <% can_manage_events = @vacation.manages_events?(current_user) %>
+<% can_add_content = @vacation.can_add_content?(current_user) %>
 <% can_invite = @vacation.can_add_members?(current_user) %>
 <% breadcrumb "Vacations", vacations_path %>
 <% breadcrumb @vacation.name %>
@@ -137,9 +138,15 @@
         <% end %>
         <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="events" data-action="tabs#select">
           <%= icon(:calendar, classes: "h-4 w-4") %> Events
+          <% if can_manage_events && (n = @events.count(&:suggested?)).positive? %>
+            <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none" title="Pending suggestions"><%= n %></span>
+          <% end %>
         </button>
         <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="stays" data-action="tabs#select">
           <%= icon(:home, classes: "h-4 w-4") %> Stays
+          <% if can_manage_events && (n = @stays.count(&:suggested?)).positive? %>
+            <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none" title="Pending suggestions"><%= n %></span>
+          <% end %>
         </button>
         <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="finances" data-action="tabs#select">
           <%= icon(:money, classes: "h-4 w-4") %> Finances
@@ -214,39 +221,43 @@
       <% end %>
 
       <%# ---- Events panel ---- %>
-      <div data-tabs-target="panel" data-tab-name="events" class="space-y-4">
-      <div class="flex items-center justify-between gap-3">
-        <span class="text-sm text-app-muted whitespace-nowrap">Total: <%= number_to_currency(@events.sum { |e| e.expected_price || 0 }) %></span>
-        <% if can_manage_events %>
-          <%= link_to new_vacation_event_path(@vacation), class: "btn btn-primary btn-sm" do %>
-            <%= icon(:plus) %> Add event
+      <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" data-controller="suggestion-filter">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <span class="text-sm text-app-muted whitespace-nowrap">Total: <%= number_to_currency(@events.select(&:confirmed?).sum { |e| e.expected_price || 0 }) %></span>
+        <div class="flex items-center gap-2 flex-wrap">
+          <% if @events.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
+          <% if can_add_content %>
+            <%= link_to new_vacation_event_path(@vacation), class: "btn btn-primary btn-sm" do %>
+              <%= icon(:plus) %> <%= can_manage_events ? "Add event" : "Suggest event" %>
+            <% end %>
           <% end %>
-        <% end %>
+        </div>
       </div>
 
       <% if @events.empty? %>
-        <p class="text-app-muted">No events planned yet<%= can_manage_events ? ". Use “Add event” to plan the first place or activity." : "." %></p>
+        <p class="text-app-muted">No events planned yet<%= can_add_content ? (can_manage_events ? ". Use “Add event” to plan the first place or activity." : ". Use “Suggest event” to propose one to the guides.") : "." %></p>
       <% else %>
         <%= render "vacations/timeline", events: @events, manageable: can_manage_events %>
       <% end %>
       </div><%# /events panel %>
 
       <%# ---- Stays panel ---- %>
-      <div data-tabs-target="panel" data-tab-name="stays" class="space-y-4" hidden>
-        <% if can_manage_events %>
-          <div class="flex justify-end">
+      <div data-tabs-target="panel" data-tab-name="stays" class="space-y-4" hidden data-controller="suggestion-filter">
+        <div class="flex justify-end items-center gap-2 flex-wrap">
+          <% if @stays.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
+          <% if can_add_content %>
             <%= link_to new_vacation_stay_path(@vacation), class: "btn btn-primary btn-sm" do %>
-              <%= icon(:plus) %> Add stay
+              <%= icon(:plus) %> <%= can_manage_events ? "Add stay" : "Suggest stay" %>
             <% end %>
-          </div>
-        <% end %>
+          <% end %>
+        </div>
 
         <% if @stays.empty? %>
-          <p class="text-app-muted">No places to stay yet<%= can_manage_events ? ". Use “Add stay” to add one." : "." %></p>
+          <p class="text-app-muted">No places to stay yet<%= can_add_content ? (can_manage_events ? ". Use “Add stay” to add one." : ". Use “Suggest stay” to propose one.") : "." %></p>
         <% else %>
           <div class="relative">
             <% @stays.each do |stay| %>
-              <div class="flex gap-3">
+              <div class="flex gap-3" data-suggestion-filter-target="row" data-kind="event" data-suggested="<%= stay.suggested? %>">
                 <div class="w-14 shrink-0 pt-2 text-right leading-tight">
                   <span class="text-xs font-semibold"><%= stay.start_date.strftime("%b %-d") %></span>
                 </div>

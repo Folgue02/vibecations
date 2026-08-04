@@ -20,15 +20,26 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
     assert_equal 300, @beach.stays.last.total_cost
   end
 
-  test "a tourist cannot manage stays" do
+  test "a tourist's stay comes in as a suggestion" do
     @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
     sign_in @carol
     get new_vacation_stay_path(@beach)
-    assert_response :forbidden
-    assert_no_difference -> { @beach.stays.count } do
-      post vacation_stays_path(@beach), params: { stay: { name: "X", start_date: "2026-08-01", end_date: "2026-08-02" } }
+    assert_response :success # tourists may propose
+
+    assert_difference -> { @beach.stays.count }, 1 do
+      post vacation_stays_path(@beach), params: { stay: { name: "Cabin", start_date: "2026-08-01", end_date: "2026-08-02" } }
     end
-    assert_response :forbidden
+    stay = @beach.stays.order(:created_at).last
+    assert stay.suggested?, "a tourist's stay should be a suggestion"
+    assert_equal @carol, stay.suggested_by
+  end
+
+  test "a guide approves a suggested stay" do
+    suggestion = @beach.stays.create!(name: "Cabin", start_date: Date.new(2026, 8, 1),
+                                      end_date: Date.new(2026, 8, 2), status: :suggested, suggested_by: @carol)
+    sign_in @bob # guide
+    patch approve_stay_path(suggestion)
+    assert suggestion.reload.confirmed?
   end
 
   test "a guide can edit and remove a stay" do

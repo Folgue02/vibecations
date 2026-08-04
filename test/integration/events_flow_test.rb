@@ -73,15 +73,60 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "a tourist cannot add an event" do
+  test "a tourist's event comes in as a suggestion" do
     @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
     sign_in @carol
     get new_vacation_event_path(@beach)
-    assert_response :forbidden
-    assert_no_difference -> { @beach.events.count } do
-      post vacation_events_path(@beach), params: { event: { name: "Sneaky", kind: "place" } }
+    assert_response :success # tourists may propose
+
+    assert_difference -> { @beach.events.count }, 1 do
+      post vacation_events_path(@beach), params: { event: { name: "Sunset walk", kind: "activity" } }
     end
+    event = @beach.events.order(:created_at).last
+    assert event.suggested?, "a tourist's event should be a suggestion"
+    assert_equal @carol, event.suggested_by
+  end
+
+  test "a guide approves a tourist's suggestion" do
+    suggestion = @beach.events.create!(name: "Idea", status: :suggested, suggested_by: @carol)
+    sign_in @bob # guide
+    patch approve_event_path(suggestion)
+    assert suggestion.reload.confirmed?
+  end
+
+  test "a guide rejects a suggestion by removing it" do
+    suggestion = @beach.events.create!(name: "Idea", status: :suggested, suggested_by: @carol)
+    sign_in @bob
+    assert_difference -> { Event.count }, -1 do
+      delete event_path(suggestion)
+    end
+  end
+
+  test "the proposer can edit and withdraw their own suggestion" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    suggestion = @beach.events.create!(name: "Idea", status: :suggested, suggested_by: @carol)
+    sign_in @carol
+
+    patch event_path(suggestion), params: { event: { name: "Better idea" } }
+    assert_equal "Better idea", suggestion.reload.name
+
+    assert_difference -> { Event.count }, -1 do
+      delete event_path(suggestion)
+    end
+  end
+
+  test "a tourist cannot approve suggestions or edit ones they didn't propose" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    suggestion = @beach.events.create!(name: "Idea", status: :suggested, suggested_by: @alice)
+    sign_in @carol
+
+    patch approve_event_path(suggestion)
     assert_response :forbidden
+    assert suggestion.reload.suggested?
+
+    patch event_path(suggestion), params: { event: { name: "Hacked" } }
+    assert_response :forbidden
+    assert_equal "Idea", suggestion.reload.name
   end
 
   test "a stranger cannot add an event" do
