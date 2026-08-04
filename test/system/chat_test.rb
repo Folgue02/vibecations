@@ -21,17 +21,20 @@ class ChatTest < ApplicationSystemTestCase
     assert_equal "Hello from the beach", @general.messages.last.body
   end
 
-  test "typing @ suggests a participant and inserts the mention" do
-    users(:alice).update!(nickname: "Alice")
+  test "typing @ suggests a participant and inserts a code-bearing token" do
+    alice = users(:alice)
+    alice.update!(nickname: "Alice")
     visit conversation_path(@general)
 
     fill_in "message[body]", with: "hey @Al"
+    # The suggestion shows the name alongside the disambiguating friend code.
     assert_selector "[data-mention-picker-target='menu'] li", text: "Alice"
+    assert_selector "[data-mention-picker-target='menu'] li", text: "##{alice.friend_code}"
     find("[data-mention-picker-target='menu'] li", text: "Alice").click
 
-    assert_equal "hey @Alice ", find("textarea[name='message[body]']").value
+    assert_equal "hey <@Alice!#{alice.friend_code}> ", find("textarea[name='message[body]']").value
     click_button "Send"
-    assert_selector "#messages .mention", text: "@Alice"
+    assert_selector "#messages .mention", text: "@Alice" # posted as a clean chip
   end
 
   test "typing # suggests an event and posts a deep-linked chip" do
@@ -58,7 +61,7 @@ class ChatTest < ApplicationSystemTestCase
 
     assert_no_difference -> { @general.messages.count } do
       field.send_keys(:enter) # picks the suggestion, does NOT send
-      assert_equal "hi @Alice ", field.value
+      assert_equal "hi <@Alice!#{users(:alice).friend_code}> ", field.value
     end
 
     field.send_keys(:enter) # menu closed now → this one sends

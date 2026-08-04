@@ -1,13 +1,8 @@
-<% mention_candidates = conversation.participants.map { |u| { sigil: "@", label: u.display_name } } %>
-<% if conversation.vacation %>
-  <% mention_candidates += conversation.vacation.events.map { |e| { sigil: "#", label: e.name } } %>
-  <% mention_candidates += conversation.vacation.stays.map { |s| { sigil: "$", label: s.name } } %>
-<% end %>
 <%= form_with model: message,
       url: conversation_messages_path(conversation),
       id: "composer", class: "flex items-end gap-2" do |f| %>
   <div class="relative flex-1" data-controller="mention-picker"
-       data-mention-picker-candidates-value="<%= mention_candidates.to_json %>">
+       data-mention-picker-candidates-value="<%= mention_candidates(conversation).to_json %>">
     <ul data-mention-picker-target="menu" hidden
         class="menu-panel absolute bottom-full left-0 mb-1 w-full max-h-48 overflow-y-auto rounded-xl border py-1 text-sm z-30 shadow-lg"></ul>
     <%= f.text_area :body, rows: 1, placeholder: "Message #{conversation.title_for(current_user)}…",

@@ -18,7 +18,7 @@
         <% other = @conversation.other_participant(current_user) %>
         <%= user_avatar(other, classes: "h-8 w-8 text-xs") if other %>
         <div class="min-w-0">
-          <h1 class="font-semibold truncate"><%= @conversation.title_for(current_user) %></h1>
+          <h1 class="font-semibold truncate"><%= other ? name_with_code(other) : @conversation.title_for(current_user) %></h1>
           <p class="text-xs text-app-muted">Direct message</p>
         </div>
       <% else %>

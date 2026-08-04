@@ -32,7 +32,7 @@ class Message < ApplicationRecord
   # so they only resolve @user mentions.
   def mention_entries
     entries = conversation.participants.map do |u|
-      { sigil: "@", type: "User", id: u.id, label: u.display_name }
+      { sigil: "@", type: "User", id: u.id, label: u.display_name, code: u.friend_code }
     end
     if (vacation = conversation.vacation)
       vacation.events.each { |e| entries << { sigil: "#", type: "Event", id: e.id, label: e.name } }

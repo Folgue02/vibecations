@@ -16,7 +16,10 @@ being underway, to finished.
 
 - Authentication is handled by Devise (email + password).
 - Every user has a **nickname** (optional, ≤40 chars) and a **friend code** — a
-  unique 5-digit code assigned once at sign-up, used to receive friend requests.
+  unique 5-digit code assigned once at sign-up, used to receive friend requests
+  and, because it's unique, to tell apart people who share a display name. It's
+  shown muted next to names in identity/roster spots (member lists, the DM inbox
+  and header) and in the mention picker.
 - Users can upload a square **avatar** (served at original size; no image
   processing).
 - **Display names:**
@@ -178,13 +181,17 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   carries a badge of your total unread direct messages. Your own messages never
   count.
 - **Mentions & references:** typing a sigil opens an inline autocomplete —
-  `@` for the conversation's **participants**, and in a vacation channel also
-  `#` for the trip's **events** and `$` for its **stays** (DMs have no trip, so
-  only `@` resolves). Picking a suggestion (or matching a name at post time)
-  renders a highlighted chip: an `@user` is a plain chip that notifies the
-  person, while a `#event`/`$stay` chip deep-links to that item's tab on the
-  trip page. A reference whose target no longer exists shows as a muted broken
-  chip.
+  `@` for the conversation's **participants** (each suggestion shows the person's
+  avatar and **friend code**), and in a vacation channel also `#` for the trip's
+  **events** and `$` for its **stays** (DMs have no trip, so only `@` resolves).
+  Picking a person inserts a self-delimiting, code-bearing token
+  (`<@Name!12345>`) that resolves to that exact user, so two people who share a
+  display name are never confused; a bare hand-typed `@Name` resolves only when
+  it's unambiguous (otherwise it stays plain text — use the picker to choose).
+  Posted mentions render as highlighted chips: an `@user` is a plain chip
+  (hovering shows their friend code) that notifies the person, while a
+  `#event`/`$stay` chip deep-links to that item's tab on the trip page. A
+  reference whose target no longer exists shows as a muted broken chip.
 
 ## Notifications
 

@@ -24,6 +24,14 @@ class MessageTest < ActiveSupport::TestCase
     assert notification.read_at.nil?
   end
 
+  test "an explicit <@name!code> token resolves by friend code" do
+    message = @general.messages.create!(user: @bob, body: "welcome <@Alice!#{@alice.friend_code}>!")
+
+    assert_equal "welcome @[user:#{@alice.id}]!", message.body
+    assert_equal @alice, message.message_references.sole.referenceable
+    assert_equal @alice, Notification.sole.recipient
+  end
+
   test "mentioning yourself records a reference but no notification" do
     assert_no_difference -> { Notification.count } do
       message = @general.messages.create!(user: @alice, body: "note to self @Alice")

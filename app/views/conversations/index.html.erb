@@ -19,7 +19,7 @@
             <%= user_avatar(other, classes: "h-9 w-9 text-sm shrink-0") if other %>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="font-medium truncate"><%= other&.display_name || "Direct message" %></span>
+                <span class="font-medium truncate"><%= other ? name_with_code(other) : "Direct message" %></span>
                 <% if conversation.locked? %>
                   <span class="text-xs text-app-muted shrink-0">· locked</span>
                 <% end %>

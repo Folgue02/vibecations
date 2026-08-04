@@ -75,6 +75,19 @@ module ApplicationHelper
                 class: "nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none shrink-0"
   end
 
+  # The user's friend code as a muted "#12345" tag. Friend codes are unique, so
+  # they disambiguate people who happen to share a display name.
+  def friend_code_tag(user, extra_classes: nil)
+    content_tag :span, "##{user.friend_code}", class: "text-app-muted #{extra_classes}".strip
+  end
+
+  # A user's display name followed by their muted friend code — for roster /
+  # identity spots (member lists, the DM inbox and header) where two people might
+  # share a name.
+  def name_with_code(user)
+    safe_join([ user.display_name, " ", friend_code_tag(user) ])
+  end
+
   def user_avatar(user, classes: "h-8 w-8 text-sm")
     if user.avatar.attached?
       # Host-relative path (not image_tag's default _url) so avatars also resolve

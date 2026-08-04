@@ -347,7 +347,7 @@
         <li class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-2 min-w-0">
             <%= user_avatar(@vacation.author, classes: "h-8 w-8 text-xs") %>
-            <span class="truncate"><%= @vacation.author.display_name %></span>
+            <span class="truncate"><%= name_with_code(@vacation.author) %></span>
           </span>
           <div class="flex items-center gap-1.5 shrink-0">
             <% unless @vacation.author == current_user %>
@@ -365,7 +365,7 @@
           <li class="flex flex-wrap items-center justify-between gap-2">
             <span class="flex items-center gap-2 min-w-0">
               <%= user_avatar(membership.user, classes: "h-8 w-8 text-xs") %>
-              <span class="truncate"><%= membership.user.display_name %></span>
+              <span class="truncate"><%= name_with_code(membership.user) %></span>
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
               <% unless membership.user == current_user %>

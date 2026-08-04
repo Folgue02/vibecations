@@ -207,11 +207,28 @@
 
   /* Inline mention/reference autocomplete options. */
   .mention-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     padding: 0.35rem 0.75rem;
     cursor: pointer;
   }
   .mention-option-active {
     background-color: var(--surface);
+  }
+  .mention-avatar {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.375rem;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .mention-avatar-fallback {
+    display: grid;
+    place-items: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background-color: var(--surface-border);
   }
 
   /* @mention chips inside chat messages. */

@@ -80,7 +80,11 @@ export default class extends Controller {
     if (!choice || !this.token) return this.close()
 
     const el = this.inputTarget
-    const insert = `${this.token.sigil}${choice.label} `
+    // People insert a self-delimiting, code-bearing token so duplicate names
+    // resolve unambiguously; events/stays insert their plain sigil + name.
+    const insert = choice.code
+      ? `<@${choice.label}!${choice.code}> `
+      : `${this.token.sigil}${choice.label} `
     el.value = el.value.slice(0, this.token.start) + insert + el.value.slice(this.token.end)
     const caret = this.token.start + insert.length
     el.setSelectionRange(caret, caret)
@@ -93,7 +97,8 @@ export default class extends Controller {
     this.menuTarget.innerHTML = this.matches
       .map((c, i) =>
         `<li class="mention-option ${i === this.active ? "mention-option-active" : ""}" data-index="${i}">` +
-        `<span class="text-app-muted">${c.sigil}</span> ${this.escape(c.label)}</li>`
+        this.optionInner(c) +
+        `</li>`
       )
       .join("")
     this.menuTarget.hidden = false
@@ -120,6 +125,18 @@ export default class extends Controller {
 
   onClickOutside(event) {
     if (!this.element.contains(event.target)) this.close()
+  }
+
+  // A person shows avatar + name + muted friend code (to tell namesakes apart);
+  // an event/stay just shows its sigil + name.
+  optionInner(c) {
+    const name = this.escape(c.label)
+    if (!c.code) return `<span class="text-app-muted">${c.sigil}</span> ${name}`
+
+    const avatar = c.avatar
+      ? `<img src="${this.escape(c.avatar)}" alt="" class="mention-avatar">`
+      : `<span class="mention-avatar mention-avatar-fallback">${this.escape(c.initial || "")}</span>`
+    return `${avatar}<span>${name}</span> <span class="text-app-muted">#${this.escape(c.code)}</span>`
   }
 
   escape(text) {

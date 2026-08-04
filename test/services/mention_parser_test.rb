@@ -7,12 +7,12 @@ class MentionParserTest < ActiveSupport::TestCase
     @alice.update!(nickname: "Alice")
     @bob.update!(nickname: "Bob the Builder")
     @parser = MentionParser.new([
-      { sigil: "@", type: "User", id: @alice.id, label: "Alice" },
-      { sigil: "@", type: "User", id: @bob.id, label: "Bob the Builder" }
+      { sigil: "@", type: "User", id: @alice.id, label: "Alice", code: "11111" },
+      { sigil: "@", type: "User", id: @bob.id, label: "Bob the Builder", code: "22222" }
     ])
   end
 
-  test "rewrites a simple mention to a marker" do
+  test "rewrites a bare mention to a marker" do
     body, refs = @parser.rewrite("hey @Alice!")
     assert_equal "hey @[user:#{@alice.id}]!", body
     assert_equal [ { type: "User", id: @alice.id } ], refs
@@ -36,9 +36,48 @@ class MentionParserTest < ActiveSupport::TestCase
     assert_empty refs
   end
 
+  test "resolves an explicit <@name!code> token by its friend code" do
+    body, refs = @parser.rewrite("hey <@Alice!11111> and <@Bob the Builder!22222>")
+    assert_equal "hey @[user:#{@alice.id}] and @[user:#{@bob.id}]", body
+    assert_equal [ { type: "User", id: @alice.id }, { type: "User", id: @bob.id } ], refs
+  end
+
+  test "an explicit token resolves by code even when the label is wrong" do
+    # The code is the source of truth; a stale/typo'd name still resolves.
+    body, refs = @parser.rewrite("<@Whoever!11111>")
+    assert_equal "@[user:#{@alice.id}]", body
+    assert_equal [ { type: "User", id: @alice.id } ], refs
+  end
+
+  test "an explicit token with an unknown code is left verbatim" do
+    body, refs = @parser.rewrite("<@Ghost!99999> hi")
+    assert_equal "<@Ghost!99999> hi", body
+    assert_empty refs
+  end
+
+  test "a bare name shared by two people resolves to nobody" do
+    parser = MentionParser.new([
+      { sigil: "@", type: "User", id: 1, label: "Alex", code: "10001" },
+      { sigil: "@", type: "User", id: 2, label: "Alex", code: "10002" }
+    ])
+    body, refs = parser.rewrite("hey @Alex")
+    assert_equal "hey @Alex", body, "ambiguous bare name is left as plain text"
+    assert_empty refs
+  end
+
+  test "the explicit token disambiguates two people who share a name" do
+    parser = MentionParser.new([
+      { sigil: "@", type: "User", id: 1, label: "Alex", code: "10001" },
+      { sigil: "@", type: "User", id: 2, label: "Alex", code: "10002" }
+    ])
+    body, refs = parser.rewrite("hey <@Alex!10002>")
+    assert_equal "hey @[user:2]", body
+    assert_equal [ { type: "User", id: 2 } ], refs
+  end
+
   test "resolves # events and $ stays by their own sigils" do
     parser = MentionParser.new([
-      { sigil: "@", type: "User", id: @alice.id, label: "Alice" },
+      { sigil: "@", type: "User", id: @alice.id, label: "Alice", code: "11111" },
       { sigil: "#", type: "Event", id: 7, label: "Snorkeling" },
       { sigil: "$", type: "Stay", id: 3, label: "Beach House" }
     ])
