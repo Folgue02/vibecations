@@ -77,15 +77,19 @@ gate whether a transition is allowed, they never flip the state automatically.
 Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 
 - **Planning** (default) — before the trip. Normal editing; members react freely.
-- **On course** — the author starts it once the start date has arrived (no
-  starting early). Adds a "Now" tab; new/edited events must be scheduled in the
-  future; reactions allowed only on events that haven't happened yet.
-- **Finished** — the author finishes it once the end date has passed (open-ended
-  trips can be finished anytime). Content becomes read-only, the **date range is
-  locked**, and a "Summary" tab appears.
-- The author can revert on-course → planning, and can **reopen** a finished trip
-  back to on-course (the way to change its dates or plan again). No finishing
-  early. Contextual prompts on the trip page offer the next transition.
+- **On course** — adds a "Now" tab; **newly created** events must be scheduled in
+  the future (existing events stay editable), and reactions are allowed only on
+  events that haven't happened yet.
+- **Finished** — content becomes read-only, the **date range is locked**, and a
+  "Summary" tab appears.
+- **Transitions are always available to the author in the right state** — they
+  can start or finish whenever (leaving early, or coming home sooner than
+  planned); the dates never *gate* a transition, they only drive how insistently
+  the trip page prompts for it. The author can also revert on-course → planning
+  and **reopen** a finished trip back to on-course (the way to change its dates or
+  plan again). When a start/end date has arrived or passed, the contextual prompt
+  turns primary ("ready to begin?" / "wrap it up?"); otherwise it stays a quiet
+  optional action ("Start early").
 
 ## Events
 
@@ -101,8 +105,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   marker and an "unscheduled" group).
 - The **kind** is shown by a faded background watermark on the card (amber bolt
   for activities, green flag for places).
-- While a trip is **on course**, events can only be created/edited to start in
-  the future.
+- While a trip is **on course**, a **newly created** event must start in the
+  future; **existing** events can be edited freely (you might be tidying up what
+  already happened mid-trip).
 
 ### Event reactions
 

@@ -114,7 +114,7 @@ class EventTest < ActiveSupport::TestCase
     assert_equal Time.zone.local(2026, 8, 2, 11), event.ends_at
   end
 
-  test "on-course trips only accept events scheduled in the future" do
+  test "on-course trips only accept new events scheduled in the future" do
     travel_to Time.zone.local(2026, 8, 3, 12, 0) do
       @vacation.update!(start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 8), status: :on_course)
 
@@ -127,6 +127,19 @@ class EventTest < ActiveSupport::TestCase
 
       unscheduled = @vacation.events.build(name: "Someday")
       assert unscheduled.valid?, unscheduled.errors.full_messages.to_sentence
+    end
+  end
+
+  test "on-course trips allow edits to an already-past event" do
+    travel_to Time.zone.local(2026, 8, 3, 12, 0) do
+      @vacation.update!(start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 8), status: :planning)
+      event = @vacation.events.create!(name: "Snorkel", starts_at: Time.zone.local(2026, 8, 2, 10))
+      @vacation.update!(status: :on_course)
+
+      # The event is now in the past, but editing it mid-trip is fine — the
+      # future-only rule only guards brand-new events.
+      event.name = "Snorkeling at dawn"
+      assert event.save, event.errors.full_messages.to_sentence
     end
   end
 

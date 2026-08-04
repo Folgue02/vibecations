@@ -186,11 +186,13 @@ class Event < ApplicationRecord
     end
   end
 
-  # Once the trip is on course, new or edited events can only be scheduled for
-  # the future (all-day events for today or later). Unscheduled events are
-  # exempt. Planning and finished trips aren't affected here.
+  # Once the trip is on course, a *newly created* event can only be scheduled for
+  # the future (all-day events for today or later). Existing events can be edited
+  # freely — you might be fixing up what already happened mid-trip. Unscheduled
+  # events are exempt, and planning/finished trips aren't affected here.
   def starts_in_future_when_on_course
     return unless vacation&.on_course?
+    return unless new_record?
     return if starts_at.blank?
 
     too_early = all_day? ? starts_at.to_date < Date.current : starts_at <= Time.current

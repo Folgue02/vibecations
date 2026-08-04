@@ -33,4 +33,15 @@ class VacationTabsTest < ApplicationSystemTestCase
     visit vacation_path(@beach)
     assert_button "Summary"
   end
+
+  test "the author can start the trip early before its start date" do
+    @beach.update!(start_date: Date.current + 5, end_date: nil, status: :planning)
+    visit vacation_path(@beach)
+
+    assert_text "This trip hasn't started yet"
+    click_button "Start early"
+
+    assert_text "is now on course"
+    assert @beach.reload.on_course?
+  end
 end

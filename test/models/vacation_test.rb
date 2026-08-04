@@ -73,35 +73,54 @@ class VacationTest < ActiveSupport::TestCase
     assert @vacation.editable?
   end
 
-  test "can_start? only in planning and once the start date has arrived" do
+  test "can_start? whenever the trip is in planning (early starts allowed)" do
     @vacation.start_date = Date.current + 3
-    assert_not @vacation.can_start?, "should not start before the start date"
+    assert @vacation.can_start?, "the author may start before the start date"
 
     @vacation.start_date = Date.current
-    assert @vacation.can_start?, "should start once the start date arrives"
+    assert @vacation.can_start?
 
     @vacation.status = :on_course
     assert_not @vacation.can_start?, "already started"
   end
 
-  test "can_finish? only on course and after the end date" do
+  test "can_finish? whenever the trip is on course (early finishes allowed)" do
     @vacation.status = :on_course
     @vacation.start_date = Date.current - 5
-
     @vacation.end_date = Date.current + 1
-    assert_not @vacation.can_finish?, "cannot finish before the end date"
-
-    @vacation.end_date = Date.current - 1
-    assert @vacation.can_finish?, "can finish after the end date"
+    assert @vacation.can_finish?, "the author may finish before the end date"
 
     @vacation.status = :planning
     assert_not @vacation.can_finish?, "must be on course first"
   end
 
-  test "open-ended trips can be finished anytime while on course" do
+  test "start_due? flags a planning trip whose start date has arrived" do
+    @vacation.start_date = Date.current + 3
+    assert_not @vacation.start_due?, "not due before the start date"
+
+    @vacation.start_date = Date.current
+    assert @vacation.start_due?, "due once the start date arrives"
+
+    @vacation.status = :on_course
+    assert_not @vacation.start_due?, "only relevant while planning"
+  end
+
+  test "finish_due? flags an on-course trip whose end date has passed" do
+    @vacation.status = :on_course
+    @vacation.start_date = Date.current - 5
+
+    @vacation.end_date = Date.current + 1
+    assert_not @vacation.finish_due?, "not due before the end date"
+
+    @vacation.end_date = Date.current - 1
+    assert @vacation.finish_due?, "due once the end date passes"
+  end
+
+  test "finish_due? is never true for open-ended trips" do
     @vacation.status = :on_course
     @vacation.end_date = nil
-    assert @vacation.can_finish?
+    assert_not @vacation.finish_due?
+    assert @vacation.can_finish?, "but they can still be finished anytime"
   end
 
   test "can_revert_to_planning? only while on course" do

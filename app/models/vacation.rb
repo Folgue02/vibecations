@@ -24,16 +24,31 @@ class Vacation < ApplicationRecord
   validate :end_date_after_start_date
 
   # ---- Lifecycle ---------------------------------------------------------
-  # Planning -> On course, once the start date has arrived (no starting early).
+  # Transitions are always available in the right state — the author may start or
+  # finish whenever (e.g. leaving a day early, or coming home sooner than
+  # planned). The dates don't gate the transition; they only decide how
+  # insistently we prompt for it (see #start_due? / #finish_due?).
+
+  # Planning -> On course.
   def can_start?
+    planning?
+  end
+
+  # On course -> Finished.
+  def can_finish?
+    on_course?
+  end
+
+  # The start date has arrived (or passed) but the trip is still in planning —
+  # time to nudge the author to begin.
+  def start_due?
     planning? && start_date.present? && Date.current >= start_date
   end
 
-  # On course -> Finished. Allowed once the end date has passed; open-ended
-  # trips (no end_date) can be finished whenever the author decides. No
-  # finishing early.
-  def can_finish?
-    on_course? && (end_date.nil? || Date.current > end_date)
+  # The end date has passed but the trip is still on course — time to nudge the
+  # author to wrap up. Open-ended trips are never "due" this way.
+  def finish_due?
+    on_course? && end_date.present? && Date.current > end_date
   end
 
   # On course -> Planning. The author can always step back to planning.

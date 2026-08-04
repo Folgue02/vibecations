@@ -81,28 +81,28 @@
 
   <%# ---- Author lifecycle prompts ---- %>
   <% if is_author %>
-    <% if @vacation.planning? && @vacation.can_start? %>
+    <% if @vacation.planning? %>
       <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
         <span class="flex items-center gap-2">
           <%= icon(:clock, classes: "h-5 w-5 link-accent") %>
-          The start date has arrived — ready to begin the trip?
+          <%= @vacation.start_due? ? "The start date has arrived — ready to begin the trip?" : "This trip hasn't started yet." %>
         </span>
-        <%= button_to start_vacation_path(@vacation), method: :patch, class: "btn btn-primary btn-sm shrink-0" do %>
-          <%= icon(:check) %> Start trip
+        <%= button_to start_vacation_path(@vacation), method: :patch,
+              class: "btn #{@vacation.start_due? ? 'btn-primary' : 'btn-muted'} btn-sm shrink-0" do %>
+          <%= icon(:check) %> <%= @vacation.start_due? ? "Start trip" : "Start early" %>
         <% end %>
       </div>
     <% elsif @vacation.on_course? %>
       <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
         <span class="flex items-center gap-2">
           <%= icon(:pin, classes: "h-5 w-5 link-accent") %>
-          <%= @vacation.can_finish? ? "This trip has reached its end — wrap it up?" : "This trip is on course." %>
+          <%= @vacation.finish_due? ? "This trip has reached its end — wrap it up?" : "This trip is on course." %>
         </span>
         <div class="flex items-center gap-2 shrink-0">
-          <% if @vacation.can_finish? %>
-            <%= button_to finish_vacation_path(@vacation), method: :patch, class: "btn btn-primary btn-sm",
-                  form: { data: { turbo_confirm: "Finish this trip? It becomes read-only afterwards." } } do %>
-              <%= icon(:check) %> Finish trip
-            <% end %>
+          <%= button_to finish_vacation_path(@vacation), method: :patch,
+                class: "btn #{@vacation.finish_due? ? 'btn-primary' : 'btn-muted'} btn-sm",
+                form: { data: { turbo_confirm: "Finish this trip? It becomes read-only afterwards." } } do %>
+            <%= icon(:check) %> Finish trip
           <% end %>
           <%= button_to revert_to_planning_vacation_path(@vacation), method: :patch, class: "btn btn-muted btn-sm" do %>
             <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %> Back to planning

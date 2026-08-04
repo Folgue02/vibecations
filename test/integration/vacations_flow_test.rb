@@ -77,11 +77,11 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
     assert @beach.reload.on_course?
   end
 
-  test "the trip cannot be started before its start date" do
-    @beach.update!(start_date: Date.current + 5, status: :planning)
+  test "the author can start the trip early, before its start date" do
+    @beach.update!(start_date: Date.current + 5, end_date: nil, status: :planning)
     sign_in @alice
     patch start_vacation_path(@beach)
-    assert @beach.reload.planning?
+    assert @beach.reload.on_course?, "early starts are allowed"
   end
 
   test "a non-author cannot transition the trip" do
@@ -92,15 +92,11 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
     assert @beach.reload.planning?
   end
 
-  test "author finishes the trip only after the end date" do
+  test "author can finish the trip early, before its end date" do
     @beach.update!(start_date: Date.current - 5, end_date: Date.current + 1, status: :on_course)
     sign_in @alice
     patch finish_vacation_path(@beach)
-    assert @beach.reload.on_course?, "cannot finish before the end date"
-
-    @beach.update!(end_date: Date.current - 1)
-    patch finish_vacation_path(@beach)
-    assert @beach.reload.finished?
+    assert @beach.reload.finished?, "early finishes are allowed"
   end
 
   test "author can revert an on-course trip back to planning" do
