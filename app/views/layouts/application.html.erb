@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html data-theme="<%= current_user&.theme || "light" %>">
+<%# Signed-in users get their saved theme. Signed-out pages (home, login, signup)
+    omit data-theme so CSS can follow the browser's prefers-color-scheme. %>
+<html<%= " data-theme=\"#{current_user.theme}\"".html_safe if current_user %>>
   <head>
     <title><%= content_for(:title) || "Vibecations" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -23,7 +25,7 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body data-theme="<%= current_user&.theme || "light" %>" class="antialiased">
+  <body<%= " data-theme=\"#{current_user.theme}\"".html_safe if current_user %> class="antialiased">
     <%= render "layouts/navbar" %>
 
     <main class="container mx-auto max-w-5xl px-5 py-8">

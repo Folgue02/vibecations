@@ -258,6 +258,16 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   `<html>` (no-flash / colour-scheme) and `<body>` (Turbo re-renders the body).
   Components use semantic classes (`.app-surface`, `.btn*`, `.app-field`, etc.).
 - The theme is chosen on the settings page and previews live.
+- **Signed-out pages** (home, login, signup) carry no `[data-theme]` and instead
+  follow the browser's `prefers-color-scheme`: the dark palette is applied
+  automatically when the visitor's OS prefers dark, otherwise light. A signed-in
+  user's saved choice always wins (an explicit `[data-theme]` is present), so
+  picking "light" is respected even under an OS dark setting.
+- **New accounts inherit that preference as their saved theme:** the sign-up form
+  submits the visitor's current `prefers-color-scheme` (a hidden field filled by
+  JS), so a dark-mode browser creates an account already set to the dark theme
+  rather than light. The value is validated against the theme list; without JS
+  the default is light. Users can change it later on the settings page.
 
 ## UI & interaction conventions
 
