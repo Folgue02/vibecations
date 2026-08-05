@@ -7,8 +7,11 @@ class StaysController < ApplicationController
   before_action :require_manager, only: :approve
 
   # A read-only detail page any participant can open, whether or not they may
-  # edit it (the card only exposes editing).
-  def show; end
+  # edit it (the card only exposes editing). Reactors are preloaded so the
+  # reaction breakdown renders without an N+1.
+  def show
+    @stay = Stay.includes(reactions: :user).find(@stay.id)
+  end
 
   def new
     @stay = @vacation.stays.build

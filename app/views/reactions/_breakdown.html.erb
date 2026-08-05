@@ -1,11 +1,11 @@
-<%# Full reaction breakdown for the event detail page: every specific reaction
-    that was left, who left it, split into positive and negative groups, plus the
-    overall totals. %>
-<% breakdown = reaction_breakdown(event) %>
+<%# Full reaction breakdown for a reactable's detail page: every specific
+    reaction that was left, who left it, split into positive and negative groups,
+    plus the overall totals. %>
+<% breakdown = reaction_breakdown(reactable) %>
 <% grouped = breakdown.group_by { |_key, meta, _reactors| meta[:polarity] } %>
-<% positive_total = event.reaction_count(:positive) %>
-<% negative_total = event.reaction_count(:negative) %>
-<% can_react = event.reactable?(current_user) %>
+<% positive_total = reactable.reaction_count(:positive) %>
+<% negative_total = reactable.reaction_count(:negative) %>
+<% can_react = reactable.reactable?(current_user) %>
 <% if breakdown.any? || can_react %>
   <section class="mt-6 border-t pt-4" style="border-color: var(--surface-border);">
     <div class="flex items-center justify-between gap-3 mb-3">
@@ -41,6 +41,6 @@
       <p class="text-sm text-app-muted">No reactions yet.</p>
     <% end %>
 
-    <div class="mt-4"><%= render "events/react_button", event: event %></div>
+    <div class="mt-4"><%= render "reactions/button", reactable: reactable %></div>
   </section>
 <% end %>

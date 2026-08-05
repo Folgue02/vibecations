@@ -1,6 +1,6 @@
 <% manageable = local_assigns.fetch(:manageable, false) %>
 <% can_edit = manageable || (stay.suggested? && stay.suggested_by_id == current_user&.id) %>
-<div data-suggested="<%= stay.suggested? %>"
+<div id="<%= dom_id(stay) %>" data-suggested="<%= stay.suggested? %>"
      class="app-surface rounded-xl border overflow-hidden <%= "border-dashed" if stay.suggested? %>">
   <% if stay.photos.attached? %>
     <div class="flex overflow-x-auto snap-x snap-mandatory">
@@ -39,6 +39,7 @@
       <% if stay.description.present? %>
         <p class="text-sm text-app-muted mt-1"><%= stay.description %></p>
       <% end %>
+      <%= render "reactions/summary", reactable: stay %>
     </div>
     <% if manageable && stay.suggested? %>
       <div class="flex flex-col gap-1.5 shrink-0">

@@ -34,8 +34,8 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
 
   test "the detail page breaks down reactions by specific type and reactor" do
     event = events(:snorkeling)
-    event.event_reactions.create!(user: @alice, reaction: "fun")
-    event.event_reactions.create!(user: @bob, reaction: "boring")
+    event.reactions.create!(user: @alice, reaction: "fun")
+    event.reactions.create!(user: @bob, reaction: "boring")
     sign_in @bob
     get event_path(event)
     assert_response :success

@@ -1,11 +1,28 @@
 # A place the group stays at for part of the vacation (check-in start_date,
 # check-out end_date, dates only). Priced either per night or as a full total.
 class Stay < ApplicationRecord
+  include Reactable
+
   belongs_to :vacation
   # Who proposed this, when it came in as a tourist's suggestion (nil otherwise).
   belongs_to :suggested_by, class_name: "User", optional: true
 
   has_many_attached :photos
+
+  # Reaction catalog for stays (see Reactable) — tailored to accommodation, not
+  # activities. Positive first, then negative.
+  REACTIONS = {
+    "cozy"     => { label: "Cozy",     emoji: "🛋️", polarity: :positive },
+    "clean"    => { label: "Clean",    emoji: "✨", polarity: :positive },
+    "pretty"   => { label: "Pretty",   emoji: "😍", polarity: :positive },
+    "spacious" => { label: "Spacious", emoji: "🛏️", polarity: :positive },
+    "central"  => { label: "Central",  emoji: "📍", polarity: :positive },
+    "dirty"    => { label: "Dirty",    emoji: "🤢", polarity: :negative },
+    "cramped"  => { label: "Cramped",  emoji: "📦", polarity: :negative },
+    "ugly"     => { label: "Ugly",     emoji: "🙈", polarity: :negative },
+    "noisy"    => { label: "Noisy",    emoji: "🔊", polarity: :negative },
+    "unsafe"   => { label: "Unsafe",   emoji: "⚠️", polarity: :negative }
+  }.freeze
 
   # confirmed = booked into the plan; suggested = a tourist's proposal awaiting a
   # guide's approval. Suggested stays are excluded from budget totals and don't
@@ -32,6 +49,19 @@ class Stay < ApplicationRecord
 
     vacation.manages_events?(user) ||
       (suggested? && suggested_by_id == user.id && vacation.editable?)
+  end
+
+  # Whether +user+ may add/remove reactions right now. Mirrors events: any
+  # participant can react while planning; on course, only stays not yet checked
+  # into (start date still in the future); never once finished. (Query helpers
+  # come from the Reactable concern.)
+  def reactable?(user, today = Date.current)
+    return false if user.nil? || vacation.nil?
+    return false if vacation.finished?
+    return false unless vacation.participant?(user)
+    return true if vacation.planning?
+
+    start_date.blank? || start_date > today
   end
 
   # What this stay costs in total: the price as-is, or price × nights.

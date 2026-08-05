@@ -44,7 +44,7 @@
         <p class="mt-4 whitespace-pre-line"><%= @event.description %></p>
       <% end %>
 
-      <%= render "events/reaction_breakdown", event: @event %>
+      <%= render "reactions/breakdown", reactable: @event %>
 
       <% if (manageable && @event.suggested?) || can_edit %>
         <div class="mt-6 flex flex-wrap gap-2 border-t pt-4" style="border-color: var(--surface-border);">

@@ -53,6 +53,8 @@
         <p class="mt-4 whitespace-pre-line"><%= @stay.description %></p>
       <% end %>
 
+      <%= render "reactions/breakdown", reactable: @stay %>
+
       <% if (manageable && @stay.suggested?) || can_edit %>
         <div class="mt-6 flex flex-wrap gap-2 border-t pt-4" style="border-color: var(--surface-border);">
           <% if manageable && @stay.suggested? %>

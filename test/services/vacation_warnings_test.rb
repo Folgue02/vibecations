@@ -55,6 +55,6 @@ class VacationWarningsTest < ActiveSupport::TestCase
   private
 
   def react(event, user, reaction)
-    EventReaction.create!(event: event, user: user, reaction: reaction)
+    event.reactions.create!(user: user, reaction: reaction)
   end
 end

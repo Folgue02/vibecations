@@ -11,10 +11,10 @@ class EventReactionsFlowTest < ActionDispatch::IntegrationTest
 
   test "a participant toggles their reaction on and then off" do
     sign_in @bob
-    assert_difference -> { EventReaction.count }, 1 do
+    assert_difference -> { Reaction.count }, 1 do
       post react_event_path(@event), params: { reaction: "fun" }
     end
-    assert_difference -> { EventReaction.count }, -1 do
+    assert_difference -> { Reaction.count }, -1 do
       post react_event_path(@event), params: { reaction: "fun" }
     end
   end
@@ -22,7 +22,7 @@ class EventReactionsFlowTest < ActionDispatch::IntegrationTest
   test "choosing a different reaction switches without adding a second" do
     sign_in @bob
     post react_event_path(@event), params: { reaction: "fun" }
-    assert_no_difference -> { EventReaction.count } do
+    assert_no_difference -> { Reaction.count } do
       post react_event_path(@event), params: { reaction: "boring" }
     end
     @event.reload
@@ -55,7 +55,7 @@ class EventReactionsFlowTest < ActionDispatch::IntegrationTest
   test "reactions are locked once the trip is finished" do
     @beach.update!(status: :finished)
     sign_in @bob
-    assert_no_difference -> { EventReaction.count } do
+    assert_no_difference -> { Reaction.count } do
       post react_event_path(@event), params: { reaction: "fun" }
     end
     assert_response :forbidden

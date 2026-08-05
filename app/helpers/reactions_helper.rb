@@ -1,0 +1,46 @@
+# View helpers for reactions on any reactable (events, stays). The reactable's
+# class supplies the catalog (reaction_meta / reaction_keys_for); see Reactable.
+module ReactionsHelper
+  # The toggle endpoint for a given reactable.
+  def react_path(reactable)
+    reactable.is_a?(Event) ? react_event_path(reactable) : react_stay_path(reactable)
+  end
+
+  # A stack of up to +limit+ reactor avatars, with a "+N" tile for the rest.
+  def reactor_avatars(users, limit: 4)
+    shown = users.first(limit)
+    overflow = users.size - shown.size
+    tiles = shown.map { |u| user_avatar(u, classes: "h-6 w-6 text-[10px] ring-1 ring-[color:var(--bg-base)]") }
+    if overflow.positive?
+      tiles << content_tag(:span, "+#{overflow}",
+        class: "h-6 w-6 rounded-lg grid place-items-center text-[10px] font-semibold theme-icon-tile ring-1 ring-[color:var(--bg-base)]")
+    end
+    safe_join(tiles)
+  end
+
+  # Reactions grouped by their specific type for the detail-page breakdown, only
+  # for types that actually have votes, in catalog order (positives first). Each
+  # entry is [key, meta, [reactors]]. Works off the loaded association, so
+  # preload reactions: :user to avoid N+1.
+  def reaction_breakdown(reactable)
+    by_key = reactable.reactions.group_by(&:reaction)
+    reactable.class.reaction_catalog.filter_map do |key, meta|
+      reactors = by_key[key]&.map(&:user)
+      [ key, meta, reactors ] if reactors.present?
+    end
+  end
+
+  # A single toggle button for one reaction on a reactable, highlighted when the
+  # current user has already picked it.
+  def reaction_chip_button(reactable, key)
+    meta = reactable.class.reaction_meta(key)
+    active = reactable.reacted?(current_user, key)
+    klass = "reaction-chip"
+    klass += " reaction-chip-on-#{meta[:polarity] == :positive ? 'pos' : 'neg'}" if active
+
+    button_to react_path(reactable), params: { reaction: key }, title: meta[:label],
+              class: klass, aria: { pressed: active, label: meta[:label] } do
+      safe_join([ meta[:emoji], " ", meta[:label] ])
+    end
+  end
+end

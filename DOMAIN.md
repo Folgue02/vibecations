@@ -120,8 +120,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   card only exposes editing, so before this non-editors couldn't open an item at
   all. The **card title links to it for everyone**.
 - The page shows the item's full data (kind badge, location, schedule, price,
-  description; a stay adds its photo gallery, an event its reactions; a pending
-  suggestion keeps its "Suggested · <proposer>" chip). **Edit/Remove** — and
+  description; a stay adds its photo gallery; both show their **reaction
+  breakdown**; a pending suggestion keeps its "Suggested · <proposer>" chip).
+  **Edit/Remove** — and
   **Approve/Reject** on a pending suggestion — appear only for those allowed,
   mirroring the card. Editing/removing is available from **both** the card and
   the detail page.
@@ -141,25 +142,32 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - **Suggested items don't count as real plan**: they're excluded from budget
   totals and don't cover nights for the stay warning until approved.
 
-### Event reactions
+### Reactions (events & stays)
 
-- Participants leave **one reaction per event** — positive or negative, never
-  both and never several. Choosing another switches it; choosing the current one
-  removes it.
-- Reactions come from a fixed catalog grouped by polarity (positive: Fun,
-  Relaxing, Entertaining, Worth it, Beautiful; negative: Boring, Tiring,
-  Repetitive, Overrated, Pricey).
+- Both **events and stays** can be reacted to (a shared, polymorphic mechanism —
+  the `Reactable` concern + `Reaction` model). Participants leave **one reaction
+  per item** — positive or negative, never both and never several. Choosing
+  another switches it; choosing the current one removes it.
+- Each type draws from **its own fixed catalog**, grouped by polarity:
+  - **Events** (about activities): positive — Fun, Relaxing, Entertaining, Worth
+    it, Beautiful; negative — Boring, Tiring, Repetitive, Overrated, Pricey.
+  - **Stays** (about accommodation): positive — Cozy, Clean, Pretty, Spacious,
+    Central; negative — Dirty, Cramped, Ugly, Noisy, Unsafe.
 - The card shows positive/negative **counts + reactor avatars** (up to 4, then a
-  `+N` tile). The picker lives in a modal opened from the card.
-- The event **detail page** shows the full **breakdown**, split into **Positive**
-  and **Negative** groups: within each, every specific reaction that was left
-  (emoji + label) with the reactors' avatars **and names**, plus the overall
-  👍/👎 totals — so you can see not just how many liked it but which reaction each
-  person gave. (Stays have no reactions.)
-- **When you can react** (`reactable?`): never once finished; during planning on
-  any event; while on course only on events that haven't happened yet
-  (unscheduled events count as not-yet-happened).
-- Reacting updates just that event's card in place (Turbo Stream, no reload).
+  `+N` tile). The picker lives in a modal opened from the card, offering that
+  item's catalog.
+- The **detail page** shows the full **breakdown**, split into **Positive** and
+  **Negative** groups: within each, every specific reaction that was left (emoji
+  + label) with the reactors' avatars **and names**, plus the overall 👍/👎
+  totals — so you can see not just how many liked it but which reaction each
+  person gave.
+- **When you can react** (`reactable?`): never once the trip is finished; during
+  planning on anything; while on course only on things that haven't happened yet
+  — for an event, one that hasn't started (unscheduled counts as not-yet); for a
+  stay, one you haven't checked into (start date still in the future).
+- Reacting updates just that item's card in place (Turbo Stream, no reload).
+- The **negative-mood trip warning** counts **event** reactions only (it's about
+  the itinerary), not stay reactions.
 
 ## Stays (accommodation)
 

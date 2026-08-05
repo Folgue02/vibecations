@@ -1,0 +1,7 @@
+<%= turbo_stream.replace dom_id(@reactable) do %>
+  <% if @reactable.is_a?(Event) %>
+    <%= render "events/event", event: @reactable, manageable: @manageable %>
+  <% else %>
+    <%= render "stays/stay", stay: @reactable, manageable: @manageable %>
+  <% end %>
+<% end %>

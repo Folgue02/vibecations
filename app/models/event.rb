@@ -4,12 +4,26 @@
 # or a duration (the other is derived). See #duration / #day_span and the
 # event_schedule helper for how this is presented.
 class Event < ApplicationRecord
+  include Reactable
+
   belongs_to :vacation
   # Who proposed this, when it came in as a tourist's suggestion (nil for content
   # a manager added directly).
   belongs_to :suggested_by, class_name: "User", optional: true
 
-  has_many :event_reactions, dependent: :destroy
+  # Reaction catalog for events (see Reactable). Positive first, then negative.
+  REACTIONS = {
+    "fun"          => { label: "Fun",          emoji: "🎉", polarity: :positive },
+    "relaxing"     => { label: "Relaxing",     emoji: "😌", polarity: :positive },
+    "entertaining" => { label: "Entertaining", emoji: "🤩", polarity: :positive },
+    "worth_it"     => { label: "Worth it",     emoji: "👍", polarity: :positive },
+    "beautiful"    => { label: "Beautiful",    emoji: "😍", polarity: :positive },
+    "boring"       => { label: "Boring",       emoji: "😴", polarity: :negative },
+    "tiring"       => { label: "Tiring",       emoji: "🥵", polarity: :negative },
+    "repetitive"   => { label: "Repetitive",   emoji: "🔁", polarity: :negative },
+    "overrated"    => { label: "Overrated",    emoji: "👎", polarity: :negative },
+    "pricey"       => { label: "Pricey",       emoji: "💸", polarity: :negative }
+  }.freeze
 
   enum :kind, { activity: 0, place: 1 }
   # confirmed = part of the plan; suggested = a tourist's proposal awaiting a
@@ -25,36 +39,10 @@ class Event < ApplicationRecord
       (suggested? && suggested_by_id == user.id && vacation.editable?)
   end
 
-  # ---- Reactions ---------------------------------------------------------
-  # Distinct users who left at least one reaction of the given polarity. Works
-  # off the loaded association, so preload event_reactions: :user to avoid N+1.
-  def reaction_users(polarity)
-    keys = EventReaction.keys_for(polarity)
-    event_reactions.select { |r| keys.include?(r.reaction) }.map(&:user).uniq
-  end
-
-  # Total number of reactions of the given polarity (a user may add several).
-  def reaction_count(polarity)
-    keys = EventReaction.keys_for(polarity)
-    event_reactions.count { |r| keys.include?(r.reaction) }
-  end
-
-  def reacted?(user, key)
-    return false if user.nil?
-
-    event_reactions.any? { |r| r.user_id == user.id && r.reaction == key }
-  end
-
-  # The reaction key the user currently holds on this event, or nil.
-  def user_reaction(user)
-    return nil if user.nil?
-
-    event_reactions.find { |r| r.user_id == user.id }&.reaction
-  end
-
   # Whether +user+ may add/remove reactions right now. Any participant can react
   # while planning; on course, only events that haven't happened yet (unscheduled
-  # events count as not-yet-happened); never once finished.
+  # events count as not-yet-happened); never once finished. (Query helpers like
+  # reaction_users/user_reaction come from the Reactable concern.)
   def reactable?(user, now = Time.current)
     return false if user.nil? || vacation.nil?
     return false if vacation.finished?

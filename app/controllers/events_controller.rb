@@ -10,7 +10,7 @@ class EventsController < ApplicationController
   # edit it (the card only exposes editing). Reactors are preloaded so the
   # reaction breakdown renders without an N+1.
   def show
-    @event = Event.includes(event_reactions: :user).find(@event.id)
+    @event = Event.includes(reactions: :user).find(@event.id)
   end
 
   def new
