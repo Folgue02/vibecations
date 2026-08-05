@@ -11,6 +11,17 @@ class Event < ApplicationRecord
   # a manager added directly).
   belongs_to :suggested_by, class_name: "User", optional: true
 
+  # A place (kind: place) is a container: a date-ranged segment of the trip that
+  # holds activities. Nesting is one level deep and always optional — an activity
+  # may live inside a place or stand on its own (parent_id nil, shown in the "Not
+  # in a place" timeline). Only a place may be a parent. Deleting a place cascades
+  # to its activities.
+  belongs_to :parent, class_name: "Event", optional: true, inverse_of: :children
+  has_many :children, class_name: "Event", foreign_key: :parent_id,
+                      inverse_of: :parent, dependent: :destroy
+
+  scope :top_level, -> { where(parent_id: nil) }
+
   # Reaction catalog for events (see Reactable). Positive first, then negative.
   REACTIONS = {
     "fun"          => { label: "Fun",          emoji: "🎉", polarity: :positive },
@@ -52,6 +63,27 @@ class Event < ApplicationRecord
     starts_at.blank? || starts_at > now
   end
 
+  # A place is a container (holds activities); everything else is a leaf.
+  def container? = place?
+
+  # Whether this child's dates fall within its parent place's date range.
+  # Top-level events and unscheduled ones are treated as aligned. This is a soft
+  # check — surfaced as a warning/badge, never a hard validation (a place's dates
+  # can be edited freely even if children then fall outside).
+  def within_parent_dates?
+    return true if parent.nil? || starts_at.blank? || parent.starts_at.blank?
+
+    parent_first = parent.starts_at.to_date
+    parent_last = (parent.ends_at || parent.starts_at).to_date
+    first = starts_at.to_date
+    last = (ends_at || starts_at).to_date
+    first >= parent_first && last <= parent_last
+  end
+
+  def misaligned_with_parent?
+    parent_id.present? && !within_parent_dates?
+  end
+
   # Virtual inputs from the event form. The stored schedule (starts_at, ends_at,
   # all_day) is composed from these before validation; when they're blank — e.g.
   # records built directly in tests or seeds — the stored values are left as-is.
@@ -65,6 +97,7 @@ class Event < ApplicationRecord
   validate :ends_after_starts
   validate :within_vacation_dates
   validate :starts_in_future_when_on_course
+  validate :nesting_rules
 
   # True when the event's date range overlaps the inclusive [from, to] window.
   # Unscheduled events (no start) are never in a window. Covers timed and
@@ -187,6 +220,18 @@ class Event < ApplicationRecord
     if vacation.end_date && last > vacation.end_date
       errors.add(:base, "The event can't run past the vacation's end (#{vacation.end_date.strftime('%b %-d, %Y')}).")
     end
+  end
+
+  # One-level nesting. Nesting is optional (a top-level activity is fine); these
+  # rules only constrain what a *nested* event may look like: a place can't be put
+  # inside another place, an activity can only be grouped under a place (not under
+  # another activity), and a child must share its parent's vacation.
+  def nesting_rules
+    return if parent_id.blank?
+
+    errors.add(:base, "A place can't be placed inside another place.") if place?
+    errors.add(:base, "An activity can only be grouped under a place, not under another activity.") if parent && !parent.place?
+    errors.add(:base, "The place must belong to the same trip.") if parent && parent.vacation_id != vacation_id
   end
 
   # Once the trip is on course, a *newly created* event can only be scheduled for

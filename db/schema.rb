@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_05_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_05_102940) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -81,11 +81,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_05_100001) do
     t.integer "kind", default: 0, null: false
     t.string "location"
     t.string "name", null: false
+    t.bigint "parent_id"
     t.datetime "starts_at"
     t.integer "status", default: 0, null: false
     t.bigint "suggested_by_id"
     t.datetime "updated_at", null: false
     t.bigint "vacation_id", null: false
+    t.index ["parent_id"], name: "index_events_on_parent_id"
     t.index ["suggested_by_id"], name: "index_events_on_suggested_by_id"
     t.index ["vacation_id"], name: "index_events_on_vacation_id"
   end
@@ -224,6 +226,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_05_100001) do
   add_foreign_key "conversation_reads", "users"
   add_foreign_key "conversations", "users", column: "created_by_id"
   add_foreign_key "conversations", "vacations"
+  add_foreign_key "events", "events", column: "parent_id", on_delete: :nullify
   add_foreign_key "events", "users", column: "suggested_by_id", on_delete: :nullify
   add_foreign_key "events", "vacations"
   add_foreign_key "expenses", "vacations"
