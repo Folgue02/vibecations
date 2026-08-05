@@ -1,9 +1,11 @@
 <% suggesting = !@vacation.manages_events?(current_user) %>
-<% heading = suggesting ? "Suggest an event" : "Add an event" %>
+<% noun = @event.place? ? "place" : "activity" %>
+<% verb = suggesting ? "Suggest" : "Add" %>
+<% heading = "#{verb} #{@event.place? ? 'a place' : 'an activity'}" %>
 <% content_for :title, heading %>
 <% breadcrumb "Vacations", vacations_path %>
 <% breadcrumb @vacation.name, vacation_path(@vacation) %>
-<% breadcrumb suggesting ? "Suggest event" : "Add event" %>
+<% breadcrumb "#{verb} #{noun}" %>
 
 <div class="max-w-2xl">
   <h1 class="text-2xl font-bold mb-6"><%= heading %></h1>

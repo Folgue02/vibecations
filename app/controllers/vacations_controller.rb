@@ -13,7 +13,7 @@ class VacationsController < ApplicationController
 
   def show
     @events = @vacation.events
-                       .includes(:suggested_by, reactions: { user: { avatar_attachment: :blob } })
+                       .includes(:suggested_by, :children, reactions: { user: { avatar_attachment: :blob } })
                        .order(Arel.sql("starts_at IS NULL, starts_at ASC"))
     @stays = @vacation.stays
                       .includes(:suggested_by, { photos_attachments: :blob }, reactions: { user: { avatar_attachment: :blob } })

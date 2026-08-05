@@ -52,7 +52,7 @@
         <%= icon(:pencil) %> Edit
       <% end %>
       <%= button_to event_path(event), method: :delete, class: "btn btn-danger btn-sm",
-            form: { data: { turbo_confirm: event.suggested? ? "Withdraw this suggestion?" : "Remove this event?" } } do %>
+            form: { data: { turbo_confirm: event_delete_confirm(event) } } do %>
         <%= icon(:trash) %> <%= event.suggested? ? "Withdraw" : "Remove" %>
       <% end %>
     </div>

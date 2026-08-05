@@ -1,4 +1,18 @@
 module EventsHelper
+  # Turbo-confirm text for removing an event. A place spells out that its
+  # activities go with it (they cascade-delete); a suggestion says "withdraw".
+  def event_delete_confirm(event)
+    return event.place? ? "Withdraw this place and its activities?" : "Withdraw this suggestion?" if event.suggested?
+
+    if event.place? && event.children.any?
+      "Delete this place and its #{pluralize(event.children.size, 'activity')}?"
+    elsif event.place?
+      "Remove this place?"
+    else
+      "Remove this event?"
+    end
+  end
+
   # Human-readable schedule for an event, or nil when it has no start.
   # All-day events never show a time; timed events show start, end and duration.
   def event_schedule(event)
