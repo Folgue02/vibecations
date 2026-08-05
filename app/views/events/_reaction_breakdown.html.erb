@@ -1,0 +1,46 @@
+<%# Full reaction breakdown for the event detail page: every specific reaction
+    that was left, who left it, split into positive and negative groups, plus the
+    overall totals. %>
+<% breakdown = reaction_breakdown(event) %>
+<% grouped = breakdown.group_by { |_key, meta, _reactors| meta[:polarity] } %>
+<% positive_total = event.reaction_count(:positive) %>
+<% negative_total = event.reaction_count(:negative) %>
+<% can_react = event.reactable?(current_user) %>
+<% if breakdown.any? || can_react %>
+  <section class="mt-6 border-t pt-4" style="border-color: var(--surface-border);">
+    <div class="flex items-center justify-between gap-3 mb-3">
+      <h2 class="text-sm font-semibold">Reactions</h2>
+      <% if positive_total.positive? || negative_total.positive? %>
+        <span class="text-xs text-app-muted">👍 <%= positive_total %> · 👎 <%= negative_total %></span>
+      <% end %>
+    </div>
+
+    <% if breakdown.any? %>
+      <div class="space-y-4">
+        <% [ [ :positive, "👍 Positive" ], [ :negative, "👎 Negative" ] ].each do |polarity, heading| %>
+          <% rows = grouped[polarity] %>
+          <% next if rows.blank? %>
+          <div>
+            <p class="text-xs font-medium text-app-muted mb-1.5"><%= heading %></p>
+            <ul class="space-y-2">
+              <% rows.each do |_key, meta, reactors| %>
+                <li class="flex items-center gap-2 text-sm">
+                  <span class="w-28 shrink-0 flex items-center gap-1.5">
+                    <span class="text-base leading-none"><%= meta[:emoji] %></span>
+                    <span class="font-medium"><%= meta[:label] %></span>
+                  </span>
+                  <span class="flex -space-x-1 shrink-0"><%= reactor_avatars(reactors, limit: 6) %></span>
+                  <span class="text-app-muted truncate"><%= reactors.map(&:display_name).to_sentence %></span>
+                </li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-sm text-app-muted">No reactions yet.</p>
+    <% end %>
+
+    <div class="mt-4"><%= render "events/react_button", event: event %></div>
+  </section>
+<% end %>

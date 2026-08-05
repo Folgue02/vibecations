@@ -1,0 +1,34 @@
+<%# The reaction trigger + picker modal, for anyone who may currently react.
+    Shared by the card summary and the detail-page breakdown. %>
+<% if event.reactable?(current_user) %>
+  <% mine = event.user_reaction(current_user) %>
+  <span data-controller="dialog">
+    <button type="button" data-action="dialog#open" class="btn btn-muted btn-sm">
+      <% if mine %><%= EventReaction.meta(mine)[:emoji] %> <%= EventReaction.meta(mine)[:label] %><% else %><%= icon(:plus) %> React<% end %>
+    </button>
+
+    <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
+      <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="text-lg font-semibold">How was <%= event.name %>?</h3>
+          <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
+            <%= icon(:x, classes: "h-5 w-5") %>
+          </button>
+        </div>
+        <div class="space-y-2">
+          <p class="text-xs font-medium text-app-muted">Positive</p>
+          <div class="flex flex-wrap gap-2">
+            <% EventReaction.keys_for(:positive).each do |key| %><%= reaction_chip_button(event, key) %><% end %>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <p class="text-xs font-medium text-app-muted">Negative</p>
+          <div class="flex flex-wrap gap-2">
+            <% EventReaction.keys_for(:negative).each do |key| %><%= reaction_chip_button(event, key) %><% end %>
+          </div>
+        </div>
+        <p class="text-xs text-app-muted">Pick one — choosing it again removes your reaction.</p>
+      </div>
+    </dialog>
+  </span>
+<% end %>

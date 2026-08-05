@@ -151,6 +151,11 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   Repetitive, Overrated, Pricey).
 - The card shows positive/negative **counts + reactor avatars** (up to 4, then a
   `+N` tile). The picker lives in a modal opened from the card.
+- The event **detail page** shows the full **breakdown**, split into **Positive**
+  and **Negative** groups: within each, every specific reaction that was left
+  (emoji + label) with the reactors' avatars **and names**, plus the overall
+  👍/👎 totals — so you can see not just how many liked it but which reaction each
+  person gave. (Stays have no reactions.)
 - **When you can react** (`reactable?`): never once finished; during planning on
   any event; while on course only on events that haven't happened yet
   (unscheduled events count as not-yet-happened).

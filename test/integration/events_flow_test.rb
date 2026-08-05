@@ -32,6 +32,25 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", edit_event_path(event), count: 0
   end
 
+  test "the detail page breaks down reactions by specific type and reactor" do
+    event = events(:snorkeling)
+    event.event_reactions.create!(user: @alice, reaction: "fun")
+    event.event_reactions.create!(user: @bob, reaction: "boring")
+    sign_in @bob
+    get event_path(event)
+    assert_response :success
+    assert_select "h2", text: "Reactions"
+    # Positives and negatives are shown under separate headings.
+    assert_select "p", text: /Positive/
+    assert_select "p", text: /Negative/
+    # Specific reaction types, not just polarity counts.
+    assert_select "li", text: /Fun/
+    assert_select "li", text: /Boring/
+    # And who left each one.
+    assert_match @alice.display_name, response.body
+    assert_match @bob.display_name, response.body
+  end
+
   test "a stranger cannot view an event's detail page" do
     event = events(:snorkeling)
     sign_in @carol # not on this trip

@@ -7,8 +7,11 @@ class EventsController < ApplicationController
   before_action :require_manager, only: :approve
 
   # A read-only detail page any participant can open, whether or not they may
-  # edit it (the card only exposes editing).
-  def show; end
+  # edit it (the card only exposes editing). Reactors are preloaded so the
+  # reaction breakdown renders without an N+1.
+  def show
+    @event = Event.includes(event_reactions: :user).find(@event.id)
+  end
 
   def new
     @event = @vacation.events.build

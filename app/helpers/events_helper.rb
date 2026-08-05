@@ -64,6 +64,18 @@ module EventsHelper
     safe_join(tiles)
   end
 
+  # Reactions grouped by their specific type for the detail-page breakdown, only
+  # for types that actually have votes, in catalog order (positives first). Each
+  # entry is [key, meta, [reactors]]. Works off the loaded association, so
+  # preload event_reactions: :user to avoid N+1.
+  def reaction_breakdown(event)
+    by_key = event.event_reactions.group_by(&:reaction)
+    EventReaction::REACTIONS.filter_map do |key, meta|
+      reactors = by_key[key]&.map(&:user)
+      [ key, meta, reactors ] if reactors.present?
+    end
+  end
+
   # A single toggle button for one reaction on an event, highlighted when the
   # current user has already picked it.
   def reaction_chip_button(event, key)
