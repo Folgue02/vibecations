@@ -20,6 +20,23 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
     assert_equal 300, @beach.stays.last.total_cost
   end
 
+  test "a tourist who cannot edit can still view a stay's detail page" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    stay = @beach.stays.create!(name: "Hotel", start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 4))
+    sign_in @carol
+    get stay_path(stay)
+    assert_response :success
+    assert_select "h1", text: stay.name
+    assert_select "a[href=?]", edit_stay_path(stay), count: 0
+  end
+
+  test "a stranger cannot view a stay's detail page" do
+    stay = @beach.stays.create!(name: "Hotel", start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 4))
+    sign_in @carol # not on this trip
+    get stay_path(stay)
+    assert_response :forbidden
+  end
+
   test "a tourist's stay comes in as a suggestion" do
     @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
     sign_in @carol

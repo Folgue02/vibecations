@@ -113,6 +113,19 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   future; **existing** events can be edited freely (you might be tidying up what
   already happened mid-trip).
 
+### Detail pages (events & stays)
+
+- Every event and stay has a **read-only detail page** any participant can open
+  (author or accepted member of any role), whether or not they may edit it — the
+  card only exposes editing, so before this non-editors couldn't open an item at
+  all. The **card title links to it for everyone**.
+- The page shows the item's full data (kind badge, location, schedule, price,
+  description; a stay adds its photo gallery, an event its reactions; a pending
+  suggestion keeps its "Suggested · <proposer>" chip). **Edit/Remove** — and
+  **Approve/Reject** on a pending suggestion — appear only for those allowed,
+  mirroring the card. Editing/removing is available from **both** the card and
+  the detail page.
+
 ### Suggestions (events & stays)
 
 - Any participant can add itinerary content while the trip is editable. A
@@ -211,7 +224,7 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   it's unambiguous (otherwise it stays plain text — use the picker to choose).
   Posted mentions render as highlighted chips: an `@user` is a plain chip
   (hovering shows their friend code) that notifies the person, while a
-  `#event`/`$stay` chip deep-links to that item's tab on the trip page. A
+  `#event`/`$stay` chip deep-links to that item's **detail page**. A
   reference whose target no longer exists shows as a muted broken chip.
 
 ## Notifications

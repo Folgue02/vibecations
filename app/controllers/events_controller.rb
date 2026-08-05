@@ -1,9 +1,14 @@
 class EventsController < ApplicationController
   before_action :set_vacation, only: [ :new, :create ]
-  before_action :set_event, only: [ :edit, :update, :destroy, :approve ]
+  before_action :set_event, only: [ :show, :edit, :update, :destroy, :approve ]
+  before_action :require_participant, only: :show
   before_action :require_contributor, only: [ :new, :create ]
   before_action :require_editor, only: [ :edit, :update, :destroy ]
   before_action :require_manager, only: :approve
+
+  # A read-only detail page any participant can open, whether or not they may
+  # edit it (the card only exposes editing).
+  def show; end
 
   def new
     @event = @vacation.events.build
@@ -57,6 +62,10 @@ class EventsController < ApplicationController
   def set_event
     @event = Event.find(params[:id])
     @vacation = @event.vacation
+  end
+
+  def require_participant
+    head :forbidden unless @vacation.participant?(current_user)
   end
 
   def require_contributor

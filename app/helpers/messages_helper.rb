@@ -43,8 +43,8 @@ module MessagesHelper
 
     case key
     when "user"  then tag.span("@#{target.display_name}", class: "mention", title: "#{target.display_name} ##{target.friend_code}")
-    when "event" then link_to("##{target.name}", vacation_path(target.vacation, anchor: "events"), class: "mention")
-    when "stay"  then link_to("$#{target.name}", vacation_path(target.vacation, anchor: "stays"), class: "mention")
+    when "event" then link_to("##{target.name}", event_path(target), class: "mention")
+    when "stay"  then link_to("$#{target.name}", stay_path(target), class: "mention")
     end
   end
 end

@@ -21,6 +21,32 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "a tourist who cannot edit can still view an event's detail page" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    event = events(:snorkeling)
+    sign_in @carol
+    get event_path(event)
+    assert_response :success
+    assert_select "h1", text: event.name
+    # No edit affordance for a non-editor.
+    assert_select "a[href=?]", edit_event_path(event), count: 0
+  end
+
+  test "a stranger cannot view an event's detail page" do
+    event = events(:snorkeling)
+    sign_in @carol # not on this trip
+    get event_path(event)
+    assert_response :forbidden
+  end
+
+  test "an editor sees edit and remove on the detail page" do
+    event = events(:snorkeling)
+    sign_in @bob # guide
+    get event_path(event)
+    assert_response :success
+    assert_select "a[href=?]", edit_event_path(event)
+  end
+
   test "a member can add an event" do
     sign_in @bob
     assert_difference -> { @beach.events.count }, 1 do

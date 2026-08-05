@@ -15,11 +15,7 @@
   <div class="p-3 flex items-start justify-between gap-2">
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-2">
-        <% if can_edit %>
-          <%= link_to stay.name, edit_stay_path(stay), class: "font-medium hover:underline decoration-1 underline-offset-2" %>
-        <% else %>
-          <span class="font-medium"><%= stay.name %></span>
-        <% end %>
+        <%= link_to stay.name, stay_path(stay), class: "font-medium hover:underline decoration-1 underline-offset-2" %>
         <% if stay.suggested? %>
           <span class="suggestion-chip">Suggested<% if stay.suggested_by %> · <%= stay.suggested_by.display_name %><% end %></span>
         <% end %>
@@ -55,10 +51,15 @@
         <% end %>
       </div>
     <% elsif can_edit %>
-      <%= button_to stay_path(stay), method: :delete, class: "btn btn-danger btn-sm shrink-0",
-            form: { data: { turbo_confirm: stay.suggested? ? "Withdraw this suggestion?" : "Remove this stay?" } } do %>
-        <%= icon(:trash) %> <%= stay.suggested? ? "Withdraw" : "Remove" %>
-      <% end %>
+      <div class="flex flex-col gap-1.5 shrink-0">
+        <%= link_to edit_stay_path(stay), class: "btn btn-muted btn-sm" do %>
+          <%= icon(:pencil) %> Edit
+        <% end %>
+        <%= button_to stay_path(stay), method: :delete, class: "btn btn-danger btn-sm",
+              form: { data: { turbo_confirm: stay.suggested? ? "Withdraw this suggestion?" : "Remove this stay?" } } do %>
+          <%= icon(:trash) %> <%= stay.suggested? ? "Withdraw" : "Remove" %>
+        <% end %>
+      </div>
     <% end %>
   </div>
 </div>
