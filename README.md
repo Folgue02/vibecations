@@ -1,52 +1,60 @@
 # Vibecations
 
-A platform where friends form groups and plan vacations together: the places
-they'll visit and the activities they'll do, each with an expected price,
-organized into separate trips with defined members.
+A platform where friends form groups and plan vacations together — the places
+they'll visit and activities they'll do (each with an expected price), organised
+into trips with defined members, guides, and tourists.
 
-See [PROJECT.md](PROJECT.md) for the product vision and [PRACTICES.md](PRACTICES.md)
-for development conventions.
+## Tech stack
 
-## Tech Stack
-- **Rails 8.1** (Ruby 3.4)
-- **MariaDB** (runs in Docker; Rails runs on the host)
+- **Rails 8.1** on **Ruby 3.4** (see `.ruby-version`)
+- **MariaDB** — runs in Docker; Rails runs on the host
 - **Devise** for authentication
-- **Hotwire** (Turbo + Stimulus) + **Tailwind CSS**, no JS framework
-- **Active Storage** for vacation banner photos
+- **Hotwire** (Turbo + Stimulus) + **Tailwind CSS v4**, importmap — no JS framework
+- **Active Storage** for photos (served at original size, no image processor)
 - **Minitest** for tests
 
-## Getting Started
-Requires Ruby 3.4 (see `.ruby-version`) and Docker.
+## Getting started
+
+Prerequisites: **Ruby 3.4.10** (`.ruby-version`) and **Docker** (for the database).
 
 ```bash
 bundle install
-cp env.example .env
-docker compose up -d      # start MariaDB
-bin/rails db:create
-bin/rails db:migrate
-bin/rails db:seed         # optional demo data
-bin/dev                   # starts Rails + Tailwind watcher
+cp env.example .env          # DB creds + dev secrets; the defaults work as-is
+docker compose up -d         # start MariaDB
+bin/rails db:prepare         # create + migrate the databases
+bin/rails db:seed            # optional: demo trips, friends, and chat
+bin/dev                      # Rails server + Tailwind watcher (Procfile.dev)
 ```
 
-The app runs at http://localhost:3000. With the seed data you can sign in as
-`alice@example.com` / `password123`.
+The app runs at **http://localhost:3000**. With the seed data, sign in as
+**alice@example.com** / **password123**.
 
-Full instructions, including database management and troubleshooting, are in
-[SETUP.md](SETUP.md).
+> Run the app with **`bin/dev`**, not a bare `bin/rails server` — `bin/dev` also
+> starts the Tailwind watcher, so new CSS classes compile as you save.
 
-## Features (Phase 1)
-- Send, accept, and reject friend requests; see your friends list
-- Create vacations (name, description, dates, banner photo) and add friends as members
-- Add events to a vacation — activities or places to visit — each with an
-  expected price
+**Port 3306 already in use?** A local (Homebrew) MariaDB clashes with the Docker
+one — stop it, or remap `DB_PORT` in `.env`. See [SETUP.md](SETUP.md) for database
+management and troubleshooting.
 
-## Running Tests
+## Everyday commands
+
 ```bash
-bin/rails test
+bin/rails test           # unit + integration tests
+bin/rails test:system    # system tests (headless Chrome via Capybara/Selenium)
+bundle exec rubocop      # lint
+bin/brakeman             # security scan
 ```
 
-## Code Quality
-```bash
-bundle exec rubocop -A    # style
-bin/brakeman              # security scan
-```
+## Documentation
+
+- **[DOMAIN.md](DOMAIN.md)** — the living spec: what each module of the app does
+  now, module by module. **Start here** to understand the product.
+- **[PRACTICES.md](PRACTICES.md)** — development conventions and workflow.
+- **[SETUP.md](SETUP.md)** — detailed environment setup, database management, and
+  troubleshooting.
+- **[VACATION_LIFECYCLE.md](VACATION_LIFECYCLE.md)** — the trip lifecycle
+  (Planning → On course → Finished) in depth.
+- **[CHAT.md](CHAT.md)** — the chat and @mentions subsystem.
+- **[BACKLOG.md](BACKLOG.md)** — planned and deferred work.
+- **[PROJECT.md](PROJECT.md)** — the original founding vision (kept as history;
+  prefer `DOMAIN.md` where the two disagree).
