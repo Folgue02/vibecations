@@ -98,15 +98,30 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 ## Events
 
 - An **event** is an itinerary item belonging to a vacation, of **kind**
-  activity or place (a label; either kind can name a location). It has a name,
-  optional emoji, optional location, optional expected price, and optional
-  description.
-- **Scheduling is flexible:** an event may be unscheduled, all-day (date, or a
-  date range), or timed (datetime). Extent is given as either an explicit end or
-  a duration (the other is derived). All event dates must fall within the
-  vacation's range.
-- On the trip page events render as a **day-grouped timeline** (with a noon
-  marker and an "unscheduled" group).
+  **activity** or **place**. It has a name, optional emoji, optional location,
+  optional expected price, and optional description.
+- **A place is a *container* — a multi-day segment of the trip** (a destination
+  like "Rome, Aug 2–4") that holds **activities**. **Activities** are the things
+  you do. Places and activities have separate **"Add place" / "Add activity"**
+  entry points and kind-specific forms; kind is fixed at creation (you can't flip
+  one into the other).
+- **Nesting is one level and optional:** an activity may be grouped **under a
+  place** (via the form's "Part of a place" selector) or stand on its own. A
+  place can't be nested in another place, and an activity can't contain anything.
+  Deleting a place **cascades** to its activities (the remove confirm says so).
+- **Scheduling:** a **place** is given as a **date range** (all-day, From/To). An
+  **activity** is flexible — unscheduled, all-day, or timed, with extent as an
+  explicit end or a duration. All event dates must fall within the vacation's
+  range.
+- **Containment is soft.** An activity whose date falls outside its place's dates
+  still shows, but is flagged with an **"Outside <place>'s dates"** badge and
+  counted in a **Schedule** warning — so you can realign it or widen the place.
+- The Events tab is **one chronological day-grouped timeline** (a single rail). A
+  **place** appears at its start date as a **collapsible card**: the header is the
+  place's own info (with react/edit), and its **activities are listed inside the
+  card body** (with a count + running total and an "Add activity" action), toggled
+  by a chevron. **Loose activities** (no place) sit in the same timeline among the
+  places, ordered by date — they're first-class, not segregated into a bucket.
 - The **kind** is shown by a faded background watermark on the card (amber bolt
   for activities, green flag for places).
 - While a trip is **on course**, a **newly created** event must start in the

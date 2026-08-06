@@ -241,7 +241,13 @@
       <% if @events.empty? %>
         <p class="text-app-muted">Nothing planned yet<%= can_add_content ? (can_manage_events ? ". Add a place (a segment of the trip) or an activity." : ". Suggest a place or activity for the guides to approve.") : "." %></p>
       <% else %>
-        <%= render "vacations/timeline", events: @events, manageable: can_manage_events %>
+        <%# One chronological timeline: places expand inline into segments,
+            loose activities sit among them as ordinary cards — no separate
+            "unplaced" bucket, since a loose activity is perfectly valid. %>
+        <% top_level = @events.reject(&:parent_id) %>
+        <% children_by_parent = @events.group_by(&:parent_id) %>
+        <%= render "vacations/timeline", events: top_level, manageable: can_manage_events,
+              segments: children_by_parent, vacation: @vacation, can_add: can_add_content %>
       <% end %>
       </div><%# /events panel %>
 

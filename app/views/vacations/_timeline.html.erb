@@ -1,6 +1,12 @@
 <%# Renders a day-grouped timeline for the given +events+. Locals:
       events     – the events to lay out
-      manageable – whether edit/remove affordances should show on cards %>
+      manageable – whether edit/remove affordances should show on cards
+      scope      – (optional) prefix for data-day so the suggestion filter's
+                   day-collapse doesn't conflate the same date across separate
+                   timelines (a place's mini-timeline vs the top-level one)
+      segments   – (optional) { place_id => [children] }. When given, a place row
+                   expands inline into a segment (needs vacation + can_add too) %>
+<% scope = local_assigns.fetch(:scope, "") %>
 <div class="relative">
   <% current_day = nil %>
   <% event_timeline_rows(events).each do |row| %>
@@ -8,7 +14,7 @@
     <% current_day = "unscheduled" if row[:type] == :unscheduled %>
     <div class="flex gap-3"
          data-suggestion-filter-target="row"
-         data-day="<%= current_day %>"
+         data-day="<%= "#{scope}#{current_day}" %>"
          data-kind="<%= row[:type] == :event ? "event" : "divider" %>"
          <%= row[:type] == :event ? "data-suggested=#{row[:event].suggested?}".html_safe : "" %>>
       <%# Left gutter: day / noon / event-time label %>
@@ -46,7 +52,14 @@
         <% when :unscheduled %>
           <p class="pt-1.5 text-sm font-semibold text-app-muted">Not scheduled</p>
         <% when :event %>
-          <%= render "events/event", event: row[:event], manageable: manageable %>
+          <% ev = row[:event] %>
+          <% if local_assigns[:segments] && ev.place? %>
+            <%# A place expands inline into a segment (card + its activities). %>
+            <%= render "vacations/segment", place: ev, children: (local_assigns[:segments][ev.id] || []),
+                  vacation: local_assigns[:vacation], manageable: manageable, can_add: local_assigns[:can_add] %>
+          <% else %>
+            <%= render "events/event", event: ev, manageable: manageable %>
+          <% end %>
         <% end %>
       </div>
     </div>

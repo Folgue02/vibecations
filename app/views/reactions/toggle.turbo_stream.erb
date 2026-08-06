@@ -1,6 +1,9 @@
 <%= turbo_stream.replace dom_id(@reactable) do %>
   <% if @reactable.is_a?(Event) %>
-    <%= render "events/event", event: @reactable, manageable: @manageable %>
+    <%# Places (card header) and activities inside a place render chrome-less, so
+        re-render them the same way to stay consistent after reacting. %>
+    <%= render "events/event", event: @reactable, manageable: @manageable,
+          nested: (@reactable.place? || @reactable.parent_id.present?) %>
   <% else %>
     <%= render "stays/stay", stay: @reactable, manageable: @manageable %>
   <% end %>

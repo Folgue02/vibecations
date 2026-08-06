@@ -1,0 +1,48 @@
+<%# A place rendered as a collapsible card: the place's own info as the header,
+    its activities listed inside the card body (toggled by the chevron). One trip
+    rail only — activities live in the card, not on a rail of their own.
+    Locals: place, children, vacation, manageable, can_add. %>
+<% subtotal = (place.expected_price || 0) + children.sum { |c| c.expected_price || 0 } %>
+<div class="app-surface rounded-xl border overflow-hidden <%= "border-dashed" if place.suggested? %>"
+     data-controller="disclosure" aria-expanded="true">
+  <div class="flex items-start">
+    <div class="min-w-0 flex-1">
+      <%= render "events/event", event: place, manageable: manageable, nested: true %>
+    </div>
+    <button type="button" data-action="disclosure#toggle" aria-label="Show or hide activities"
+            class="shrink-0 pr-3 pl-1 pt-4 text-app-muted hover:text-[color:var(--text)]">
+      <span data-disclosure-target="chevron" class="block transition-transform rotate-90">
+        <%= icon(:chevron, classes: "h-4 w-4") %>
+      </span>
+    </button>
+  </div>
+
+  <div data-disclosure-target="body">
+    <div class="px-3 pb-1 -mt-1 flex flex-wrap items-center gap-x-3 text-xs text-app-muted">
+      <span><%= pluralize(children.size, "activity") %></span>
+      <% if subtotal.positive? %>
+        <span>· total <%= number_to_currency(subtotal) %></span>
+      <% end %>
+    </div>
+
+    <% if children.any? %>
+      <div class="app-divide border-t" style="border-color: var(--surface-border);">
+        <% children.each do |child| %>
+          <% day = child.starts_at&.to_date %>
+          <div class="pl-8" data-suggestion-filter-target="row" data-kind="event"
+               data-suggested="<%= child.suggested? %>" data-day="p<%= place.id %>-<%= day&.iso8601 || 'none' %>">
+            <%= render "events/event", event: child, manageable: manageable, nested: true %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if can_add %>
+      <div class="border-t px-3 py-2" style="border-color: var(--surface-border);">
+        <%= link_to new_vacation_event_path(vacation, kind: "activity", parent_id: place.id), class: "btn btn-ghost btn-sm" do %>
+          <%= icon(:plus) %> <%= manageable ? "Add activity" : "Suggest activity" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>
