@@ -66,6 +66,12 @@ class Event < ApplicationRecord
   # A place is a container (holds activities); everything else is a leaf.
   def container? = place?
 
+  # The emoji to show for this event. Falls back to a kind-appropriate default
+  # when none was set: a flag for a place, a location pin for an activity.
+  def display_emoji
+    emoji.presence || (place? ? "🚩" : "📍")
+  end
+
   # Whether this child's dates fall within its parent place's date range.
   # Top-level events and unscheduled ones are treated as aligned. This is a soft
   # check — surfaced as a warning/badge, never a hard validation (a place's dates

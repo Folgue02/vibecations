@@ -15,7 +15,7 @@
 
     <div class="relative">
       <div class="flex flex-wrap items-center gap-2">
-        <% if @event.emoji.present? %><span class="text-2xl leading-none"><%= @event.emoji %></span><% end %>
+        <span class="text-2xl leading-none"><%= @event.display_emoji %></span>
         <h1 class="text-2xl font-bold"><%= @event.name %></h1>
         <span class="suggestion-chip"><%= @event.place? ? "Place" : "Activity" %></span>
         <% if @event.suggested? %>

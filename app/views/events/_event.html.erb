@@ -12,7 +12,7 @@
   </div>
   <div class="min-w-0 relative">
     <div class="flex flex-wrap items-center gap-2">
-      <% if event.emoji.present? %><span class="text-base leading-none"><%= event.emoji %></span><% end %>
+      <span class="text-base leading-none"><%= event.display_emoji %></span>
       <%= link_to event.name, event_path(event), class: "font-medium hover:underline decoration-1 underline-offset-2" %>
       <% if event.suggested? %>
         <span class="suggestion-chip">Suggested<% if event.suggested_by %> · <%= event.suggested_by.display_name %><% end %></span>

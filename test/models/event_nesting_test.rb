@@ -13,6 +13,14 @@ class EventNestingTest < ActiveSupport::TestCase
     assert activity.valid?, activity.errors.full_messages.to_sentence
   end
 
+  test "display_emoji falls back to a kind default when none is set" do
+    assert_equal "🚩", @place.display_emoji
+    activity = @vacation.events.build(kind: :activity)
+    assert_equal "📍", activity.display_emoji
+    activity.emoji = "🎟️"
+    assert_equal "🎟️", activity.display_emoji
+  end
+
   test "an activity can stand on its own, outside any place" do
     loose = @vacation.events.build(name: "Airport pickup", kind: :activity,
                                    starts_at: Time.zone.local(2026, 8, 2, 9))

@@ -123,7 +123,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   by a chevron. **Loose activities** (no place) sit in the same timeline among the
   places, ordered by date — they're first-class, not segregated into a bucket.
 - The **kind** is shown by a faded background watermark on the card (amber bolt
-  for activities, green flag for places).
+  for activities, green flag for places). Each event shows an **emoji**; when none
+  is set it falls back to a kind default — a 📍 pin for an activity, a 🚩 flag for
+  a place.
 - While a trip is **on course**, a **newly created** event must start in the
   future; **existing** events can be edited freely (you might be tidying up what
   already happened mid-trip).
