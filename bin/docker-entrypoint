@@ -1,5 +1,14 @@
 #!/bin/bash -e
 
+# When started as root (e.g. a freshly-mounted Railway storage volume comes up
+# root-owned), take ownership of the storage dir so Active Storage can write to
+# it, then re-exec this same script as the unprivileged app user. The second
+# pass runs as `rails`, so this block is skipped.
+if [ "$(id -u)" = "0" ]; then
+  chown -R rails:rails /rails/storage 2>/dev/null || true
+  exec gosu rails "$0" "$@"
+fi
+
 # If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
   ./bin/rails db:prepare

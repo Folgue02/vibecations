@@ -95,8 +95,26 @@ module ApplicationHelper
       image_tag rails_blob_path(user.avatar, only_path: true), alt: user.display_name,
                 class: "#{classes} rounded-lg object-cover shrink-0"
     else
-      content_tag :span, user.display_name.to_s.first.to_s.upcase,
-                  class: "#{classes} rounded-lg grid place-items-center font-semibold theme-icon-tile shrink-0"
+      # No upload → a generated tile: the user's initials on a colour derived from
+      # their name, so it's the same everywhere and across page loads.
+      content_tag :span, avatar_initials(user.display_name),
+                  class: "#{classes} rounded-lg grid place-items-center font-semibold text-white shrink-0",
+                  style: "background-color: #{avatar_color(user.display_name)}"
     end
+  end
+
+  # Up to two uppercase initials for a name: first + last word (e.g. "Bob the
+  # Builder" → "BB"), or the first two letters of a single word / handle.
+  def avatar_initials(name)
+    parts = name.to_s.strip.split(/\s+/)
+    letters = parts.size >= 2 ? [ parts.first[0], parts.last[0] ] : name.to_s.strip.chars.first(2)
+    letters.join.upcase
+  end
+
+  # A stable HSL background derived from the name — same name always maps to the
+  # same colour. Lightness is kept mid-dark so white text reads on any theme.
+  def avatar_color(name)
+    hue = Digest::MD5.hexdigest(name.to_s).to_i(16) % 360
+    "hsl(#{hue} 55% 45%)"
   end
 end

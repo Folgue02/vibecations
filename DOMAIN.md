@@ -21,7 +21,9 @@ being underway, to finished.
   shown muted next to names in identity/roster spots (member lists, the DM inbox
   and header) and in the mention picker.
 - Users can upload a square **avatar** (served at original size; no image
-  processing).
+  processing). Without one, they get a **generated tile**: their initials on a
+  colour derived from their name (stable — the same name always maps to the same
+  colour), shown consistently everywhere an avatar appears.
 - **Display names:**
   - `display_name` — the nickname, falling back to the email. Shown to people
     who already share context with the user (friends, co-members).
