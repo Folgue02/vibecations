@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html data-theme="<%= current_user&.theme || "light" %>">
   <head>
-    <title><%= content_for(:title) || "Vibecations" %></title>
+    <title><%= content_for(:title) ? "Vibecations - #{content_for(:title)}" : "Vibecations" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Vibecations">
