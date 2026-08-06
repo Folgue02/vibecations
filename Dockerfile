@@ -17,8 +17,10 @@ WORKDIR /rails
 # Install base packages
 # default-mysql-client pulls in libmariadb3 — the shared library the compiled
 # mysql2 gem loads at runtime; sqlite3 backs the Solid cache/queue/cable stores.
+# gosu lets the entrypoint start as root (to fix a mounted volume's ownership)
+# then drop back to the unprivileged app user before running the server.
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl default-mysql-client libjemalloc2 libvips sqlite3 && \
+    apt-get install --no-install-recommends -y curl default-mysql-client gosu libjemalloc2 libvips sqlite3 && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
@@ -63,10 +65,11 @@ RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 # Final stage for app image
 FROM base
 
-# Run and own only the runtime files as a non-root user for security
+# Own the runtime files as a non-root user for security. The container starts as
+# root so the entrypoint can chown a mounted storage volume, then drops to this
+# user (via gosu) to run the app — see bin/docker-entrypoint.
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash
-USER 1000:1000
 
 # Copy built artifacts: gems, application
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"

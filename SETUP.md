@@ -50,6 +50,22 @@ rails db:seed
 bin/rails test
 ```
 
+## Production storage (Railway)
+
+Active Storage uploads (vacation banners, avatars, stay photos) are written to
+local disk at `/rails/storage`. Railway containers have an **ephemeral
+filesystem**, so a **persistent volume** must be mounted there or uploads vanish
+on every deploy:
+
+1. On the **app** service, add a **Volume** with mount path **`/rails/storage`**.
+2. Redeploy.
+
+The container starts as root, `chown`s the (root-owned) freshly-mounted volume to
+the app user, then drops to it via `gosu` (see `bin/docker-entrypoint`), so the
+app can write to the volume while still running unprivileged. Files uploaded
+after the volume is attached persist across deploys. (Note: this ties storage to
+a single app instance — a Railway volume can't be shared across replicas.)
+
 ## Common Issues
 
 **Can't connect to MariaDB**
