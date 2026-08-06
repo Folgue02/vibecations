@@ -1,12 +1,25 @@
 class EventsController < ApplicationController
   before_action :set_vacation, only: [ :new, :create ]
-  before_action :set_event, only: [ :edit, :update, :destroy, :approve ]
+  before_action :set_event, only: [ :show, :edit, :update, :destroy, :approve ]
+  before_action :require_participant, only: :show
   before_action :require_contributor, only: [ :new, :create ]
   before_action :require_editor, only: [ :edit, :update, :destroy ]
   before_action :require_manager, only: :approve
 
+  # A read-only detail page any participant can open, whether or not they may
+  # edit it (the card only exposes editing). Reactors are preloaded so the
+  # reaction breakdown renders without an N+1.
+  def show
+    @event = Event.includes(:children, reactions: :user).find(@event.id)
+  end
+
   def new
-    @event = @vacation.events.build
+    # Places and activities have separate "Add" entry points, so the kind is
+    # fixed by the link (defaulting to activity). A pre-filled parent lets "add an
+    # activity" on a place open the form already grouped under it; an
+    # invalid/foreign parent_id is caught on save by the model's nesting rules.
+    kind = params[:kind].presence_in(Event.kinds.keys) || "activity"
+    @event = @vacation.events.build(kind: kind, parent_id: params[:parent_id])
   end
 
   # Any participant may add an event. A manager's is confirmed outright; a
@@ -59,6 +72,10 @@ class EventsController < ApplicationController
     @vacation = @event.vacation
   end
 
+  def require_participant
+    head :forbidden unless @vacation.participant?(current_user)
+  end
+
   def require_contributor
     head :forbidden unless @vacation.can_add_content?(current_user)
   end
@@ -73,7 +90,7 @@ class EventsController < ApplicationController
 
   def event_params
     params.require(:event).permit(
-      :name, :emoji, :description, :kind, :location, :expected_price,
+      :name, :emoji, :description, :kind, :location, :expected_price, :parent_id,
       :all_day, :start_on, :start_at_local, :end_mode, :duration_amount, :end_on, :end_at_local
     )
   end

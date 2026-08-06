@@ -24,7 +24,7 @@ class EventReactionsTest < ApplicationSystemTestCase
   end
 
   test "choosing the held reaction again removes it" do
-    @event.event_reactions.create!(user: @bob, reaction: "fun")
+    @event.reactions.create!(user: @bob, reaction: "fun")
     visit vacation_path(@beach)
     assert_selector "#event_#{@event.id}", text: "👍 1"
 

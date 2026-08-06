@@ -4,12 +4,37 @@
 # or a duration (the other is derived). See #duration / #day_span and the
 # event_schedule helper for how this is presented.
 class Event < ApplicationRecord
+  include Reactable
+
   belongs_to :vacation
   # Who proposed this, when it came in as a tourist's suggestion (nil for content
   # a manager added directly).
   belongs_to :suggested_by, class_name: "User", optional: true
 
-  has_many :event_reactions, dependent: :destroy
+  # A place (kind: place) is a container: a date-ranged segment of the trip that
+  # holds activities. Nesting is one level deep and always optional — an activity
+  # may live inside a place or stand on its own (parent_id nil, shown in the "Not
+  # in a place" timeline). Only a place may be a parent. Deleting a place cascades
+  # to its activities.
+  belongs_to :parent, class_name: "Event", optional: true, inverse_of: :children
+  has_many :children, class_name: "Event", foreign_key: :parent_id,
+                      inverse_of: :parent, dependent: :destroy
+
+  scope :top_level, -> { where(parent_id: nil) }
+
+  # Reaction catalog for events (see Reactable). Positive first, then negative.
+  REACTIONS = {
+    "fun"          => { label: "Fun",          emoji: "🎉", polarity: :positive },
+    "relaxing"     => { label: "Relaxing",     emoji: "😌", polarity: :positive },
+    "entertaining" => { label: "Entertaining", emoji: "🤩", polarity: :positive },
+    "worth_it"     => { label: "Worth it",     emoji: "👍", polarity: :positive },
+    "beautiful"    => { label: "Beautiful",    emoji: "😍", polarity: :positive },
+    "boring"       => { label: "Boring",       emoji: "😴", polarity: :negative },
+    "tiring"       => { label: "Tiring",       emoji: "🥵", polarity: :negative },
+    "repetitive"   => { label: "Repetitive",   emoji: "🔁", polarity: :negative },
+    "overrated"    => { label: "Overrated",    emoji: "👎", polarity: :negative },
+    "pricey"       => { label: "Pricey",       emoji: "💸", polarity: :negative }
+  }.freeze
 
   enum :kind, { activity: 0, place: 1 }
   # confirmed = part of the plan; suggested = a tourist's proposal awaiting a
@@ -25,36 +50,10 @@ class Event < ApplicationRecord
       (suggested? && suggested_by_id == user.id && vacation.editable?)
   end
 
-  # ---- Reactions ---------------------------------------------------------
-  # Distinct users who left at least one reaction of the given polarity. Works
-  # off the loaded association, so preload event_reactions: :user to avoid N+1.
-  def reaction_users(polarity)
-    keys = EventReaction.keys_for(polarity)
-    event_reactions.select { |r| keys.include?(r.reaction) }.map(&:user).uniq
-  end
-
-  # Total number of reactions of the given polarity (a user may add several).
-  def reaction_count(polarity)
-    keys = EventReaction.keys_for(polarity)
-    event_reactions.count { |r| keys.include?(r.reaction) }
-  end
-
-  def reacted?(user, key)
-    return false if user.nil?
-
-    event_reactions.any? { |r| r.user_id == user.id && r.reaction == key }
-  end
-
-  # The reaction key the user currently holds on this event, or nil.
-  def user_reaction(user)
-    return nil if user.nil?
-
-    event_reactions.find { |r| r.user_id == user.id }&.reaction
-  end
-
   # Whether +user+ may add/remove reactions right now. Any participant can react
   # while planning; on course, only events that haven't happened yet (unscheduled
-  # events count as not-yet-happened); never once finished.
+  # events count as not-yet-happened); never once finished. (Query helpers like
+  # reaction_users/user_reaction come from the Reactable concern.)
   def reactable?(user, now = Time.current)
     return false if user.nil? || vacation.nil?
     return false if vacation.finished?
@@ -62,6 +61,33 @@ class Event < ApplicationRecord
     return true if vacation.planning?
 
     starts_at.blank? || starts_at > now
+  end
+
+  # A place is a container (holds activities); everything else is a leaf.
+  def container? = place?
+
+  # The emoji to show for this event. Falls back to a kind-appropriate default
+  # when none was set: a flag for a place, a location pin for an activity.
+  def display_emoji
+    emoji.presence || (place? ? "🚩" : "📍")
+  end
+
+  # Whether this child's dates fall within its parent place's date range.
+  # Top-level events and unscheduled ones are treated as aligned. This is a soft
+  # check — surfaced as a warning/badge, never a hard validation (a place's dates
+  # can be edited freely even if children then fall outside).
+  def within_parent_dates?
+    return true if parent.nil? || starts_at.blank? || parent.starts_at.blank?
+
+    parent_first = parent.starts_at.to_date
+    parent_last = (parent.ends_at || parent.starts_at).to_date
+    first = starts_at.to_date
+    last = (ends_at || starts_at).to_date
+    first >= parent_first && last <= parent_last
+  end
+
+  def misaligned_with_parent?
+    parent_id.present? && !within_parent_dates?
   end
 
   # Virtual inputs from the event form. The stored schedule (starts_at, ends_at,
@@ -77,6 +103,7 @@ class Event < ApplicationRecord
   validate :ends_after_starts
   validate :within_vacation_dates
   validate :starts_in_future_when_on_course
+  validate :nesting_rules
 
   # True when the event's date range overlaps the inclusive [from, to] window.
   # Unscheduled events (no start) are never in a window. Covers timed and
@@ -199,6 +226,18 @@ class Event < ApplicationRecord
     if vacation.end_date && last > vacation.end_date
       errors.add(:base, "The event can't run past the vacation's end (#{vacation.end_date.strftime('%b %-d, %Y')}).")
     end
+  end
+
+  # One-level nesting. Nesting is optional (a top-level activity is fine); these
+  # rules only constrain what a *nested* event may look like: a place can't be put
+  # inside another place, an activity can only be grouped under a place (not under
+  # another activity), and a child must share its parent's vacation.
+  def nesting_rules
+    return if parent_id.blank?
+
+    errors.add(:base, "A place can't be placed inside another place.") if place?
+    errors.add(:base, "An activity can only be grouped under a place, not under another activity.") if parent && !parent.place?
+    errors.add(:base, "The place must belong to the same trip.") if parent && parent.vacation_id != vacation_id
   end
 
   # Once the trip is on course, a *newly created* event can only be scheduled for

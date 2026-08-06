@@ -1,0 +1,75 @@
+<% content_for :title, @event.name %>
+<% breadcrumb "Vacations", vacations_path %>
+<% breadcrumb @vacation.name, vacation_path(@vacation) %>
+<% breadcrumb @event.name %>
+
+<% manageable = @vacation.manages_events?(current_user) %>
+<% can_edit = @event.editable_by?(current_user) %>
+
+<div class="max-w-2xl">
+  <div class="app-surface rounded-2xl border p-6 relative overflow-hidden">
+    <div class="pointer-events-none absolute top-1/2 -right-6 -translate-y-1/2 opacity-[0.06] <%= @event.place? ? "text-emerald-600" : "text-amber-600" %>"
+         role="img" aria-label="<%= @event.place? ? "Place to visit" : "Activity" %>">
+      <%= icon(@event.place? ? :flag : :bolt, classes: "h-40 w-40") %>
+    </div>
+
+    <div class="relative">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-2xl leading-none"><%= @event.display_emoji %></span>
+        <h1 class="text-2xl font-bold"><%= @event.name %></h1>
+        <span class="suggestion-chip"><%= @event.place? ? "Place" : "Activity" %></span>
+        <% if @event.suggested? %>
+          <span class="suggestion-chip">Suggested<% if @event.suggested_by %> · <%= @event.suggested_by.display_name %><% end %></span>
+        <% end %>
+      </div>
+
+      <dl class="mt-5 space-y-3 text-sm">
+        <div class="flex items-start gap-2">
+          <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+          <dd><%= @event.location.presence || content_tag(:span, "No location given", class: "italic text-app-muted") %></dd>
+        </div>
+        <% if (schedule = event_schedule(@event)) %>
+          <div class="flex items-start gap-2">
+            <%= icon(:clock, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+            <dd><%= schedule %></dd>
+          </div>
+        <% end %>
+        <div class="flex items-start gap-2">
+          <%= icon(:money, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+          <dd><%= @event.expected_price ? number_to_currency(@event.expected_price) : content_tag(:span, "No price set", class: "italic text-app-muted") %></dd>
+        </div>
+      </dl>
+
+      <% if @event.description.present? %>
+        <p class="mt-4 whitespace-pre-line"><%= @event.description %></p>
+      <% end %>
+
+      <%= render "reactions/breakdown", reactable: @event %>
+
+      <% if (manageable && @event.suggested?) || can_edit %>
+        <div class="mt-6 flex flex-wrap gap-2 border-t pt-4" style="border-color: var(--surface-border);">
+          <% if manageable && @event.suggested? %>
+            <%= button_to approve_event_path(@event), method: :patch, class: "btn btn-primary btn-sm" do %>
+              <%= icon(:check) %> Approve
+            <% end %>
+            <%= link_to edit_event_path(@event), class: "btn btn-muted btn-sm" do %>
+              <%= icon(:pencil) %> Edit
+            <% end %>
+            <%= button_to event_path(@event), method: :delete, class: "btn btn-muted btn-sm",
+                  form: { data: { turbo_confirm: "Dismiss this suggestion?" } } do %>
+              <%= icon(:x) %> Reject
+            <% end %>
+          <% elsif can_edit %>
+            <%= link_to edit_event_path(@event), class: "btn btn-muted btn-sm" do %>
+              <%= icon(:pencil) %> Edit
+            <% end %>
+            <%= button_to event_path(@event), method: :delete, class: "btn btn-danger btn-sm",
+                  form: { data: { turbo_confirm: event_delete_confirm(@event) } } do %>
+              <%= icon(:trash) %> <%= @event.suggested? ? "Withdraw" : "Remove" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

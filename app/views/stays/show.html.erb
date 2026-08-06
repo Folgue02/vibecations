@@ -1,0 +1,84 @@
+<% content_for :title, @stay.name %>
+<% breadcrumb "Vacations", vacations_path %>
+<% breadcrumb @vacation.name, vacation_path(@vacation) %>
+<% breadcrumb @stay.name %>
+
+<% manageable = @vacation.manages_events?(current_user) %>
+<% can_edit = @stay.editable_by?(current_user) %>
+
+<div class="max-w-2xl">
+  <div class="app-surface rounded-2xl border overflow-hidden">
+    <% if @stay.photos.attached? %>
+      <div class="flex overflow-x-auto snap-x snap-mandatory">
+        <% @stay.photos.each do |photo| %>
+          <%= image_tag photo, class: "h-64 w-full shrink-0 snap-center object-cover" %>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="h-40 w-full banner-gradient"></div>
+    <% end %>
+
+    <div class="p-6">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-2xl font-bold"><%= @stay.name %></h1>
+        <% if @stay.suggested? %>
+          <span class="suggestion-chip">Suggested<% if @stay.suggested_by %> · <%= @stay.suggested_by.display_name %><% end %></span>
+        <% end %>
+      </div>
+
+      <dl class="mt-5 space-y-3 text-sm">
+        <% if @stay.address.present? %>
+          <div class="flex items-start gap-2">
+            <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+            <dd><%= @stay.address %></dd>
+          </div>
+        <% end %>
+        <div class="flex items-start gap-2">
+          <%= icon(:clock, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+          <dd><%= @stay.start_date.strftime("%b %-d") %> → <%= @stay.end_date.strftime("%b %-d, %Y") %> · <%= pluralize(@stay.nights, "night") %></dd>
+        </div>
+        <div class="flex items-start gap-2">
+          <%= icon(:money, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+          <dd>
+            <% if @stay.price.present? %>
+              <%= number_to_currency(@stay.total_cost) %><% if @stay.per_day? %> <span class="text-app-muted">(<%= number_to_currency(@stay.price) %>/night)</span><% end %>
+            <% else %>
+              <span class="italic text-app-muted">No price set</span>
+            <% end %>
+          </dd>
+        </div>
+      </dl>
+
+      <% if @stay.description.present? %>
+        <p class="mt-4 whitespace-pre-line"><%= @stay.description %></p>
+      <% end %>
+
+      <%= render "reactions/breakdown", reactable: @stay %>
+
+      <% if (manageable && @stay.suggested?) || can_edit %>
+        <div class="mt-6 flex flex-wrap gap-2 border-t pt-4" style="border-color: var(--surface-border);">
+          <% if manageable && @stay.suggested? %>
+            <%= button_to approve_stay_path(@stay), method: :patch, class: "btn btn-primary btn-sm" do %>
+              <%= icon(:check) %> Approve
+            <% end %>
+            <%= link_to edit_stay_path(@stay), class: "btn btn-muted btn-sm" do %>
+              <%= icon(:pencil) %> Edit
+            <% end %>
+            <%= button_to stay_path(@stay), method: :delete, class: "btn btn-muted btn-sm",
+                  form: { data: { turbo_confirm: "Dismiss this suggestion?" } } do %>
+              <%= icon(:x) %> Reject
+            <% end %>
+          <% elsif can_edit %>
+            <%= link_to edit_stay_path(@stay), class: "btn btn-muted btn-sm" do %>
+              <%= icon(:pencil) %> Edit
+            <% end %>
+            <%= button_to stay_path(@stay), method: :delete, class: "btn btn-danger btn-sm",
+                  form: { data: { turbo_confirm: @stay.suggested? ? "Withdraw this suggestion?" : "Remove this stay?" } } do %>
+              <%= icon(:trash) %> <%= @stay.suggested? ? "Withdraw" : "Remove" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

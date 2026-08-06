@@ -227,17 +227,27 @@
         <div class="flex items-center gap-2 flex-wrap">
           <% if @events.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
           <% if can_add_content %>
-            <%= link_to new_vacation_event_path(@vacation), class: "btn btn-primary btn-sm" do %>
-              <%= icon(:plus) %> <%= can_manage_events ? "Add event" : "Suggest event" %>
+            <% verb = can_manage_events ? "Add" : "Suggest" %>
+            <%= link_to new_vacation_event_path(@vacation, kind: "place"), class: "btn btn-muted btn-sm" do %>
+              <%= icon(:flag) %> <%= verb %> place
+            <% end %>
+            <%= link_to new_vacation_event_path(@vacation, kind: "activity"), class: "btn btn-primary btn-sm" do %>
+              <%= icon(:plus) %> <%= verb %> activity
             <% end %>
           <% end %>
         </div>
       </div>
 
       <% if @events.empty? %>
-        <p class="text-app-muted">No events planned yet<%= can_add_content ? (can_manage_events ? ". Use “Add event” to plan the first place or activity." : ". Use “Suggest event” to propose one to the guides.") : "." %></p>
+        <p class="text-app-muted">Nothing planned yet<%= can_add_content ? (can_manage_events ? ". Add a place (a segment of the trip) or an activity." : ". Suggest a place or activity for the guides to approve.") : "." %></p>
       <% else %>
-        <%= render "vacations/timeline", events: @events, manageable: can_manage_events %>
+        <%# One chronological timeline: places expand inline into segments,
+            loose activities sit among them as ordinary cards — no separate
+            "unplaced" bucket, since a loose activity is perfectly valid. %>
+        <% top_level = @events.reject(&:parent_id) %>
+        <% children_by_parent = @events.group_by(&:parent_id) %>
+        <%= render "vacations/timeline", events: top_level, manageable: can_manage_events,
+              segments: children_by_parent, vacation: @vacation, can_add: can_add_content %>
       <% end %>
       </div><%# /events panel %>
 

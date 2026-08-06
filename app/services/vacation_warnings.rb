@@ -21,12 +21,24 @@ class VacationWarnings < Warnings
     "Planned spending is #{over} over the budget."
   end
 
+  check(:schedule) do |vacation|
+    # Containment is soft: an activity may sit outside its place's dates, but we
+    # nudge so it can be realigned (or the place's range widened).
+    misaligned = vacation.events.includes(:parent).select(&:misaligned_with_parent?)
+    next if misaligned.empty?
+
+    n = misaligned.size
+    "#{n} #{n == 1 ? 'activity falls' : 'activities fall'} outside their place's dates."
+  end
+
   check(:reactions) do |vacation|
-    reactions = EventReaction.where(event_id: vacation.events.select(:id))
+    # Trip-sentiment nudge is based on reactions to the itinerary (events), not
+    # accommodation.
+    reactions = Reaction.where(reactable_type: "Event", reactable_id: vacation.events.select(:id))
     total = reactions.count
     next if total < NEGATIVE_MOOD_FLOOR
 
-    negative = reactions.negative.count
+    negative = reactions.where(reaction: Event.reaction_keys_for(:negative)).count
     next unless negative * 100 >= total * NEGATIVE_MOOD_PERCENT
 
     share = (negative * 100.0 / total).round

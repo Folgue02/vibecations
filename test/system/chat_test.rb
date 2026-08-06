@@ -48,7 +48,7 @@ class ChatTest < ApplicationSystemTestCase
     click_button "Send"
 
     chip = find("#messages a.mention", text: "#Snorkeling")
-    assert_match %r{/vacations/#{@beach.id}#events\z}, chip[:href]
+    assert_match %r{/events/#{events(:snorkeling).id}\z}, chip[:href]
   end
 
   test "Enter selects the suggestion instead of submitting when the menu is open" do

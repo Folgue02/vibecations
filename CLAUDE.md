@@ -25,6 +25,10 @@ treat it as current, and prefer `DOMAIN.md` when the two disagree.
   not a bare `bin/rails server`. The watcher rebuilds CSS on save, so new Tailwind
   classes appear automatically. If you must run the server without the watcher,
   run `bin/rails tailwindcss:build` after introducing classes not already used.
+- **Never create git commits.** The maintainer commits by hand. Leave changes in
+  the working tree; at most, remind them to commit. This holds even if a task
+  seems to imply committing — do not run `git commit` (or `git flow` finish/
+  release steps that commit) unless explicitly told to in that message.
 - After any change with runtime surface, verify it: run `bin/rails test`,
   `bin/rails test:system`, and `bundle exec rubocop`, and make sure all are green
   before considering it done.

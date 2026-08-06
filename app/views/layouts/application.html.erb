@@ -3,7 +3,7 @@
     omit data-theme so CSS can follow the browser's prefers-color-scheme. %>
 <html<%= " data-theme=\"#{current_user.theme}\"".html_safe if current_user %>>
   <head>
-    <title><%= content_for(:title) || "Vibecations" %></title>
+    <title><%= content_for(:title) ? "Vibecations - #{content_for(:title)}" : "Vibecations" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Vibecations">
@@ -17,7 +17,6 @@
     <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
 
     <link rel="icon" href="/icon.png" type="image/png">
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
 
     <%# :app bundles app/assets/stylesheets/application.css and the compiled Tailwind build %>

@@ -153,8 +153,8 @@ class EventTest < ActiveSupport::TestCase
 
   test "reaction counts and reactors group by polarity" do
     event = @vacation.events.create!(name: "Museum")
-    event.event_reactions.create!(user: users(:alice), reaction: "fun")
-    event.event_reactions.create!(user: users(:bob), reaction: "boring")
+    event.reactions.create!(user: users(:alice), reaction: "fun")
+    event.reactions.create!(user: users(:bob), reaction: "boring")
     event.reload
 
     assert_equal 1, event.reaction_count(:positive)

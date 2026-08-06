@@ -1,0 +1,24 @@
+<%# Compact reaction summary for a card: positive/negative counts with reactor
+    avatars, plus the react trigger. The full per-type breakdown lives on the
+    reactable's detail page (see reactions/_breakdown). %>
+<% positive_users = reactable.reaction_users(:positive) %>
+<% negative_users = reactable.reaction_users(:negative) %>
+<% can_react = reactable.reactable?(current_user) %>
+<% if positive_users.any? || negative_users.any? || can_react %>
+  <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs relative">
+    <% if positive_users.any? %>
+      <span class="flex items-center gap-1.5">
+        <span class="font-medium">👍 <%= positive_users.size %></span>
+        <span class="flex -space-x-1"><%= reactor_avatars(positive_users) %></span>
+      </span>
+    <% end %>
+    <% if negative_users.any? %>
+      <span class="flex items-center gap-1.5">
+        <span class="font-medium">👎 <%= negative_users.size %></span>
+        <span class="flex -space-x-1"><%= reactor_avatars(negative_users) %></span>
+      </span>
+    <% end %>
+
+    <%= render "reactions/button", reactable: reactable %>
+  </div>
+<% end %>

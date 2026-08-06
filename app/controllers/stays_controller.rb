@@ -1,9 +1,17 @@
 class StaysController < ApplicationController
   before_action :set_vacation, only: [ :new, :create ]
-  before_action :set_stay, only: [ :edit, :update, :destroy, :approve ]
+  before_action :set_stay, only: [ :show, :edit, :update, :destroy, :approve ]
+  before_action :require_participant, only: :show
   before_action :require_contributor, only: [ :new, :create ]
   before_action :require_editor, only: [ :edit, :update, :destroy ]
   before_action :require_manager, only: :approve
+
+  # A read-only detail page any participant can open, whether or not they may
+  # edit it (the card only exposes editing). Reactors are preloaded so the
+  # reaction breakdown renders without an N+1.
+  def show
+    @stay = Stay.includes(reactions: :user).find(@stay.id)
+  end
 
   def new
     @stay = @vacation.stays.build
@@ -57,6 +65,10 @@ class StaysController < ApplicationController
   def set_stay
     @stay = Stay.find(params[:id])
     @vacation = @stay.vacation
+  end
+
+  def require_participant
+    head :forbidden unless @vacation.participant?(current_user)
   end
 
   def require_contributor

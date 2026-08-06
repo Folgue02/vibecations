@@ -21,6 +21,129 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "a tourist who cannot edit can still view an event's detail page" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    event = events(:snorkeling)
+    sign_in @carol
+    get event_path(event)
+    assert_response :success
+    assert_select "h1", text: event.name
+    # No edit affordance for a non-editor.
+    assert_select "a[href=?]", edit_event_path(event), count: 0
+  end
+
+  test "the detail page breaks down reactions by specific type and reactor" do
+    event = events(:snorkeling)
+    event.reactions.create!(user: @alice, reaction: "fun")
+    event.reactions.create!(user: @bob, reaction: "boring")
+    sign_in @bob
+    get event_path(event)
+    assert_response :success
+    assert_select "h2", text: "Reactions"
+    # Positives and negatives are shown under separate headings.
+    assert_select "p", text: /Positive/
+    assert_select "p", text: /Negative/
+    # Specific reaction types, not just polarity counts.
+    assert_select "li", text: /Fun/
+    assert_select "li", text: /Boring/
+    # And who left each one.
+    assert_match @alice.display_name, response.body
+    assert_match @bob.display_name, response.body
+  end
+
+  test "a stranger cannot view an event's detail page" do
+    event = events(:snorkeling)
+    sign_in @carol # not on this trip
+    get event_path(event)
+    assert_response :forbidden
+  end
+
+  test "an editor sees edit and remove on the detail page" do
+    event = events(:snorkeling)
+    sign_in @bob # guide
+    get event_path(event)
+    assert_response :success
+    assert_select "a[href=?]", edit_event_path(event)
+  end
+
+  test "the Add place and Add activity forms are distinct" do
+    @beach.events.create!(name: "Rome", kind: :place, all_day: true,
+                          starts_at: Date.new(2026, 8, 2), ends_at: Date.new(2026, 8, 4))
+    sign_in @bob
+
+    get new_vacation_event_path(@beach, kind: "place")
+    assert_response :success
+    assert_select "h1", text: "Add a place"
+    assert_select "input[name=?]", "event[start_on]"                # date range
+    assert_select "select[name=?]", "event[parent_id]", count: 0     # a place can't be nested
+
+    get new_vacation_event_path(@beach, kind: "activity")
+    assert_response :success
+    assert_select "h1", text: "Add an activity"
+    assert_select "select[name=?]", "event[parent_id]"               # can be grouped under a place
+  end
+
+  test "a place is created from a date range" do
+    sign_in @bob
+    assert_difference -> { @beach.events.count }, 1 do
+      post vacation_events_path(@beach), params: {
+        event: { name: "Rome", kind: "place", all_day: "1", end_mode: "end",
+                 start_on: "2026-08-02", end_on: "2026-08-04" }
+      }
+    end
+    place = @beach.events.order(:created_at).last
+    assert place.place?
+    assert place.all_day?
+    assert_equal Date.new(2026, 8, 2), place.starts_at.to_date
+    assert_equal Date.new(2026, 8, 4), place.ends_at.to_date
+  end
+
+  test "an activity can be created grouped under a place" do
+    place = @beach.events.create!(name: "Rome", kind: :place, all_day: true,
+                                  starts_at: Date.new(2026, 8, 2), ends_at: Date.new(2026, 8, 4))
+    sign_in @bob
+    assert_difference -> { @beach.events.count }, 1 do
+      post vacation_events_path(@beach), params: {
+        event: { name: "Colosseum", kind: "activity", parent_id: place.id, start_at_local: "2026-08-02T10:00" }
+      }
+    end
+    assert_equal place, @beach.events.order(:created_at).last.parent
+  end
+
+  test "the new-activity form can be pre-grouped under a place" do
+    place = @beach.events.create!(name: "Rome", kind: :place, all_day: true,
+                                  starts_at: Date.new(2026, 8, 2), ends_at: Date.new(2026, 8, 4))
+    sign_in @bob
+    get new_vacation_event_path(@beach, parent_id: place.id)
+    assert_response :success
+    # The place is offered and pre-selected in the "part of a place" selector.
+    assert_select "select[name=?] option[selected][value=?]", "event[parent_id]", place.id.to_s
+  end
+
+  test "an activity cannot be grouped under a place from another trip" do
+    other = vacations(:mountains)
+    foreign = other.events.create!(name: "Peak", kind: :place, all_day: true,
+                                   starts_at: other.start_date, ends_at: other.start_date)
+    sign_in @bob
+    assert_no_difference -> { @beach.events.count } do
+      post vacation_events_path(@beach), params: {
+        event: { name: "Sneaky", kind: "activity", parent_id: foreign.id, start_at_local: "2026-08-02T10:00" }
+      }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  test "removing a place also removes the activities inside it" do
+    place = @beach.events.create!(name: "Rome", kind: :place, all_day: true,
+                                  starts_at: Date.new(2026, 8, 2), ends_at: Date.new(2026, 8, 4))
+    place.children.create!(name: "Colosseum", kind: :activity, vacation: @beach,
+                           starts_at: Time.zone.local(2026, 8, 2, 10))
+    sign_in @bob
+    assert_difference -> { Event.count }, -2 do
+      delete event_path(place)
+    end
+  end
+
   test "a member can add an event" do
     sign_in @bob
     assert_difference -> { @beach.events.count }, 1 do

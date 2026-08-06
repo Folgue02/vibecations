@@ -1,0 +1,45 @@
+require "application_system_test_case"
+
+class EventPlacesTest < ApplicationSystemTestCase
+  setup do
+    @beach = vacations(:beach) # Aug 1–8, author alice, guide bob
+    @rome = @beach.events.create!(name: "Rome", kind: :place, all_day: true,
+                                  starts_at: Date.new(2026, 8, 2), ends_at: Date.new(2026, 8, 4))
+    @rome.children.create!(name: "Colosseum", kind: :activity, vacation: @beach,
+                           starts_at: Time.zone.local(2026, 8, 2, 10))
+    # Loose activity, not in any place.
+    @beach.events.create!(name: "Airport pickup", kind: :activity,
+                          starts_at: Time.zone.local(2026, 8, 1, 9))
+    sign_in_as users(:bob)
+  end
+
+  test "places expand into segments with loose activities interleaved, no unplaced bucket" do
+    visit vacation_path(@beach)
+    click_button "Events"
+
+    assert_text "Rome"                  # segment card
+    assert_text "Colosseum"             # nested activity
+    assert_text "Airport pickup"        # loose activity, shown in the same timeline
+    assert_no_text(/not in a place/i)   # loose activities aren't segregated
+    # A segment offers adding an activity straight into it.
+    assert_link "Add activity"
+  end
+
+  test "a place card collapses to hide and show its activities" do
+    visit vacation_path(@beach)
+    click_button "Events"
+    assert_text "Colosseum" # expanded by default
+
+    find("[data-controller='disclosure']", text: "Rome")
+      .find("button[aria-label='Show or hide activities']").click
+    assert_no_text "Colosseum" # collapsed
+  end
+
+  test "an activity outside its place's dates is flagged on its card" do
+    @rome.children.create!(name: "Late trip", kind: :activity, vacation: @beach,
+                           starts_at: Time.zone.local(2026, 8, 6, 10)) # outside Aug 2–4
+    visit vacation_path(@beach)
+    click_button "Events"
+    assert_text "Outside Rome's dates" # per-card badge
+  end
+end

@@ -50,7 +50,7 @@ class User < ApplicationRecord
   # Vacations this user owns, and the ones they belong to as an accepted member.
   has_many :vacations, foreign_key: :author_id, inverse_of: :author, dependent: :destroy
   has_many :memberships, dependent: :destroy
-  has_many :event_reactions, dependent: :destroy
+  has_many :reactions, dependent: :destroy
   has_many :messages, dependent: :destroy
   has_many :conversation_reads, dependent: :destroy
   has_many :notifications, foreign_key: :recipient_id, inverse_of: :recipient, dependent: :destroy

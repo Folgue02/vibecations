@@ -7,11 +7,12 @@ class EventSuggestionsTest < ApplicationSystemTestCase
     @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
   end
 
-  test "a tourist is offered a Suggest event affordance" do
+  test "a tourist is offered Suggest place and activity affordances" do
     sign_in_as @carol
     visit vacation_path(@beach)
     click_button "Events"
-    assert_link "Suggest event"
+    assert_link "Suggest place"
+    assert_link "Suggest activity"
   end
 
   test "the guide sees suggestions and the filter hides/shows them" do

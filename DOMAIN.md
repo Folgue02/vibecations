@@ -98,20 +98,51 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 ## Events
 
 - An **event** is an itinerary item belonging to a vacation, of **kind**
-  activity or place (a label; either kind can name a location). It has a name,
-  optional emoji, optional location, optional expected price, and optional
-  description.
-- **Scheduling is flexible:** an event may be unscheduled, all-day (date, or a
-  date range), or timed (datetime). Extent is given as either an explicit end or
-  a duration (the other is derived). All event dates must fall within the
-  vacation's range.
-- On the trip page events render as a **day-grouped timeline** (with a noon
-  marker and an "unscheduled" group).
+  **activity** or **place**. It has a name, optional emoji, optional location,
+  optional expected price, and optional description.
+- **A place is a *container* — a multi-day segment of the trip** (a destination
+  like "Rome, Aug 2–4") that holds **activities**. **Activities** are the things
+  you do. Places and activities have separate **"Add place" / "Add activity"**
+  entry points and kind-specific forms; kind is fixed at creation (you can't flip
+  one into the other).
+- **Nesting is one level and optional:** an activity may be grouped **under a
+  place** (via the form's "Part of a place" selector) or stand on its own. A
+  place can't be nested in another place, and an activity can't contain anything.
+  Deleting a place **cascades** to its activities (the remove confirm says so).
+- **Scheduling:** a **place** is given as a **date range** (all-day, From/To). An
+  **activity** is flexible — unscheduled, all-day, or timed, with extent as an
+  explicit end or a duration. All event dates must fall within the vacation's
+  range.
+- **Containment is soft.** An activity whose date falls outside its place's dates
+  still shows, but is flagged with an **"Outside <place>'s dates"** badge and
+  counted in a **Schedule** warning — so you can realign it or widen the place.
+- The Events tab is **one chronological day-grouped timeline** (a single rail). A
+  **place** appears at its start date as a **collapsible card**: the header is the
+  place's own info (with react/edit), and its **activities are listed inside the
+  card body** (with a count + running total and an "Add activity" action), toggled
+  by a chevron. **Loose activities** (no place) sit in the same timeline among the
+  places, ordered by date — they're first-class, not segregated into a bucket.
 - The **kind** is shown by a faded background watermark on the card (amber bolt
-  for activities, green flag for places).
+  for activities, green flag for places). Each event shows an **emoji**; when none
+  is set it falls back to a kind default — a 📍 pin for an activity, a 🚩 flag for
+  a place.
 - While a trip is **on course**, a **newly created** event must start in the
   future; **existing** events can be edited freely (you might be tidying up what
   already happened mid-trip).
+
+### Detail pages (events & stays)
+
+- Every event and stay has a **read-only detail page** any participant can open
+  (author or accepted member of any role), whether or not they may edit it — the
+  card only exposes editing, so before this non-editors couldn't open an item at
+  all. The **card title links to it for everyone**.
+- The page shows the item's full data (kind badge, location, schedule, price,
+  description; a stay adds its photo gallery; both show their **reaction
+  breakdown**; a pending suggestion keeps its "Suggested · <proposer>" chip).
+  **Edit/Remove** — and
+  **Approve/Reject** on a pending suggestion — appear only for those allowed,
+  mirroring the card. Editing/removing is available from **both** the card and
+  the detail page.
 
 ### Suggestions (events & stays)
 
@@ -128,20 +159,32 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - **Suggested items don't count as real plan**: they're excluded from budget
   totals and don't cover nights for the stay warning until approved.
 
-### Event reactions
+### Reactions (events & stays)
 
-- Participants leave **one reaction per event** — positive or negative, never
-  both and never several. Choosing another switches it; choosing the current one
-  removes it.
-- Reactions come from a fixed catalog grouped by polarity (positive: Fun,
-  Relaxing, Entertaining, Worth it, Beautiful; negative: Boring, Tiring,
-  Repetitive, Overrated, Pricey).
+- Both **events and stays** can be reacted to (a shared, polymorphic mechanism —
+  the `Reactable` concern + `Reaction` model). Participants leave **one reaction
+  per item** — positive or negative, never both and never several. Choosing
+  another switches it; choosing the current one removes it.
+- Each type draws from **its own fixed catalog**, grouped by polarity:
+  - **Events** (about activities): positive — Fun, Relaxing, Entertaining, Worth
+    it, Beautiful; negative — Boring, Tiring, Repetitive, Overrated, Pricey.
+  - **Stays** (about accommodation): positive — Cozy, Clean, Pretty, Spacious,
+    Central; negative — Dirty, Cramped, Ugly, Noisy, Unsafe.
 - The card shows positive/negative **counts + reactor avatars** (up to 4, then a
-  `+N` tile). The picker lives in a modal opened from the card.
-- **When you can react** (`reactable?`): never once finished; during planning on
-  any event; while on course only on events that haven't happened yet
-  (unscheduled events count as not-yet-happened).
-- Reacting updates just that event's card in place (Turbo Stream, no reload).
+  `+N` tile). The picker lives in a modal opened from the card, offering that
+  item's catalog.
+- The **detail page** shows the full **breakdown**, split into **Positive** and
+  **Negative** groups: within each, every specific reaction that was left (emoji
+  + label) with the reactors' avatars **and names**, plus the overall 👍/👎
+  totals — so you can see not just how many liked it but which reaction each
+  person gave.
+- **When you can react** (`reactable?`): never once the trip is finished; during
+  planning on anything; while on course only on things that haven't happened yet
+  — for an event, one that hasn't started (unscheduled counts as not-yet); for a
+  stay, one you haven't checked into (start date still in the future).
+- Reacting updates just that item's card in place (Turbo Stream, no reload).
+- The **negative-mood trip warning** counts **event** reactions only (it's about
+  the itinerary), not stay reactions.
 
 ## Stays (accommodation)
 
@@ -211,7 +254,7 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   it's unambiguous (otherwise it stays plain text — use the picker to choose).
   Posted mentions render as highlighted chips: an `@user` is a plain chip
   (hovering shows their friend code) that notifies the person, while a
-  `#event`/`$stay` chip deep-links to that item's tab on the trip page. A
+  `#event`/`$stay` chip deep-links to that item's **detail page**. A
   reference whose target no longer exists shows as a muted broken chip.
 
 ## Notifications

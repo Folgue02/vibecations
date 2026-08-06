@@ -14,6 +14,25 @@ class VacationWarningsTest < ActiveSupport::TestCase
     assert_nil VacationWarnings.new(@vacation).by_category[:stays]
   end
 
+  test "warns when an activity falls outside its place's dates" do
+    place = @vacation.events.create!(name: "Rome", kind: :place, all_day: true,
+                                     starts_at: Date.new(2026, 8, 2), ends_at: Date.new(2026, 8, 4))
+    place.children.create!(name: "Inside", kind: :activity, vacation: @vacation,
+                           starts_at: Time.zone.local(2026, 8, 3, 10))
+    place.children.create!(name: "Outside", kind: :activity, vacation: @vacation,
+                           starts_at: Time.zone.local(2026, 8, 6, 10))
+    warnings = VacationWarnings.new(@vacation)
+    assert(warnings.by_category[:schedule]&.any? { |w| w.message.include?("outside their place's dates") })
+  end
+
+  test "no schedule warning when activities sit within their place" do
+    place = @vacation.events.create!(name: "Rome", kind: :place, all_day: true,
+                                     starts_at: Date.new(2026, 8, 2), ends_at: Date.new(2026, 8, 4))
+    place.children.create!(name: "Inside", kind: :activity, vacation: @vacation,
+                           starts_at: Time.zone.local(2026, 8, 3, 10))
+    assert_nil VacationWarnings.new(@vacation).by_category[:schedule]
+  end
+
   test "warns when planned spending exceeds the budget" do
     @vacation.update!(budget: 10)
     @vacation.expenses.create!(name: "Food", amount: 100)
@@ -55,6 +74,6 @@ class VacationWarningsTest < ActiveSupport::TestCase
   private
 
   def react(event, user, reaction)
-    EventReaction.create!(event: event, user: user, reaction: reaction)
+    event.reactions.create!(user: user, reaction: reaction)
   end
 end

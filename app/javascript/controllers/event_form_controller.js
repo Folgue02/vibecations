@@ -1,9 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Toggles the event form's scheduling inputs:
+// Toggles the activity form's scheduling inputs:
 //  - "All day" switches the start (and end) between date and datetime inputs,
 //    and the duration unit between days and hours.
 //  - The end mode ("none" / "duration" / "end") reveals the matching inputs.
+// (Places use a plain date range, so they don't attach this controller.)
 export default class extends Controller {
   static targets = [
     "allDay", "timedStart", "dateStart",
