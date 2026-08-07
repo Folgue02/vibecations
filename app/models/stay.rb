@@ -2,12 +2,17 @@
 # check-out end_date, dates only). Priced either per night or as a full total.
 class Stay < ApplicationRecord
   include Reactable
+  include Locatable
 
   belongs_to :vacation
   # Who proposed this, when it came in as a tourist's suggestion (nil otherwise).
   belongs_to :suggested_by, class_name: "User", optional: true
 
+  include ImageValidatable
+  # A wide banner-shaped cover, plus any number of extra free-aspect-ratio photos.
+  has_one_attached :cover_photo
   has_many_attached :photos
+  validates_image :cover_photo, :photos
 
   # Reaction catalog for stays (see Reactable) — tailored to accommodation, not
   # activities. Positive first, then negative.
@@ -71,8 +76,15 @@ class Stay < ApplicationRecord
     per_day? ? price * nights : price
   end
 
+  # The image that heads the stay: its cover if set, else the first extra photo.
   def main_photo
-    photos.first
+    cover_photo.attached? ? cover_photo : photos.first
+  end
+
+  # The extra (non-banner) photos: all of them when a cover is set, otherwise all
+  # but the first — which main_photo is already showing as the banner.
+  def extra_photos
+    cover_photo.attached? ? photos.to_a : photos.to_a.drop(1)
   end
 
   private

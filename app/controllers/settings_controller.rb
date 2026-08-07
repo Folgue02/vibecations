@@ -16,7 +16,19 @@ class SettingsController < ApplicationController
     end
   end
 
-  # Account section
+  # Profile section — everything shown on your public profile.
+  def profile
+  end
+
+  def update_profile
+    if current_user.update(profile_params)
+      redirect_to profile_settings_path, notice: "Profile updated."
+    else
+      render :profile, status: :unprocessable_entity
+    end
+  end
+
+  # Account section — friend code and privacy.
   def account
   end
 
@@ -34,7 +46,11 @@ class SettingsController < ApplicationController
     params.require(:user).permit(:theme)
   end
 
+  def profile_params
+    params.require(:user).permit(:nickname, :avatar, :bio, preferences: [])
+  end
+
   def account_params
-    params.require(:user).permit(:nickname, :avatar, :accepts_friend_requests)
+    params.require(:user).permit(:accepts_friend_requests)
   end
 end

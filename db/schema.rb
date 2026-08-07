@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_05_102940) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_07_074355) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -79,7 +79,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_05_102940) do
     t.datetime "ends_at"
     t.decimal "expected_price", precision: 10, scale: 2
     t.integer "kind", default: 0, null: false
+    t.decimal "latitude", precision: 10, scale: 6
     t.string "location"
+    t.decimal "longitude", precision: 10, scale: 6
     t.string "name", null: false
     t.bigint "parent_id"
     t.datetime "starts_at"
@@ -176,6 +178,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_05_102940) do
     t.datetime "created_at", null: false
     t.text "description"
     t.date "end_date", null: false
+    t.decimal "latitude", precision: 10, scale: 6
+    t.decimal "longitude", precision: 10, scale: 6
     t.string "name", null: false
     t.boolean "per_day", default: false, null: false
     t.decimal "price", precision: 10, scale: 2
@@ -190,11 +194,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_05_102940) do
 
   create_table "users", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.boolean "accepts_friend_requests", default: true, null: false
+    t.string "bio", limit: 300
     t.datetime "created_at", null: false
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
     t.string "friend_code", null: false
     t.string "nickname"
+    t.text "preferences"
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"

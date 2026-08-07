@@ -5,6 +5,7 @@
 # event_schedule helper for how this is presented.
 class Event < ApplicationRecord
   include Reactable
+  include Locatable
 
   belongs_to :vacation
   # Who proposed this, when it came in as a tourist's suggestion (nil for content

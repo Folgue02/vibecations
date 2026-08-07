@@ -16,9 +16,13 @@
     <div class="flex items-center gap-2 min-w-0">
       <% if @conversation.direct? %>
         <% other = @conversation.other_participant(current_user) %>
-        <%= user_avatar(other, classes: "h-8 w-8 text-xs") if other %>
+        <% if other %>
+          <%= link_to_profile(other, class: "shrink-0 hover:opacity-80") { user_avatar(other, classes: "h-8 w-8 text-xs") } %>
+        <% end %>
         <div class="min-w-0">
-          <h1 class="font-semibold truncate"><%= other ? name_with_code(other) : @conversation.title_for(current_user) %></h1>
+          <h1 class="font-semibold truncate">
+            <% if other %><%= link_to_profile(other, class: "hover:underline") { name_with_code(other) } %><% else %><%= @conversation.title_for(current_user) %><% end %>
+          </h1>
           <p class="text-xs text-app-muted">Direct message</p>
         </div>
       <% else %>

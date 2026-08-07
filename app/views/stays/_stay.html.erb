@@ -2,14 +2,10 @@
 <% can_edit = manageable || (stay.suggested? && stay.suggested_by_id == current_user&.id) %>
 <div id="<%= dom_id(stay) %>" data-suggested="<%= stay.suggested? %>"
      class="app-surface rounded-xl border overflow-hidden <%= "border-dashed" if stay.suggested? %>">
-  <% if stay.photos.attached? %>
-    <div class="flex overflow-x-auto snap-x snap-mandatory">
-      <% stay.photos.each do |photo| %>
-        <%= image_tag photo, class: "h-40 w-full shrink-0 snap-center object-cover" %>
-      <% end %>
-    </div>
+  <% if stay.main_photo %>
+    <%= image_tag stay.main_photo, class: "aspect-[7/2] w-full object-cover" %>
   <% else %>
-    <div class="h-40 w-full banner-gradient"></div>
+    <div class="aspect-[7/2] w-full banner-gradient"></div>
   <% end %>
 
   <div class="p-3 flex items-start justify-between gap-2">

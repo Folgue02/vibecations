@@ -12,7 +12,9 @@ class Vacation < ApplicationRecord
   has_many :expenses, dependent: :destroy
   has_many :conversations, dependent: :destroy
 
+  include ImageValidatable
   has_one_attached :banner_photo
+  validates_image :banner_photo
 
   # Lifecycle state. Transitions are author-driven and manual (see the guards
   # below); dates only gate whether a transition is allowed, never trigger it.
@@ -75,6 +77,16 @@ class Vacation < ApplicationRecord
     return nil if finish.nil?
 
     (finish - start_date).to_i + 1
+  end
+
+  # Days the trip has actually covered — for "time spent together" stats: the
+  # full span once finished, up to today while on course, and none while still
+  # planning (you haven't spent that time yet). Inclusive day count.
+  def days_spent(today = Date.current)
+    return 0 if planning? || start_date.nil?
+
+    finish = finished? ? (end_date || today) : today
+    [ (finish - start_date).to_i + 1, 0 ].max
   end
 
   # ---- Finances ----------------------------------------------------------

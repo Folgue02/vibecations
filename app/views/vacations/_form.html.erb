@@ -39,10 +39,10 @@
 
   <div>
     <%= f.label :banner_photo, class: "block text-sm font-medium text-app-muted" %>
-    <% if vacation.banner_photo.attached? %>
-      <%= image_tag vacation.banner_photo, class: "mt-2 rounded-xl max-h-32 w-auto object-cover" %>
-    <% end %>
-    <%= f.file_field :banner_photo, accept: "image/*", class: "mt-1 block w-full text-sm text-app-muted" %>
+    <div class="mt-1">
+      <%= render "shared/crop_upload", form: f, field: :banner_photo, ratio: 3.0, width: 1600, height: 533,
+            current: (vacation.banner_photo.attached? ? image_tag(vacation.banner_photo, class: "rounded-xl max-h-32 w-auto object-cover") : nil) %>
+    </div>
   </div>
 
   <% if vacation.new_record? && current_user.friends.any? %>
