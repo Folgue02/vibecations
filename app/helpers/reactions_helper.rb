@@ -10,7 +10,11 @@ module ReactionsHelper
   def reactor_avatars(users, limit: 4)
     shown = users.first(limit)
     overflow = users.size - shown.size
-    tiles = shown.map { |u| user_avatar(u, classes: "h-6 w-6 text-[10px] ring-1 ring-[color:var(--bg-base)]") }
+    tiles = shown.map do |u|
+      link_to_profile(u, class: "block", title: u.display_name) do
+        user_avatar(u, classes: "h-6 w-6 text-[10px] ring-1 ring-[color:var(--bg-base)]")
+      end
+    end
     if overflow.positive?
       tiles << content_tag(:span, "+#{overflow}",
         class: "h-6 w-6 rounded-lg grid place-items-center text-[10px] font-semibold theme-icon-tile ring-1 ring-[color:var(--bg-base)]")

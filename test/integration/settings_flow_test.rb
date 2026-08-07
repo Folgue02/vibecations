@@ -55,4 +55,28 @@ class SettingsFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_settings_path
     assert_not @alice.reload.accepts_friend_requests?
   end
+
+  test "updates the bio and travel vibes" do
+    sign_in @alice
+    # The checkbox helper submits a leading blank; it should be stripped.
+    patch account_settings_path, params: { user: { bio: "Sun seeker", preferences: [ "", "relaxing", "foodie" ] } }
+    assert_redirected_to account_settings_path
+    @alice.reload
+    assert_equal "Sun seeker", @alice.bio
+    assert_equal [ "relaxing", "foodie" ], @alice.preferences
+  end
+
+  test "unchecking every vibe clears them" do
+    sign_in @alice
+    @alice.update!(preferences: [ "relaxing" ])
+    patch account_settings_path, params: { user: { preferences: [ "" ] } } # nothing checked
+    assert_empty @alice.reload.preferences
+  end
+
+  test "rejects an unknown vibe tag" do
+    sign_in @alice
+    patch account_settings_path, params: { user: { preferences: [ "relaxing", "spelunking" ] } }
+    assert_response :unprocessable_entity
+    assert_empty @alice.reload.preferences
+  end
 end

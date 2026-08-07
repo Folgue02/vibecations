@@ -35,6 +35,6 @@ class SettingsController < ApplicationController
   end
 
   def account_params
-    params.require(:user).permit(:nickname, :avatar, :accepts_friend_requests)
+    params.require(:user).permit(:nickname, :avatar, :accepts_friend_requests, :bio, preferences: [])
   end
 end

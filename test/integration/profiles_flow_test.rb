@@ -43,6 +43,15 @@ class ProfilesFlowTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", friendships_path # the Add friend button
   end
 
+  test "a friend's profile offers an unfriend action" do
+    Friendship.create!(user: @alice, friend: @bob, status: :accepted)
+    sign_in @alice
+    get user_path(@bob)
+    assert_select "form[action=?]", friendship_path(@alice.friendship_with(@bob)) do
+      assert_select "input[name='_method'][value='delete']"
+    end
+  end
+
   test "your own profile offers editing in settings" do
     sign_in @bob
     get user_path(@bob)

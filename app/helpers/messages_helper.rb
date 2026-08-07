@@ -42,7 +42,7 @@ module MessagesHelper
     return tag.span("#{sigil}unknown", class: "mention mention-broken") if target.nil?
 
     case key
-    when "user"  then tag.span("@#{target.display_name}", class: "mention", title: "#{target.display_name} ##{target.friend_code}")
+    when "user"  then link_to("@#{target.display_name}", user_path(target), class: "mention", title: "#{target.display_name} ##{target.friend_code}")
     when "event" then link_to("##{target.name}", event_path(target), class: "mention")
     when "stay"  then link_to("$#{target.name}", stay_path(target), class: "mention")
     end

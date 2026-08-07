@@ -57,10 +57,10 @@
       <ul class="app-divide rounded-2xl border app-surface">
         <% @friend_requests.each do |request| %>
           <li class="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
-            <span class="flex items-center gap-2 min-w-0">
+            <%= link_to_profile(request.user, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
               <%= user_avatar(request.user, classes: "h-9 w-9 text-sm") %>
               <span class="truncate"><%= request.user.display_name %></span>
-            </span>
+            <% end %>
             <div class="flex gap-2 shrink-0">
               <%= button_to accept_friendship_path(request), method: :patch, class: "btn btn-primary btn-sm" do %>
                 <%= icon(:check) %> Accept

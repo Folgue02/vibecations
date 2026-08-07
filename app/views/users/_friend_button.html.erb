@@ -6,7 +6,12 @@
     <%= icon(:pencil) %> Edit profile
   <% end %>
 <% when :friends %>
-  <span class="btn btn-ghost btn-sm cursor-default"><%= icon(:check) %> Friends</span>
+  <%# Shows the friendship and, on click, offers to end it. %>
+  <%= button_to friendship_path(profile.friendship), method: :delete, class: "btn btn-ghost btn-sm group",
+        form: { data: { turbo_confirm: "Remove #{profile.name} from your friends?" } } do %>
+    <span class="group-hover:hidden inline-flex items-center gap-1"><%= icon(:check) %> Friends</span>
+    <span class="hidden group-hover:inline-flex items-center gap-1" style="color: var(--danger)"><%= icon(:x) %> Unfriend</span>
+  <% end %>
 <% when :request_sent %>
   <span class="btn btn-ghost btn-sm cursor-default text-app-muted">Request sent</span>
 <% when :request_received %>

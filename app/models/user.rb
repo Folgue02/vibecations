@@ -38,6 +38,7 @@ class User < ApplicationRecord
   # FriendshipsController). Assigned once, on creation.
   before_validation :assign_friend_code, on: :create
   before_save :normalize_nickname
+  before_validation :normalize_preferences
 
   # Square profile picture, served at its original size (no image processor
   # required — see the banner_photo note on Vacation).
@@ -218,6 +219,11 @@ class User < ApplicationRecord
 
   def normalize_nickname
     self.nickname = nickname.presence&.strip
+  end
+
+  # Drop the blank the checkbox helper submits (and any dupes) before validating.
+  def normalize_preferences
+    self.preferences = Array(preferences).compact_blank.uniq
   end
 
   def preferences_are_known

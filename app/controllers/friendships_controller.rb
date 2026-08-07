@@ -49,7 +49,7 @@ class FriendshipsController < ApplicationController
   # dismiss a received one).
   def destroy
     @friendship.destroy
-    redirect_to friendships_path, notice: "Friendship removed."
+    redirect_back fallback_location: friendships_path, notice: "Friendship removed."
   end
 
   private

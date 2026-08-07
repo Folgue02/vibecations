@@ -31,10 +31,10 @@
         <ul class="app-divide rounded-2xl border app-surface">
           <% @friends.each do |friend| %>
             <li class="flex items-center justify-between gap-2 p-3 text-sm">
-              <span class="flex items-center gap-2 min-w-0">
+              <%= link_to_profile(friend, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
                 <%= user_avatar(friend, classes: "h-9 w-9 text-sm") %>
                 <span class="truncate"><%= friend.display_name %></span>
-              </span>
+              <% end %>
               <div class="flex items-center gap-2 shrink-0">
                 <%= button_to direct_conversations_path, params: { with_user_id: friend.id },
                       class: "btn btn-muted btn-sm" do %>
@@ -62,10 +62,10 @@
         <ul class="app-divide rounded-2xl border app-surface">
           <% @received_requests.each do |request| %>
             <li class="flex items-center justify-between gap-2 p-3 text-sm">
-              <span class="flex items-center gap-2 min-w-0">
+              <%= link_to_profile(request.user, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
                 <%= user_avatar(request.user, classes: "h-9 w-9 text-sm") %>
                 <span class="truncate"><%= request.user.display_name %></span>
-              </span>
+              <% end %>
               <div class="flex gap-2 shrink-0">
                 <%= button_to accept_friendship_path(request), method: :patch, class: "btn btn-primary btn-sm" do %>
                   <%= icon(:check) %> Accept
@@ -88,10 +88,10 @@
         <ul class="app-divide rounded-2xl border app-surface">
           <% @sent_requests.each do |request| %>
             <li class="flex items-center justify-between gap-2 p-3 text-sm">
-              <span class="flex items-center gap-2 min-w-0">
+              <%= link_to_profile(request.friend, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
                 <%= user_avatar(request.friend, classes: "h-9 w-9 text-sm") %>
                 <span class="truncate"><%= request.friend.public_name %> <span class="text-app-muted">· pending</span></span>
-              </span>
+              <% end %>
               <%= button_to friendship_path(request), method: :delete, class: "btn btn-danger btn-sm shrink-0" do %>
                 <%= icon(:x) %> Cancel
               <% end %>

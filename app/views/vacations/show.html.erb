@@ -381,10 +381,10 @@
       <ul class="space-y-2 text-sm">
         <%# Author %>
         <li class="flex items-center justify-between gap-2">
-          <span class="flex items-center gap-2 min-w-0">
+          <%= link_to_profile(@vacation.author, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
             <%= user_avatar(@vacation.author, classes: "h-8 w-8 text-xs") %>
             <span class="truncate"><%= name_with_code(@vacation.author) %></span>
-          </span>
+          <% end %>
           <div class="flex items-center gap-1.5 shrink-0">
             <% unless @vacation.author == current_user %>
               <%= button_to direct_conversations_path, params: { with_user_id: @vacation.author_id },
@@ -399,10 +399,10 @@
         <%# Accepted members, guides first %>
         <% @vacation.accepted_memberships.includes(user: { avatar_attachment: :blob }).order(role: :desc).each do |membership| %>
           <li class="flex flex-wrap items-center justify-between gap-2">
-            <span class="flex items-center gap-2 min-w-0">
+            <%= link_to_profile(membership.user, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
               <%= user_avatar(membership.user, classes: "h-8 w-8 text-xs") %>
               <span class="truncate"><%= name_with_code(membership.user) %></span>
-            </span>
+            <% end %>
             <div class="flex items-center gap-1.5 shrink-0">
               <% unless membership.user == current_user %>
                 <%= button_to direct_conversations_path, params: { with_user_id: membership.user_id },

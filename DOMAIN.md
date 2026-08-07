@@ -47,6 +47,24 @@ being underway, to finished.
   pending request. Requests are actionable from the Friends page and the
   Notification centre.
 
+## User profiles
+
+- Every user has a **public profile** at `/users/<friend_code>`, reachable by
+  clicking their name or avatar anywhere (member lists, friends, requests, chat
+  @mentions, reactor avatars). **Email is never shown** — the name always uses
+  `public_name`.
+- **Everyone sees:** avatar, name, a short **bio**, and self-declared **travel
+  vibe tags** (Relaxing, Cultural, Foodie…). Bio + tags are edited in
+  **Settings → Account**.
+- **Friends additionally see** a *You & X* panel: **vacations together**, **days
+  together** (summed durations of shared trips that are finished or on-course —
+  planning trips don't count), **friends in common** (as avatars), the shared-trip
+  list, and the member-since date.
+- A **state-aware friend button**: your own profile → *Edit profile*; already
+  friends → *Friends*; a request pending → *Request sent* / *Accept request*;
+  otherwise → *Add friend* (which preserves the silent request opt-out — the
+  button behaves the same whether or not they accept requests).
+
 ## Vacations
 
 - A **vacation** (trip) is owned by its **author** and has a name, description,

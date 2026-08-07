@@ -88,6 +88,15 @@ module ApplicationHelper
     safe_join([ user.display_name, " ", friend_code_tag(user) ])
   end
 
+  # Wraps content (or a user's name) in a link to their profile. Use the block
+  # form to make an avatar/name markup clickable; the plain form links the name.
+  def link_to_profile(user, html_options = {}, &block)
+    return "" if user.nil?
+    return link_to(user_path(user), html_options, &block) if block
+
+    link_to user.display_name, user_path(user), html_options
+  end
+
   def user_avatar(user, classes: "h-8 w-8 text-sm")
     if user.avatar.attached?
       # Host-relative path (not image_tag's default _url) so avatars also resolve
