@@ -32,9 +32,14 @@
   </div>
 
   <div class="grid gap-3 sm:grid-cols-2">
-    <div>
+    <div class="relative" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
       <%= f.label :location, "Location (optional)", class: "block text-sm text-app-muted" %>
-      <%= f.text_field :location, placeholder: "e.g. Coral Bay", class: field %>
+      <%= f.text_field :location, placeholder: "e.g. Coral Bay", class: field, autocomplete: "off",
+            data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
+      <%= f.hidden_field :latitude, data: { "location-autocomplete-target": "latitude" } %>
+      <%= f.hidden_field :longitude, data: { "location-autocomplete-target": "longitude" } %>
+      <ul data-location-autocomplete-target="results" hidden
+          class="menu-panel absolute z-20 left-0 right-0 mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
     </div>
     <div>
       <%= f.label :expected_price, "Expected price (optional)", class: "block text-sm text-app-muted" %>

@@ -42,6 +42,22 @@ class GeocodingTest < ActiveSupport::TestCase
     assert_empty Geocoding::Maptiler.new(api_key: "k", http: raising_http).search("Rome")
   end
 
+  test "Photon builds a labelled Result from a named POI feature (coords are lng,lat)" do
+    body = { features: [ { geometry: { coordinates: [ 2.2945, 48.8584 ] },
+                           properties: { name: "Eiffel Tower", city: "Paris", country: "France" } } ] }.to_json
+    result = Geocoding::Photon.new(http: fake_http(body)).search("Eiffel Tower").first
+    assert_equal "Eiffel Tower, Paris, France", result.label
+    assert_in_delta 48.8584, result.latitude, 0.0001
+    assert_in_delta 2.2945, result.longitude, 0.0001
+  end
+
+  test "Photon labels a plain address and never raises on failure" do
+    body = { features: [ { geometry: { coordinates: [ 1, 2 ] },
+                           properties: { housenumber: "5", street: "Main St", city: "Springfield" } } ] }.to_json
+    assert_equal "5 Main St, Springfield", Geocoding::Photon.new(http: fake_http(body)).search("x").first.label
+    assert_empty Geocoding::Photon.new(http: raising_http).search("x")
+  end
+
   private
 
   def with_provider(provider)

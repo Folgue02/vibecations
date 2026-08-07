@@ -2,6 +2,7 @@
 # check-out end_date, dates only). Priced either per night or as a full total.
 class Stay < ApplicationRecord
   include Reactable
+  include Locatable
 
   belongs_to :vacation
   # Who proposed this, when it came in as a tourist's suggestion (nil otherwise).

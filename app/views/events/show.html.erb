@@ -44,6 +44,10 @@
         <p class="mt-4 whitespace-pre-line"><%= @event.description %></p>
       <% end %>
 
+      <% if @event.located? %>
+        <div class="mt-5"><%= render "maps/map", markers: [ event_map_marker(@event) ], class: "h-56" %></div>
+      <% end %>
+
       <%= render "reactions/breakdown", reactable: @event %>
 
       <% if (manageable && @event.suggested?) || can_edit %>

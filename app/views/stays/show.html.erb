@@ -53,6 +53,10 @@
         <p class="mt-4 whitespace-pre-line"><%= @stay.description %></p>
       <% end %>
 
+      <% if @stay.located? %>
+        <div class="mt-5"><%= render "maps/map", markers: [ stay_map_marker(@stay) ], class: "h-56" %></div>
+      <% end %>
+
       <%= render "reactions/breakdown", reactable: @stay %>
 
       <% if (manageable && @stay.suggested?) || can_edit %>

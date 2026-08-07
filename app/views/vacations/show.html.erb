@@ -148,6 +148,9 @@
             <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none" title="Pending suggestions"><%= n %></span>
           <% end %>
         </button>
+        <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="map" data-action="tabs#select">
+          <%= icon(:pin, classes: "h-4 w-4") %> Map
+        </button>
         <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="finances" data-action="tabs#select">
           <%= icon(:money, classes: "h-4 w-4") %> Finances
         </button>
@@ -285,6 +288,18 @@
       </div>
 
       <%# ---- Finances panel ---- %>
+      <div data-tabs-target="panel" data-tab-name="map" class="space-y-4" hidden>
+        <% located_events = @events.select(&:located?) %>
+        <% located_stays = @stays.select(&:located?) %>
+        <% if located_events.any? || located_stays.any? %>
+          <% markers = located_events.map { |e| event_map_marker(e) } + located_stays.map { |s| stay_map_marker(s) } %>
+          <%= render "maps/map", markers: markers, class: "h-[32rem]" %>
+          <p class="text-xs text-app-muted">🟢 Places · 🟠 Activities · 🔵 Stays</p>
+        <% else %>
+          <p class="text-app-muted">No locations pinned yet. Add a place, activity, or stay with a location and it'll show up here.</p>
+        <% end %>
+      </div>
+
       <div data-tabs-target="panel" data-tab-name="finances" class="space-y-4" hidden>
         <% if can_manage_events %>
           <div class="flex justify-end">

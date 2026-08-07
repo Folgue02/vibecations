@@ -201,6 +201,24 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   *Events → Suggestions*); suggested stays don't count toward the budget or
   cover nights until a guide approves them.
 
+## Maps & locations
+
+- Events and stays carry an optional **location/address** with **coordinates**.
+  Typing in the location field brings up **autocomplete suggestions** (place
+  search); picking one fills the text and stores the latitude/longitude. Editing
+  the text afterwards clears the coordinates so a pin never disqualifies its
+  label.
+- Geocoding runs through a **provider abstraction** (`Geocoding`), so the search
+  provider is swappable in one place. The active provider is **Photon** (OSM-based,
+  good POI/landmark coverage, no API key); lookups go through a cached, auth-only
+  **`/geocode` proxy**. Tests use a network-free stub. This is **independent of the
+  map tiles** (still MapTiler) — the geocoder and the tile source are separate.
+- Anything with coordinates shows a **mini-map** on its detail page, and the
+  vacation page has a **Map tab** plotting every located event and stay —
+  colour-coded (green place, amber activity, indigo stay), each pin linking to
+  its detail page. Maps render with **Leaflet**; the tile provider is centralised
+  in one helper (also swappable).
+
 ## Expenses & finances
 
 - An **expense** is a free-form planned budget line (e.g. "Food", "Gifts") with

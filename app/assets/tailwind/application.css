@@ -543,3 +543,22 @@
   }
 }
 
+/* Map marker pin (Leaflet divIcon) — a coloured, emoji-bearing dot. */
+.map-pin {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  line-height: 1;
+}
+/* Leaflet panes must sit under the app's sticky navbar / dropdowns. */
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 0;
+}
+

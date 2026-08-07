@@ -91,6 +91,7 @@ class EventsController < ApplicationController
   def event_params
     params.require(:event).permit(
       :name, :emoji, :description, :kind, :location, :expected_price, :parent_id,
+      :latitude, :longitude,
       :all_day, :start_on, :start_at_local, :end_mode, :duration_amount, :end_on, :end_at_local
     )
   end
