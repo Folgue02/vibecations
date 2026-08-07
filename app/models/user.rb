@@ -42,7 +42,9 @@ class User < ApplicationRecord
 
   # Square profile picture, served at its original size (no image processor
   # required — see the banner_photo note on Vacation).
+  include ImageValidatable
   has_one_attached :avatar
+  validates_image :avatar
 
   # Name shown wherever this user appears; email is kept private and only used
   # as a fallback until a nickname is set.

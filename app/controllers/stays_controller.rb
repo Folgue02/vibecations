@@ -85,7 +85,7 @@ class StaysController < ApplicationController
 
   def stay_params
     params.require(:stay).permit(:name, :address, :description, :start_date, :end_date, :price, :per_day,
-                                 :latitude, :longitude)
+                                 :latitude, :longitude, :cover_photo)
   end
 
   # Photos are attached separately so uploading more on edit appends rather than

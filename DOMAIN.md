@@ -20,8 +20,8 @@ being underway, to finished.
   and, because it's unique, to tell apart people who share a display name. It's
   shown muted next to names in identity/roster spots (member lists, the DM inbox
   and header) and in the mention picker.
-- Users can upload a square **avatar** (served at original size; no image
-  processing). Without one, they get a **generated tile**: their initials on a
+- Users can upload a square **avatar** (cropped to 1:1 in-browser before upload —
+  see *Image uploads*). Without one, they get a **generated tile**: their initials on a
   colour derived from their name (stable — the same name always maps to the same
   colour), shown consistently everywhere an avatar appears.
 - **Display names:**
@@ -213,7 +213,12 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   (dates only), and an optional price.
 - Price is either a flat **total** or **per night** (`per_day`); `total_cost`
   and `nights` derive the cost (a same-day stay counts as 1 night).
-- Stays can have **photos** (shown as a carousel; original-size).
+- Stays can have a wide **cover photo** (a banner at the top of the stay card and
+  page) plus any number of extra **photos** of any shape, shown as a scrollable
+  gallery strip below the banner. If there's no cover, the first extra photo is
+  promoted to the banner. Clicking any gallery photo opens it in an in-page
+  **lightbox** — a full-size popup with prev/next arrows (and ← / → keys) to page
+  through the set.
 - Stay dates must fall within the vacation's range.
 - Tourists can **suggest** stays the same way they suggest events (see
   *Events → Suggestions*); suggested stays don't count toward the budget or
@@ -347,3 +352,24 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   suggestions), and Turbo Streams for in-place updates (e.g. event reactions).
   No front-end framework.
 - Inline SVG icons via the `icon(name)` helper; tabs deep-link via the URL hash.
+
+### Image uploads
+
+- Every image upload (avatars, vacation banners, stay photos) goes through a
+  shared **client-side cropper** (Cropper.js, vendored) before the file leaves the
+  browser. Picking a file opens a modal locked to the upload's required aspect
+  ratio — 1:1 for avatars, 3:1 for vacation banners, 3.5:1 for a stay's cover
+  banner — or **free-form** when no ratio is required (a stay's extra photos keep
+  whatever shape you crop). The confirmed crop is **downscaled to a per-upload
+  pixel cap and re-encoded as WebP** (so the stored original is already
+  right-sized; there is no separate variant or thumbnail system). Multi-photo
+  uploads (a stay's extra photos) crop each selected photo in sequence.
+- After cropping, a **thumbnail preview** of what will be uploaded is shown next
+  to the field; for single-image uploads (avatar, banner) the existing picture is
+  hidden once a new crop is chosen, so only the pending image is shown. On the
+  stay form, current photos are shown as a grid where each has a **red ✕ badge**
+  in its corner to mark it for removal on save.
+- The cropper is UX only; the real guard is server-side. The `ImageValidatable`
+  concern (`validates_image`) rejects any attachment that isn't a PNG/JPEG/WebP/GIF
+  or exceeds the size cap, so a request that bypasses the browser still can't store
+  an unsupported or oversized file.

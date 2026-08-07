@@ -12,7 +12,9 @@ class Vacation < ApplicationRecord
   has_many :expenses, dependent: :destroy
   has_many :conversations, dependent: :destroy
 
+  include ImageValidatable
   has_one_attached :banner_photo
+  validates_image :banner_photo
 
   # Lifecycle state. Transitions are author-driven and manual (see the guards
   # below); dates only gate whether a transition is allowed, never trigger it.

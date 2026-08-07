@@ -1,0 +1,37 @@
+<%# Reusable cropping image upload. Locals:
+      form, field           – the form builder + attachment attribute
+      ratio, width, height  – locked aspect ratio + output size cap (px);
+                              a 0 / blank ratio means free-form cropping
+      multiple              – (optional) allow selecting several (has_many)
+      current               – (optional) HTML for the existing image; hidden
+                              automatically once a new crop is chosen %>
+<div data-controller="crop-upload"
+     data-crop-upload-ratio-value="<%= ratio.to_f %>"
+     data-crop-upload-width-value="<%= width %>"
+     data-crop-upload-height-value="<%= height %>">
+  <% if local_assigns[:current].present? %>
+    <div data-crop-upload-target="current" class="mb-2"><%= current %></div>
+  <% end %>
+  <div data-crop-upload-target="preview" class="flex flex-wrap gap-2 mb-2 empty:hidden"></div>
+
+  <%= form.file_field field, accept: "image/png,image/jpeg,image/webp,image/gif",
+        multiple: local_assigns.fetch(:multiple, false),
+        class: "block w-full text-sm text-app-muted",
+        data: { "crop-upload-target": "input", action: "crop-upload#select" } %>
+
+  <dialog data-crop-upload-target="dialog" class="app-modal" style="width: min(42rem, calc(100vw - 2rem))">
+    <div class="p-4 space-y-3">
+      <div class="rounded-lg overflow-hidden" style="height: 22rem; background: rgba(0,0,0,0.35)">
+        <img data-crop-upload-target="image" class="block max-w-full" alt="Crop preview">
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="crop-upload#cancel">
+          <%= icon(:x) %> Cancel
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="crop-upload#confirm">
+          <%= icon(:check) %> Use photo
+        </button>
+      </div>
+    </div>
+  </dialog>
+</div>

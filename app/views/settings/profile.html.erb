@@ -18,12 +18,10 @@
           <%= link_to "View profile", user_path(current_user), class: "btn btn-ghost btn-sm shrink-0" %>
         </div>
 
-        <div class="flex items-center gap-5">
-          <%= user_avatar(current_user, classes: "h-24 w-24 text-3xl") %>
-          <div>
-            <%= f.file_field :avatar, accept: "image/*", class: "block w-full text-sm text-app-muted" %>
-            <p class="text-app-muted text-xs mt-2">Square images look best. JPG, PNG or GIF.</p>
-          </div>
+        <div class="flex-1 min-w-0">
+          <%= render "shared/crop_upload", form: f, field: :avatar, ratio: 1, width: 512, height: 512,
+                current: user_avatar(current_user, classes: "h-24 w-24 text-3xl") %>
+          <p class="text-app-muted text-xs mt-2">Pick a photo and crop it to a square.</p>
         </div>
 
         <div>
