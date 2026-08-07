@@ -8,9 +8,28 @@ class User < ApplicationRecord
   # [data-theme] token definitions in app/assets/tailwind/application.css.
   THEMES = %w[light dark sakura dark_sakura tropical deep_sea].freeze
 
+  # Self-declared "vibe" tags shown on the profile (key => labelled emoji).
+  VIBES = {
+    "relaxing"    => "🌴 Relaxing",
+    "adventurous" => "🧗 Adventurous",
+    "exotic"      => "🏝️ Exotic",
+    "cultural"    => "🏛️ Cultural",
+    "nature"      => "🌲 Nature",
+    "party"       => "🎉 Party",
+    "foodie"      => "🍜 Foodie",
+    "roadtrip"    => "🚗 Road trips",
+    "budget"      => "💸 Budget",
+    "luxury"      => "✨ Luxury"
+  }.freeze
+
+  # Vibe tags are stored as a JSON array of VIBES keys.
+  serialize :preferences, coder: JSON, type: Array
+
   validates :theme, inclusion: { in: THEMES }
   validates :nickname, length: { maximum: 40 }, allow_blank: true
   validates :friend_code, presence: true, uniqueness: true
+  validates :bio, length: { maximum: 300 }, allow_blank: true
+  validate :preferences_are_known
 
   # A short, shareable code others use to send friend requests (see
   # FriendshipsController). Assigned once, on creation.
@@ -126,6 +145,34 @@ class User < ApplicationRecord
     vacations.ids | joined_vacations.ids
   end
 
+  # ---- Profile ------------------------------------------------------------
+
+  # Labelled vibe tags this user has selected, in catalog order.
+  def preference_labels
+    VIBES.values_at(*Array(preferences)).compact
+  end
+
+  # Vacations both users take part in.
+  def shared_vacations_with(other)
+    return Vacation.none if other.nil?
+
+    Vacation.where(id: participating_vacation_ids & other.participating_vacation_ids)
+  end
+
+  # Days spent together across shared trips — full span for finished trips, up
+  # to today for on-course ones, none for still-planning ones (see
+  # Vacation#days_spent).
+  def days_together_with(other)
+    shared_vacations_with(other).sum(&:days_spent)
+  end
+
+  # Friends both users have in common.
+  def common_friends_with(other)
+    return User.none if other.nil?
+
+    User.where(id: friends.ids & other.friends.ids)
+  end
+
   # This user's direct conversations, most recently active first.
   def direct_conversations
     Conversation.direct
@@ -168,6 +215,11 @@ class User < ApplicationRecord
 
   def normalize_nickname
     self.nickname = nickname.presence&.strip
+  end
+
+  def preferences_are_known
+    unknown = Array(preferences) - VIBES.keys
+    errors.add(:preferences, "contains unknown tags: #{unknown.join(', ')}") if unknown.any?
   end
 
   def accepted_friend_ids

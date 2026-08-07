@@ -77,6 +77,16 @@ class Vacation < ApplicationRecord
     (finish - start_date).to_i + 1
   end
 
+  # Days the trip has actually covered — for "time spent together" stats: the
+  # full span once finished, up to today while on course, and none while still
+  # planning (you haven't spent that time yet). Inclusive day count.
+  def days_spent(today = Date.current)
+    return 0 if planning? || start_date.nil?
+
+    finish = finished? ? (end_date || today) : today
+    [ (finish - start_date).to_i + 1, 0 ].max
+  end
+
   # ---- Finances ----------------------------------------------------------
   def budget_set?
     budget.present?
