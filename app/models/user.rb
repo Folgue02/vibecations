@@ -31,6 +31,9 @@ class User < ApplicationRecord
   validates :bio, length: { maximum: 300 }, allow_blank: true
   validate :preferences_are_known
 
+  # Profiles are addressed by friend code, not by sequential id.
+  def to_param = friend_code
+
   # A short, shareable code others use to send friend requests (see
   # FriendshipsController). Assigned once, on creation.
   before_validation :assign_friend_code, on: :create

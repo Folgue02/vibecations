@@ -1,0 +1,20 @@
+<%# The relationship CTA. `addable` never reveals a request opt-out — the create
+    action silently drops it if the recipient has disabled requests. %>
+<% case profile.friendship_state %>
+<% when :self %>
+  <%= link_to account_settings_path, class: "btn btn-muted btn-sm" do %>
+    <%= icon(:pencil) %> Edit profile
+  <% end %>
+<% when :friends %>
+  <span class="btn btn-ghost btn-sm cursor-default"><%= icon(:check) %> Friends</span>
+<% when :request_sent %>
+  <span class="btn btn-ghost btn-sm cursor-default text-app-muted">Request sent</span>
+<% when :request_received %>
+  <%= button_to accept_friendship_path(profile.friendship), method: :patch, class: "btn btn-primary btn-sm" do %>
+    <%= icon(:check) %> Accept request
+  <% end %>
+<% when :addable %>
+  <%= button_to friendships_path, params: { code: user.friend_code }, class: "btn btn-primary btn-sm" do %>
+    <%= icon(:plus) %> Add friend
+  <% end %>
+<% end %>

@@ -10,6 +10,9 @@ Rails.application.routes.draw do
   # Location autocomplete proxy (hides the provider key; signed-in only).
   get "geocode" => "geocode#index", as: :geocode
 
+  # Public profiles, addressed by friend code (see User#to_param).
+  resources :users, only: :show, param: :friend_code
+
   resource :settings, only: [ :show, :update ]
   get "settings/account", to: "settings#account", as: :account_settings
   patch "settings/account", to: "settings#update_account"
