@@ -2,7 +2,7 @@
     action silently drops it if the recipient has disabled requests. %>
 <% case profile.friendship_state %>
 <% when :self %>
-  <%= link_to account_settings_path, class: "btn btn-muted btn-sm" do %>
+  <%= link_to profile_settings_path, class: "btn btn-muted btn-sm" do %>
     <%= icon(:pencil) %> Edit profile
   <% end %>
 <% when :friends %>

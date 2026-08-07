@@ -52,10 +52,21 @@ class ProfilesFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "your own profile offers editing in settings" do
+  test "a friend's profile has a message button; a non-friend's does not" do
+    Friendship.create!(user: @alice, friend: @bob, status: :accepted)
+    sign_in @alice
+    get user_path(@bob)
+    assert_select "form[action=?]", direct_conversations_path # Message button
+
+    sign_in @carol # not a friend of bob
+    get user_path(@bob)
+    assert_select "form[action=?]", direct_conversations_path, count: 0
+  end
+
+  test "your own profile offers editing in profile settings" do
     sign_in @bob
     get user_path(@bob)
-    assert_select "a[href=?]", account_settings_path
+    assert_select "a[href=?]", profile_settings_path
   end
 
   test "an unknown friend code is not found" do
