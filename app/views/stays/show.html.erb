@@ -53,6 +53,7 @@
         <% if @stay.suggested? %>
           <span class="suggestion-chip">Suggested<% if @stay.suggested_by %> · <%= @stay.suggested_by.display_name %><% end %></span>
         <% end %>
+        <%= out_of_trip_badge(@stay) %>
       </div>
 
       <dl class="mt-5 space-y-3 text-sm">

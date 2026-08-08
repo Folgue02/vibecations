@@ -8,6 +8,17 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
     @beach = vacations(:beach)
   end
 
+  test "a stay outside the trip's dates is flagged with a warning badge" do
+    stay = @beach.stays.create!(name: "Hotel", start_date: @beach.start_date, end_date: @beach.end_date)
+    stay.update_columns(end_date: Date.new(2026, 9, 1)) # past the trip's end
+    sign_in @bob
+
+    get stay_path(stay)
+    assert_response :success
+    assert_select "span", text: /Outside trip dates/
+    assert_match "Move it back in range", response.body # the explanatory hover
+  end
+
   test "the stay form limits its date pickers to the trip's range" do
     sign_in @bob
     get new_vacation_stay_path(@beach)

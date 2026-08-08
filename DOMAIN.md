@@ -144,6 +144,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   narrowed even if children then fall outside; such an activity still shows, is
   flagged with an **"Outside <place>'s dates"** badge, and is counted in a
   **Schedule** warning — so you can realign it or widen the place.
+- Likewise, an event **or stay** whose dates fall outside the **trip's** range
+  (after the trip is narrowed) carries an **"Outside trip dates"** badge — a red
+  ⚠ chip on the card and detail page whose hover explains the range and the fix —
+  in addition to being counted in the **Trip dates** warning.
 - The Events tab is **one chronological day-grouped timeline** (a single rail). A
   **place** appears at its start date as a **collapsible card**: the header is the
   place's own info (with react/edit), and its **activities are listed inside the

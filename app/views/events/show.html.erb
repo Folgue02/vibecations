@@ -21,6 +21,7 @@
         <% if @event.suggested? %>
           <span class="suggestion-chip">Suggested<% if @event.suggested_by %> · <%= @event.suggested_by.display_name %><% end %></span>
         <% end %>
+        <%= out_of_trip_badge(@event) %>
       </div>
 
       <dl class="mt-5 space-y-3 text-sm">

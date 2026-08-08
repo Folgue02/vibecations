@@ -15,6 +15,7 @@
         <% if stay.suggested? %>
           <span class="suggestion-chip">Suggested<% if stay.suggested_by %> · <%= stay.suggested_by.display_name %><% end %></span>
         <% end %>
+        <%= out_of_trip_badge(stay) %>
       </div>
       <% if stay.address.present? %>
         <p class="text-sm text-app-muted mt-1 flex items-center gap-1">

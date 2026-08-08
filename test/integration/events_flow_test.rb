@@ -15,6 +15,27 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_select "form"
   end
 
+  test "an event outside the trip's dates is flagged with a warning badge" do
+    event = @beach.events.create!(name: "Early bird", kind: :activity, starts_at: Time.zone.local(2026, 8, 2, 9))
+    event.update_columns(starts_at: Time.zone.local(2026, 7, 20, 9)) # before the trip begins
+    sign_in @bob
+
+    get event_path(event)
+    assert_response :success
+    assert_select "span", text: /Outside trip dates/
+    assert_match "Move it back in range", response.body # the explanatory hover
+
+    get vacation_path(@beach) # and on its timeline card
+    assert_select "span", text: /Outside trip dates/
+  end
+
+  test "an in-range event shows no out-of-trip badge" do
+    @beach.events.create!(name: "On time", kind: :activity, starts_at: Time.zone.local(2026, 8, 2, 9))
+    sign_in @bob
+    get vacation_path(@beach)
+    assert_select "span", text: /Outside trip dates/, count: 0
+  end
+
   test "the place form limits its date pickers to the trip's range" do
     sign_in @bob
     get new_vacation_event_path(@beach, kind: "place")

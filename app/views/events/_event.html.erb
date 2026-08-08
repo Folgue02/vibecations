@@ -23,6 +23,7 @@
           Outside <%= event.parent.name %>'s dates
         </span>
       <% end %>
+      <%= out_of_trip_badge(event) %>
     </div>
     <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
       <%= icon(:pin, classes: "h-4 w-4 shrink-0") %>
