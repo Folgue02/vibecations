@@ -56,6 +56,32 @@
     --danger: #f87171;
   }
 
+  /* Auto dark for signed-out pages (home, login, signup): when no theme is
+     explicitly set on the document and the browser prefers dark, adopt the dark
+     palette. Signed-in users always carry a [data-theme], so their saved choice
+     — including an explicit "light" — is never overridden by the OS setting. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      color-scheme: dark;
+      --bg-base: #0b1120;
+      --app-bg:
+        radial-gradient(42rem 34rem at 100% -5%, #4338ca 0%, transparent 55%),
+        radial-gradient(34rem 34rem at 60% 10%, #6d28d9 0%, transparent 45%),
+        radial-gradient(40rem 30rem at 5% 115%, #0f766e 0%, transparent 58%),
+        linear-gradient(165deg, #0b1120, #0f1626);
+      --text: #e6e9ef;
+      --muted: #9aa6b8;
+      --surface: rgba(30, 41, 59, 0.62);
+      --surface-border: rgba(255, 255, 255, 0.09);
+      --field: rgba(15, 23, 42, 0.55);
+      --field-border: rgba(255, 255, 255, 0.14);
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --on-accent: #ffffff;
+      --danger: #f87171;
+    }
+  }
+
   /* Sakura — soft, cute, pink blossoms */
   [data-theme="sakura"] {
     color-scheme: light;
