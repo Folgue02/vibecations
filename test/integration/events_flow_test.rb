@@ -15,6 +15,14 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_select "form"
   end
 
+  test "the place form limits its date pickers to the trip's range" do
+    sign_in @bob
+    get new_vacation_event_path(@beach, kind: "place")
+    assert_response :success
+    assert_select "input[name='event[start_on]'][min='2026-08-01'][max='2026-08-08']"
+    assert_select "input[name='event[end_on]'][min='2026-08-01'][max='2026-08-08']"
+  end
+
   test "a stranger cannot open the new event page" do
     sign_in @carol
     get new_vacation_event_path(@beach)
@@ -276,5 +284,63 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
       delete event_path(event)
     end
     assert_redirected_to @beach
+  end
+
+  # ---- Adding activities under a suggested place -------------------------
+
+  def suggested_place
+    @beach.events.create!(kind: :place, name: "Rome", all_day: true,
+                          starts_at: "2026-08-04 00:00:00",
+                          status: :suggested, suggested_by: @carol)
+  end
+
+  test "a guide adding an activity under a suggested place approves that place" do
+    place = suggested_place
+    sign_in @bob # guide (manager)
+    post vacation_events_path(@beach),
+         params: { event: { kind: "activity", name: "Colosseum", parent_id: place.id } }
+    assert_redirected_to vacation_path(@beach)
+
+    activity = @beach.events.find_by!(name: "Colosseum")
+    assert activity.confirmed?, "a manager's activity is confirmed"
+    assert_equal place.id, activity.parent_id
+    assert place.reload.confirmed?, "the suggested parent place is approved along with it"
+  end
+
+  test "a guide can suggest an activity to leave the place unapproved" do
+    place = suggested_place
+    sign_in @bob
+    post vacation_events_path(@beach),
+         params: { suggest: "1", event: { kind: "activity", name: "Colosseum", parent_id: place.id } }
+    assert_redirected_to vacation_path(@beach)
+
+    activity = @beach.events.find_by!(name: "Colosseum")
+    assert activity.suggested?, "an explicitly-suggested activity stays a suggestion"
+    assert_equal @bob.id, activity.suggested_by_id
+    assert place.reload.suggested?, "the place stays suggested"
+  end
+
+  test "adding an activity under an already-confirmed place leaves the place confirmed" do
+    place = @beach.events.create!(kind: :place, name: "Rome", all_day: true,
+                                  starts_at: "2026-08-04 00:00:00", status: :confirmed)
+    sign_in @bob
+    post vacation_events_path(@beach),
+         params: { event: { kind: "activity", name: "Colosseum", parent_id: place.id } }
+
+    assert @beach.events.find_by!(name: "Colosseum").confirmed?
+    assert place.reload.confirmed?
+  end
+
+  test "the new activity form warns when the parent place is only suggested, unless suggesting" do
+    place = suggested_place
+    sign_in @bob
+
+    get new_vacation_event_path(@beach, kind: "activity", parent_id: place.id)
+    assert_response :success
+    assert_match(/only a suggestion/i, response.body)
+
+    get new_vacation_event_path(@beach, kind: "activity", parent_id: place.id, suggest: 1)
+    assert_response :success
+    assert_no_match(/only a suggestion/i, response.body)
   end
 end

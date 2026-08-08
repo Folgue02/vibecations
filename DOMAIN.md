@@ -132,10 +132,18 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - **Scheduling:** a **place** is given as a **date range** (all-day, From/To). An
   **activity** is flexible — unscheduled, all-day, or timed, with extent as an
   explicit end or a duration. All event dates must fall within the vacation's
-  range.
-- **Containment is soft.** An activity whose date falls outside its place's dates
-  still shows, but is flagged with an **"Outside <place>'s dates"** badge and
-  counted in a **Schedule** warning — so you can realign it or widen the place.
+  range (a hard rule). **An activity grouped under a place must fall within that
+  place's dates** — also a hard rule.
+- **Date/time pickers are bounded** to the relevant range so you can't pick out
+  of it: places to the trip's range, activities to the trip's range — or, when the
+  activity is **part of a place**, to that **place's range** (updated live as you
+  change the "Part of a place" selector). Open-ended trips only bound the lower
+  end. In every start/end pair (places, activities, and stays), the **end picker
+  can't be set before the start** (and the start not after the end), updated live.
+- **Containment can still drift after the fact.** A place's own dates can be
+  narrowed even if children then fall outside; such an activity still shows, is
+  flagged with an **"Outside <place>'s dates"** badge, and is counted in a
+  **Schedule** warning — so you can realign it or widen the place.
 - The Events tab is **one chronological day-grouped timeline** (a single rail). A
   **place** appears at its start date as a **collapsible card**: the header is the
   place's own info (with react/edit), and its **activities are listed inside the
@@ -176,6 +184,12 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - A **guide/author** sees **Approve** (confirm it) and **Reject** (remove it) on
   each suggestion, plus a **pending-count badge** on the Events/Stays tab. The
   **proposer** can edit or withdraw their own suggestion until it's approved.
+- **Adding an activity under a still-suggested place approves that place too** — a
+  confirmed activity can't live inside an unapproved container. When a manager
+  uses "Add activity" on a suggested place, the form **warns** that submitting will
+  approve the place and asks to confirm. A manager who doesn't want that can use
+  the **"Suggest activity"** button on the place instead: the activity is added as
+  a suggestion and the place stays suggested.
 - **Suggested items don't count as real plan**: they're excluded from budget
   totals and don't cover nights for the stay warning until approved.
 
@@ -323,6 +337,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
     event reactions are negative (only once there are ≥3 reactions, so a couple
     of grumpy votes can't trigger it). Every participant sees it — the whole
     group gets to know how the plan is landing.
+  - **schedule** — activities that fall outside their place's dates (only
+    possible after a place's range is narrowed).
+  - **dates** — events or stays that fall outside the **trip's** dates (only
+    possible after the trip's range is narrowed; creation is blocked otherwise).
 - Warnings show as an amber button (with a count) on the trip header that opens
   a modal listing them grouped by category. Add a new nudge by adding one
   `check` block.

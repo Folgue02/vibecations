@@ -8,6 +8,14 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
     @beach = vacations(:beach)
   end
 
+  test "the stay form limits its date pickers to the trip's range" do
+    sign_in @bob
+    get new_vacation_stay_path(@beach)
+    assert_response :success
+    assert_select "input[name='stay[start_date]'][min='2026-08-01'][max='2026-08-08']"
+    assert_select "input[name='stay[end_date]'][min='2026-08-01'][max='2026-08-08']"
+  end
+
   test "a guide can add a stay" do
     sign_in @bob
     assert_difference -> { @beach.stays.count }, 1 do

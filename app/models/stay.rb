@@ -87,6 +87,15 @@ class Stay < ApplicationRecord
     cover_photo.attached? ? photos.to_a : photos.to_a.drop(1)
   end
 
+  # True when the stay's dates fall outside its vacation's range. Creation is
+  # validated against the range, so this only becomes true after the trip's dates
+  # are narrowed — a warning nudges to fix it (see VacationWarnings).
+  def outside_vacation_dates?
+    return false if start_date.blank? || vacation.nil? || vacation.start_date.blank?
+
+    start_date < vacation.start_date || (vacation.end_date.present? && end_date.present? && end_date > vacation.end_date)
+  end
+
   private
 
   def end_on_or_after_start

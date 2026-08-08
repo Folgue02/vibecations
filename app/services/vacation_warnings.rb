@@ -22,13 +22,24 @@ class VacationWarnings < Warnings
   end
 
   check(:schedule) do |vacation|
-    # Containment is soft: an activity may sit outside its place's dates, but we
-    # nudge so it can be realigned (or the place's range widened).
+    # An activity may end up outside its place's dates after the place's own range
+    # is narrowed (creation is blocked); nudge so it can be realigned.
     misaligned = vacation.events.includes(:parent).select(&:misaligned_with_parent?)
     next if misaligned.empty?
 
     n = misaligned.size
     "#{n} #{n == 1 ? 'activity falls' : 'activities fall'} outside their place's dates."
+  end
+
+  check(:dates) do |vacation|
+    # Content can fall outside the trip's own dates once those dates are narrowed
+    # after the fact (creation is validated against the range).
+    out = vacation.events.select(&:outside_vacation_dates?) +
+          vacation.stays.select(&:outside_vacation_dates?)
+    next if out.empty?
+
+    n = out.size
+    "#{n} #{n == 1 ? 'item falls' : 'items fall'} outside the trip's dates — adjust them or widen the trip."
   end
 
   check(:reactions) do |vacation|

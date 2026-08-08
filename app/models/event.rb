@@ -74,9 +74,10 @@ class Event < ApplicationRecord
   end
 
   # Whether this child's dates fall within its parent place's date range.
-  # Top-level events and unscheduled ones are treated as aligned. This is a soft
-  # check — surfaced as a warning/badge, never a hard validation (a place's dates
-  # can be edited freely even if children then fall outside).
+  # Top-level events and unscheduled ones are treated as aligned. A child is
+  # *hard-validated* against this on save (see within_parent_place_dates), but a
+  # place's own dates can still be narrowed later — the resulting misalignment is
+  # surfaced as a warning rather than blocked (see VacationWarnings).
   def within_parent_dates?
     return true if parent.nil? || starts_at.blank? || parent.starts_at.blank?
 
@@ -91,6 +92,17 @@ class Event < ApplicationRecord
     parent_id.present? && !within_parent_dates?
   end
 
+  # True when the event's dates fall outside its vacation's range. Creation is
+  # validated against the range, so this only becomes true after the trip's dates
+  # are narrowed — a warning nudges to fix it (see VacationWarnings).
+  def outside_vacation_dates?
+    return false if starts_at.blank? || vacation.nil? || vacation.start_date.blank?
+
+    first = starts_at.to_date
+    last = (ends_at || starts_at).to_date
+    first < vacation.start_date || (vacation.end_date.present? && last > vacation.end_date)
+  end
+
   # Virtual inputs from the event form. The stored schedule (starts_at, ends_at,
   # all_day) is composed from these before validation; when they're blank — e.g.
   # records built directly in tests or seeds — the stored values are left as-is.
@@ -103,6 +115,7 @@ class Event < ApplicationRecord
   validates :expected_price, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :ends_after_starts
   validate :within_vacation_dates
+  validate :within_parent_place_dates
   validate :starts_in_future_when_on_course
   validate :nesting_rules
 
@@ -227,6 +240,16 @@ class Event < ApplicationRecord
     if vacation.end_date && last > vacation.end_date
       errors.add(:base, "The event can't run past the vacation's end (#{vacation.end_date.strftime('%b %-d, %Y')}).")
     end
+  end
+
+  # An activity grouped under a place must fall within that place's date range.
+  # (Aligned/unscheduled/top-level events pass — see within_parent_dates?.)
+  def within_parent_place_dates
+    return if within_parent_dates?
+
+    first_on = parent.starts_at.to_date.strftime("%b %-d")
+    last_on = (parent.ends_at || parent.starts_at).to_date.strftime("%b %-d, %Y")
+    errors.add(:base, "This activity must fall within its place's dates (#{first_on} – #{last_on}).")
   end
 
   # One-level nesting. Nesting is optional (a top-level activity is fine); these

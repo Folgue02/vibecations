@@ -60,13 +60,24 @@ class EventNestingTest < ActiveSupport::TestCase
     end
   end
 
+  test "an activity outside its place's dates is rejected on save" do
+    activity = @vacation.events.build(name: "Late trip", kind: :activity, parent: @place,
+                                      starts_at: Time.zone.local(2026, 8, 6, 10))
+    assert_not activity.valid?
+    assert(activity.errors[:base].any? { |m| m.include?("place's dates") })
+  end
+
   test "misalignment is detected when a child falls outside the place's dates" do
     inside = @vacation.events.create!(name: "Colosseum", kind: :activity, parent: @place,
                                       starts_at: Time.zone.local(2026, 8, 3, 10))
+    # A child can only fall out of range once the place is narrowed after the
+    # fact (creation is blocked), so push it there directly.
     outside = @vacation.events.create!(name: "Late trip", kind: :activity, parent: @place,
-                                       starts_at: Time.zone.local(2026, 8, 6, 10))
+                                       starts_at: Time.zone.local(2026, 8, 3, 12))
+    outside.update_columns(starts_at: Time.zone.local(2026, 8, 6, 10))
+
     assert inside.within_parent_dates?
-    assert_not outside.within_parent_dates?
+    assert_not outside.reload.within_parent_dates?
     assert outside.misaligned_with_parent?
   end
 end

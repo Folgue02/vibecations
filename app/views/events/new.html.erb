@@ -1,4 +1,4 @@
-<% suggesting = !@vacation.manages_events?(current_user) %>
+<% suggesting = !@vacation.manages_events?(current_user) || params[:suggest].present? %>
 <% noun = @event.place? ? "place" : "activity" %>
 <% verb = suggesting ? "Suggest" : "Add" %>
 <% heading = "#{verb} #{@event.place? ? 'a place' : 'an activity'}" %>
@@ -7,13 +7,28 @@
 <% breadcrumb @vacation.name, vacation_path(@vacation) %>
 <% breadcrumb "#{verb} #{noun}" %>
 
+<%# A manager confirming an activity under a still-suggested place will approve
+    that place as a side effect — warn, and confirm on submit. %>
+<% place = @event.parent %>
+<% approves_place = !suggesting && place&.suggested? %>
+
 <div class="max-w-2xl">
   <h1 class="text-2xl font-bold mb-6"><%= heading %></h1>
   <% if suggesting %>
     <p class="text-app-muted -mt-4 mb-6 text-sm">Your suggestion goes to the trip's guides to approve.</p>
   <% end %>
 
+  <% if approves_place %>
+    <div class="rounded-xl border p-3 text-sm mb-6 flex items-start gap-2"
+         style="background-color:#fef3c7;color:#92400e;border-color:#fcd34d">
+      <span class="mt-0.5 shrink-0"><%= icon(:warning, classes: "h-4 w-4") %></span>
+      <span>“<%= place.name %>” is only a suggestion — adding this activity will <strong>approve</strong> it.
+        Use <em>Suggest activity</em> instead if you don't want that.</span>
+    </div>
+  <% end %>
+
   <div class="app-surface rounded-2xl border p-6">
-    <%= render "form", vacation: @vacation, event: @event %>
+    <%= render "form", vacation: @vacation, event: @event,
+          confirm: (approves_place ? "This will approve the suggested place “#{place.name}”. Continue?" : nil) %>
   </div>
 </div>

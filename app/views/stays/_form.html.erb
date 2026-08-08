@@ -1,6 +1,6 @@
 <% field = "mt-1 block w-full rounded-xl border px-3 py-2 app-field" %>
 <% form_url = stay.persisted? ? stay_path(stay) : vacation_stays_path(vacation) %>
-<%= form_with model: stay, url: form_url, class: "space-y-4" do |f| %>
+<%= form_with model: stay, url: form_url, class: "space-y-4", data: { controller: "date-range" } do |f| %>
   <% if stay.errors.any? %>
     <div class="rounded-xl border p-3 text-sm flash-alert">
       <%= stay.errors.full_messages.to_sentence %>
@@ -23,11 +23,13 @@
     </div>
     <div>
       <%= f.label :start_date, "Check-in", class: "block text-sm text-app-muted" %>
-      <%= f.date_field :start_date, class: field %>
+      <%= f.date_field :start_date, class: field, min: vacation.start_date, max: vacation.end_date,
+            data: { "date-range-target": "start", action: "date-range#sync" } %>
     </div>
     <div>
       <%= f.label :end_date, "Check-out", class: "block text-sm text-app-muted" %>
-      <%= f.date_field :end_date, class: field %>
+      <%= f.date_field :end_date, class: field, min: vacation.start_date, max: vacation.end_date,
+            data: { "date-range-target": "end", action: "date-range#sync" } %>
     </div>
     <div>
       <%= f.label :price, "Price (optional)", class: "block text-sm text-app-muted" %>

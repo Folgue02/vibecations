@@ -23,16 +23,28 @@ class EventsController < ApplicationController
   end
 
   # Any participant may add an event. A manager's is confirmed outright; a
-  # tourist's comes in as a suggestion for the guides to approve.
+  # tourist's comes in as a suggestion for the guides to approve. A manager can
+  # also opt to add an activity *as a suggestion* (params[:suggest]) so that a
+  # still-suggested parent place isn't approved along with it.
   def create
     @event = @vacation.events.build(event_params)
-    unless @vacation.manages_events?(current_user)
+    as_suggestion = !@vacation.manages_events?(current_user) || params[:suggest].present?
+    if as_suggestion
       @event.status = :suggested
       @event.suggested_by = current_user
     end
 
-    if @event.save
-      redirect_to @vacation, notice: @event.suggested? ? "Suggestion sent to the guides." : "Event added."
+    # A manager confirming an activity under a still-suggested place approves that
+    # place too — a confirmed activity can't live inside an unapproved container.
+    place = @event.parent
+    approve_place = @event.confirmed? && place&.suggested?
+
+    saved = ActiveRecord::Base.transaction do
+      @event.save && (!approve_place || place.update!(status: :confirmed))
+    end
+
+    if saved
+      redirect_to @vacation, notice: create_notice(approve_place ? place : nil)
     else
       render :new, status: :unprocessable_entity
     end
@@ -62,6 +74,15 @@ class EventsController < ApplicationController
   end
 
   private
+
+  # Flash for a freshly created event; +approved_place+ is the parent place that
+  # got approved as a side effect, if any.
+  def create_notice(approved_place)
+    return "Suggestion sent to the guides." if @event.suggested?
+    return "Event added." if approved_place.nil?
+
+    "Activity added, and “#{approved_place.name}” approved."
+  end
 
   def set_vacation
     @vacation = Vacation.find(params[:vacation_id])

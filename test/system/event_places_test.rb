@@ -36,8 +36,11 @@ class EventPlacesTest < ApplicationSystemTestCase
   end
 
   test "an activity outside its place's dates is flagged on its card" do
-    @rome.children.create!(name: "Late trip", kind: :activity, vacation: @beach,
-                           starts_at: Time.zone.local(2026, 8, 6, 10)) # outside Aug 2–4
+    # Creating one out of range is blocked, so add it in range then push it out
+    # (as happens when the place's own dates are later narrowed).
+    late = @rome.children.create!(name: "Late trip", kind: :activity, vacation: @beach,
+                                  starts_at: Time.zone.local(2026, 8, 3, 10))
+    late.update_columns(starts_at: Time.zone.local(2026, 8, 6, 10)) # now outside Aug 2–4
     visit vacation_path(@beach)
     click_button "Events"
     assert_text "Outside Rome's dates" # per-card badge

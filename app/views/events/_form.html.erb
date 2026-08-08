@@ -4,7 +4,11 @@
 <%# A place is a date-ranged segment (no timing machinery), so it doesn't need
     the event-form scheduling controller; an activity does. %>
 <%= form_with model: event, url: form_url, class: "space-y-4",
-      data: (is_place ? {} : { controller: "event-form" }) do |f| %>
+      data: (is_place ? { controller: "date-range" } : {
+        controller: "event-form",
+        "event-form-vacation-start-value": vacation.start_date&.iso8601,
+        "event-form-vacation-end-value": vacation.end_date&.iso8601
+      }) do |f| %>
   <% if event.errors.any? %>
     <div class="rounded-xl border p-3 text-sm flash-alert">
       <%= event.errors.full_messages.to_sentence %>
@@ -14,6 +18,9 @@
   <%# Kind is fixed by which "Add" button opened the form — not user-editable
       here (converting a place to an activity would orphan its children). %>
   <%= f.hidden_field :kind %>
+  <%# Carried when a manager chose "Suggest activity": keep it a suggestion so a
+      suggested parent place isn't approved (see EventsController#create). %>
+  <%= hidden_field_tag :suggest, 1 if params[:suggest].present? %>
 
   <div data-controller="emoji-picker">
     <span class="block text-sm text-app-muted mb-1">Emoji (optional)</span>
@@ -54,11 +61,13 @@
     <div class="grid gap-3 sm:grid-cols-2">
       <div>
         <%= f.label :start_on, "From", class: "block text-sm text-app-muted" %>
-        <%= f.date_field :start_on, class: field %>
+        <%= f.date_field :start_on, class: field, min: vacation.start_date, max: vacation.end_date,
+              data: { "date-range-target": "start", action: "date-range#sync" } %>
       </div>
       <div>
         <%= f.label :end_on, "To (optional)", class: "block text-sm text-app-muted" %>
-        <%= f.date_field :end_on, class: field %>
+        <%= f.date_field :end_on, class: field, min: vacation.start_date, max: vacation.end_date,
+              data: { "date-range-target": "end", action: "date-range#sync" } %>
       </div>
     </div>
   <% else %>
@@ -67,9 +76,15 @@
     <% if places.any? %>
       <div>
         <%= f.label :parent_id, "Part of a place (optional)", class: "block text-sm text-app-muted" %>
+        <%# Each option carries the place's date range so the scheduling inputs can
+            clamp to it (falling back to the trip's range when not in a place). %>
+        <% place_options = places.map { |p|
+             [ p.name, p.id, { "data-start" => p.starts_at&.to_date&.iso8601,
+                               "data-end" => (p.ends_at || p.starts_at)&.to_date&.iso8601 } ] } %>
         <%= f.select :parent_id,
-              options_for_select(places.map { |p| [ p.name, p.id ] }, event.parent_id),
-              { include_blank: "— Not in a place —" }, class: field %>
+              options_for_select(place_options, event.parent_id),
+              { include_blank: "— Not in a place —" },
+              class: field, data: { "event-form-target": "parent", action: "event-form#applyBounds" } %>
       </div>
     <% end %>
 
@@ -84,10 +99,12 @@
         <div>
           <label class="block text-sm text-app-muted">Starts (optional)</label>
           <div data-event-form-target="timedStart">
-            <%= f.datetime_field :start_at_local, class: field %>
+            <%= f.datetime_field :start_at_local, class: field,
+                  data: { "event-form-target": "startTime", action: "event-form#applyBounds" } %>
           </div>
           <div data-event-form-target="dateStart" hidden>
-            <%= f.date_field :start_on, class: field %>
+            <%= f.date_field :start_on, class: field,
+                  data: { "event-form-target": "startDate", action: "event-form#applyBounds" } %>
           </div>
         </div>
 
@@ -109,11 +126,13 @@
       </div>
       <div data-event-form-target="timedEnd" hidden>
         <label class="block text-sm text-app-muted">End time</label>
-        <%= f.datetime_field :end_at_local, class: field %>
+        <%= f.datetime_field :end_at_local, class: field,
+              data: { "event-form-target": "endTime", action: "event-form#applyBounds" } %>
       </div>
       <div data-event-form-target="dateEnd" hidden>
         <label class="block text-sm text-app-muted">End date</label>
-        <%= f.date_field :end_on, class: field %>
+        <%= f.date_field :end_on, class: field,
+              data: { "event-form-target": "endDate", action: "event-form#applyBounds" } %>
       </div>
     </div>
   <% end %>
@@ -124,7 +143,10 @@
   </div>
 
   <% noun = is_place ? "place" : "activity" %>
-  <%= f.button class: "btn btn-primary" do %>
-    <%= icon(event.persisted? ? :check : :plus) %> <%= event.persisted? ? "Save #{noun}" : "Add #{noun}" %>
+  <% suggesting = !vacation.manages_events?(current_user) || params[:suggest].present? %>
+  <% submit_label = event.persisted? ? "Save #{noun}" : "#{suggesting ? 'Suggest' : 'Add'} #{noun}" %>
+  <%= f.button class: "btn btn-primary",
+        data: (local_assigns[:confirm].present? ? { turbo_confirm: local_assigns[:confirm] } : {}) do %>
+    <%= icon(event.persisted? ? :check : :plus) %> <%= submit_label %>
   <% end %>
 <% end %>
