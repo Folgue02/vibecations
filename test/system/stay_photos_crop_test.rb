@@ -24,4 +24,56 @@ class StayPhotosCropTest < ApplicationSystemTestCase
     assert_equal 2, stay.photos.count
     assert stay.photos.all? { |p| p.blob.content_type == "image/webp" }
   end
+
+  test "photos added across separate browses accumulate instead of replacing" do
+    beach = vacations(:beach)
+    stay = beach.stays.create!(name: "Seaside Villa", start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 3))
+    sign_in_as users(:bob)
+
+    visit edit_stay_path(stay)
+    one = Rails.root.join("test/fixtures/files/sample.png")
+    two = Rails.root.join("test/fixtures/files/sample2.png")
+
+    # First browse: pick and crop one photo.
+    attach_file "stay[photos][]", one, make_visible: true
+    assert_selector "dialog[open] .cropper-container"
+    within("dialog[open]") { click_button "Use photo" }
+    assert_selector "[data-crop-upload-target='preview'] img", count: 1
+
+    # Second browse: the earlier photo must survive, not be replaced.
+    attach_file "stay[photos][]", two, make_visible: true
+    assert_selector "dialog[open] .cropper-container"
+    within("dialog[open]") { click_button "Use photo" }
+    assert_selector "[data-crop-upload-target='preview'] img", count: 2
+
+    click_button "Save stay"
+    assert_text "Stay updated"
+
+    stay.reload
+    assert_equal 2, stay.photos.count
+  end
+
+  test "a pending photo can be removed before saving" do
+    beach = vacations(:beach)
+    stay = beach.stays.create!(name: "Seaside Villa", start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 3))
+    sign_in_as users(:bob)
+
+    visit edit_stay_path(stay)
+    attach_file "stay[photos][]", Rails.root.join("test/fixtures/files/sample.png"), make_visible: true
+    within("dialog[open]") { click_button "Use photo" }
+    attach_file "stay[photos][]", Rails.root.join("test/fixtures/files/sample2.png"), make_visible: true
+    within("dialog[open]") { click_button "Use photo" }
+    assert_selector "[data-crop-upload-target='preview'] img", count: 2
+
+    within "[data-crop-upload-target='preview']" do
+      first("button[title='Remove this photo']").click
+    end
+    assert_selector "[data-crop-upload-target='preview'] img", count: 1
+
+    click_button "Save stay"
+    assert_text "Stay updated"
+
+    stay.reload
+    assert_equal 1, stay.photos.count
+  end
 end

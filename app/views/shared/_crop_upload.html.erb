@@ -8,7 +8,8 @@
 <div data-controller="crop-upload"
      data-crop-upload-ratio-value="<%= ratio.to_f %>"
      data-crop-upload-width-value="<%= width %>"
-     data-crop-upload-height-value="<%= height %>">
+     data-crop-upload-height-value="<%= height %>"
+     data-crop-upload-multiple-value="<%= local_assigns.fetch(:multiple, false) %>">
   <% if local_assigns[:current].present? %>
     <div data-crop-upload-target="current" class="mb-2"><%= current %></div>
   <% end %>

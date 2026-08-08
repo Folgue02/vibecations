@@ -7,12 +7,29 @@ import Cropper from "cropperjs"
 // each in turn. The server still validates type/size (see ImageValidatable).
 export default class extends Controller {
   static targets = ["input", "image", "dialog", "preview", "current"]
-  static values = { ratio: Number, width: Number, height: Number, quality: { type: Number, default: 0.85 } }
+  static values = {
+    ratio: Number,
+    width: Number,
+    height: Number,
+    quality: { type: Number, default: 0.85 },
+    multiple: { type: Boolean, default: false }
+  }
 
-  select(event) {
-    this.queue = Array.from(event.target.files)
+  connect() {
     this.results = []
+  }
+
+  // On each pick: single-file inputs replace, but multi-file inputs ACCUMULATE —
+  // so you can add photos one at a time across several browses instead of having
+  // to multiselect them all at once (and losing the previous pick each time).
+  select(event) {
+    if (!this.multipleValue) this.results = []
+    const known = new Set(this.results.map((f) => f.name + f.size + f.lastModified))
+    this.queue = Array.from(event.target.files).filter(
+      (f) => !known.has(f.name + f.size + f.lastModified)
+    )
     if (this.queue.length) this.next()
+    else this.finish()
   }
 
   next() {
@@ -61,6 +78,17 @@ export default class extends Controller {
   }
 
   finish() {
+    this.sync()
+  }
+
+  // Drop one pending crop (multi-file mode) before the form is submitted.
+  remove(event) {
+    this.results.splice(Number(event.currentTarget.dataset.index), 1)
+    this.sync()
+  }
+
+  // Write the accumulated crops back into the file input and redraw the previews.
+  sync() {
     const data = new DataTransfer()
     this.results.forEach((file) => data.items.add(file))
     this.inputTarget.files = data.files
@@ -69,11 +97,30 @@ export default class extends Controller {
 
   renderPreview() {
     this.previewTarget.innerHTML = ""
-    this.results.forEach((file) => {
+    this.results.forEach((file, index) => {
       const img = document.createElement("img")
       img.src = URL.createObjectURL(file)
       img.className = "h-16 w-16 rounded-lg object-cover border"
-      this.previewTarget.appendChild(img)
+
+      if (!this.multipleValue) {
+        this.previewTarget.appendChild(img)
+        return
+      }
+
+      // Multi-file: wrap each thumbnail with a remove (✕) badge.
+      const wrap = document.createElement("div")
+      wrap.className = "relative"
+      const button = document.createElement("button")
+      button.type = "button"
+      button.dataset.index = index
+      button.dataset.action = "crop-upload#remove"
+      button.title = "Remove this photo"
+      button.className =
+        "absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
+      button.innerHTML =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3" aria-hidden="true"><path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"/></svg>'
+      wrap.append(img, button)
+      this.previewTarget.appendChild(wrap)
     })
     // Once a new crop replaces the existing image, hide the old one — showing
     // both the current picture and the just-chosen one side by side is confusing.

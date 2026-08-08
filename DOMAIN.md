@@ -373,12 +373,15 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   whatever shape you crop). The confirmed crop is **downscaled to a per-upload
   pixel cap and re-encoded as WebP** (so the stored original is already
   right-sized; there is no separate variant or thumbnail system). Multi-photo
-  uploads (a stay's extra photos) crop each selected photo in sequence.
+  uploads (a stay's extra photos) crop each selected photo in sequence, and
+  **accumulate**: you can add photos one at a time across several browses — each
+  new pick is appended rather than replacing what you already chose.
 - After cropping, a **thumbnail preview** of what will be uploaded is shown next
   to the field; for single-image uploads (avatar, banner) the existing picture is
-  hidden once a new crop is chosen, so only the pending image is shown. On the
-  stay form, current photos are shown as a grid where each has a **red ✕ badge**
-  in its corner to mark it for removal on save.
+  hidden once a new crop is chosen, so only the pending image is shown. In
+  multi-photo uploads each pending thumbnail has a **red ✕ badge** to drop it
+  before saving. On the stay form, the already-saved photos are shown as a
+  separate grid where each likewise has a ✕ badge to mark it for removal on save.
 - The cropper is UX only; the real guard is server-side. The `ImageValidatable`
   concern (`validates_image`) rejects any attachment that isn't a PNG/JPEG/WebP/GIF
   or exceeds the size cap, so a request that bypasses the browser still can't store
