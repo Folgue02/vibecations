@@ -296,6 +296,15 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   vacation, so removed members lose access and new members see full history.
 - The **General** channel is always open; **threads** become read-only once the
   trip is finished. Messages are plain text; editing/deleting are not in v1.
+- **Activity log:** meaningful group actions are posted into the **General**
+  channel as muted, avatar-less **system lines** ("Alice added the stay …",
+  "Bob approved the activity …", "Carol joined the trip", trip started/finished,
+  trip dates changed, etc.) so the channel doubles as a lightweight record of what
+  happened. They're deliberately quiet — no `@mention` parsing, no notifications,
+  and **excluded from unread counts** — and are logged by a curated set of actions
+  (adds/removals of places, activities and stays; suggestion approvals; lifecycle
+  transitions and date changes; joins/leaves) via `SystemMessage.post`, not by
+  blanket model callbacks.
 - A channel loads only its most recent page of messages (never the whole
   history); a **"Load earlier messages"** control fetches older pages on demand.
 - **Unread counts:** opening a conversation marks it read up to the latest

@@ -47,8 +47,12 @@ class VacationsController < ApplicationController
   def update
     # A finished trip's dates are locked; the author reopens it to change them.
     attrs = @vacation.finished? ? vacation_params.except(:start_date, :end_date) : vacation_params
+    before_range = [ @vacation.start_date, @vacation.end_date ]
 
     if @vacation.update(attrs)
+      if [ @vacation.start_date, @vacation.end_date ] != before_range
+        SystemMessage.post(@vacation, current_user, "changed the trip dates to #{trip_date_range(@vacation)}")
+      end
       redirect_to @vacation, notice: "Vacation updated."
     else
       render :edit, status: :unprocessable_entity
@@ -65,6 +69,7 @@ class VacationsController < ApplicationController
     return reject_transition unless @vacation.can_start?
 
     @vacation.on_course!
+    SystemMessage.post(@vacation, current_user, "started the trip")
     redirect_to @vacation, notice: "#{@vacation.name} is now on course. Have a great trip!"
   end
 
@@ -72,6 +77,7 @@ class VacationsController < ApplicationController
     return reject_transition unless @vacation.can_finish?
 
     @vacation.finished!
+    SystemMessage.post(@vacation, current_user, "finished the trip")
     redirect_to @vacation, notice: "#{@vacation.name} is finished."
   end
 
@@ -79,6 +85,7 @@ class VacationsController < ApplicationController
     return reject_transition unless @vacation.can_revert_to_planning?
 
     @vacation.planning!
+    SystemMessage.post(@vacation, current_user, "moved the trip back to planning")
     redirect_to @vacation, notice: "#{@vacation.name} is back in planning."
   end
 
@@ -86,10 +93,19 @@ class VacationsController < ApplicationController
     return reject_transition unless @vacation.can_reopen?
 
     @vacation.on_course!
+    SystemMessage.post(@vacation, current_user, "reopened the trip")
     redirect_to @vacation, notice: "#{@vacation.name} is on course again."
   end
 
   private
+
+  def trip_date_range(vacation)
+    if vacation.end_date
+      "#{vacation.start_date.strftime('%b %-d')} – #{vacation.end_date.strftime('%b %-d, %Y')}"
+    else
+      "#{vacation.start_date.strftime('%b %-d, %Y')} (open-ended)"
+    end
+  end
 
   def reject_transition
     redirect_to @vacation, alert: "That change isn't allowed right now."

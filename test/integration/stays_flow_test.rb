@@ -19,6 +19,22 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
     assert_match "Move it back in range", response.body # the explanatory hover
   end
 
+  test "adding a stay logs a muted system line in the general channel" do
+    sign_in @bob
+    channel = @beach.general_conversation
+    assert_difference -> { channel.messages.where(system: true).count }, 1 do
+      post vacation_stays_path(@beach), params: { stay: { name: "Seaside flat", start_date: "2026-08-01", end_date: "2026-08-04" } }
+    end
+    line = channel.messages.where(system: true).order(:id).last
+    assert_equal @bob, line.user
+    assert_match "added the stay", line.body
+
+    # It renders on the channel (and is a log line, not a normal message).
+    get conversation_path(channel)
+    assert_response :success
+    assert_match "added the stay", response.body
+  end
+
   test "the stay form limits its date pickers to the trip's range" do
     sign_in @bob
     get new_vacation_stay_path(@beach)

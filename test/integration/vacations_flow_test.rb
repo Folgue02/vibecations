@@ -71,10 +71,19 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
   # ---- Lifecycle transitions --------------------------------------------
 
   test "author starts the trip once the start date has arrived" do
-    @beach.update!(start_date: Date.current, status: :planning)
+    @beach.update!(start_date: Date.current, end_date: nil, status: :planning)
     sign_in @alice
     patch start_vacation_path(@beach)
     assert @beach.reload.on_course?
+  end
+
+  test "starting the trip logs a system line in the general channel" do
+    @beach.update!(start_date: Date.current, end_date: nil, status: :planning)
+    sign_in @alice
+    assert_difference -> { @beach.general_conversation.messages.where(system: true).count }, 1 do
+      patch start_vacation_path(@beach)
+    end
+    assert_equal "started the trip", @beach.general_conversation.messages.where(system: true).order(:id).last.body
   end
 
   test "the author can start the trip early, before its start date" do
@@ -85,7 +94,7 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "a non-author cannot transition the trip" do
-    @beach.update!(start_date: Date.current, status: :planning)
+    @beach.update!(start_date: Date.current, end_date: nil, status: :planning)
     sign_in @bob
     patch start_vacation_path(@beach)
     assert_response :forbidden

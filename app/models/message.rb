@@ -21,8 +21,9 @@ class Message < ApplicationRecord
   private
 
   # Rewrite typed mentions into canonical markers and stash the resolved refs.
+  # System (log) lines are stored verbatim — no mention parsing or notifications.
   def extract_mentions
-    return if conversation.nil?
+    return if conversation.nil? || system?
 
     self.body, @references = MentionParser.new(mention_entries).rewrite(body.to_s)
   end

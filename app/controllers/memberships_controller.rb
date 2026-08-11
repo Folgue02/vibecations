@@ -41,10 +41,13 @@ class MembershipsController < ApplicationController
   def destroy
     return head :forbidden unless @vacation.author?(current_user) || own_membership?
 
+    member = @membership.user
     @membership.destroy
     if own_membership? && !@vacation.author?(current_user)
+      SystemMessage.post(@vacation, current_user, "left the trip")
       redirect_to vacations_path, notice: "You left #{@vacation.name}."
     else
+      SystemMessage.post(@vacation, current_user, "removed #{member.display_name} from the trip")
       redirect_to @vacation, notice: "Member removed."
     end
   end
@@ -54,6 +57,7 @@ class MembershipsController < ApplicationController
     return head :forbidden unless own_membership?
 
     @membership.accepted!
+    SystemMessage.post(@vacation, current_user, "joined the trip")
     redirect_to @vacation, notice: "You joined #{@vacation.name}."
   end
 

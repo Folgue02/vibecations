@@ -26,6 +26,7 @@ class ConversationRead < ApplicationRecord
 
     Message.where(conversation_id: ids)
            .where.not(user_id: user.id)
+           .where(system: false) # log lines never mark a channel unread
            .joins("LEFT JOIN conversation_reads cr " \
                   "ON cr.conversation_id = messages.conversation_id AND cr.user_id = #{user.id.to_i}")
            .where("messages.id > COALESCE(cr.last_read_message_id, 0)")

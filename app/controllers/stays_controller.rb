@@ -27,6 +27,7 @@ class StaysController < ApplicationController
 
     if @stay.save
       attach_photos
+      SystemMessage.post(@vacation, current_user, "#{@stay.suggested? ? 'suggested' : 'added'} the stay “#{@stay.name}”")
       redirect_to @vacation, notice: @stay.suggested? ? "Suggestion sent to the guides." : "Stay added."
     else
       render :new, status: :unprocessable_entity
@@ -46,13 +47,17 @@ class StaysController < ApplicationController
   end
 
   def destroy
+    phrase = @stay.suggested? ? "removed the suggested stay" : "removed the stay"
+    name = @stay.name
     @stay.destroy
+    SystemMessage.post(@vacation, current_user, "#{phrase} “#{name}”")
     redirect_to @vacation, notice: @stay.suggested? ? "Suggestion dismissed." : "Stay removed."
   end
 
   # A guide/author accepts a tourist's suggested stay into the plan.
   def approve
     @stay.update!(status: :confirmed)
+    SystemMessage.post(@vacation, current_user, "approved the stay “#{@stay.name}”")
     redirect_to @vacation, notice: "Suggestion approved."
   end
 

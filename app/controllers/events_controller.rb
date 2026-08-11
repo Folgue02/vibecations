@@ -44,6 +44,9 @@ class EventsController < ApplicationController
     end
 
     if saved
+      noun = @event.place? ? "place" : "activity"
+      SystemMessage.post(@vacation, current_user, "#{@event.suggested? ? 'suggested' : 'added'} the #{noun} “#{@event.name}”")
+      SystemMessage.post(@vacation, current_user, "approved the place “#{place.name}”") if approve_place
       redirect_to @vacation, notice: create_notice(approve_place ? place : nil)
     else
       render :new, status: :unprocessable_entity
@@ -63,13 +66,18 @@ class EventsController < ApplicationController
   end
 
   def destroy
+    noun = @event.place? ? "place" : "activity"
+    phrase = @event.suggested? ? "removed the suggested #{noun}" : "removed the #{noun}"
+    name = @event.name
     @event.destroy
+    SystemMessage.post(@vacation, current_user, "#{phrase} “#{name}”")
     redirect_to @vacation, notice: @event.suggested? ? "Suggestion dismissed." : "Event removed."
   end
 
   # A guide/author accepts a tourist's suggestion into the plan.
   def approve
     @event.update!(status: :confirmed)
+    SystemMessage.post(@vacation, current_user, "approved the #{@event.place? ? 'place' : 'activity'} “#{@event.name}”")
     redirect_to @vacation, notice: "Suggestion approved."
   end
 

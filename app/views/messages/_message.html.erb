@@ -1,10 +1,23 @@
-<div id="<%= dom_id(message) %>" class="flex items-start gap-2.5 px-1 py-1.5">
-  <%= link_to_profile(message.user, class: "mt-0.5 shrink-0") { user_avatar(message.user, classes: "h-8 w-8 text-xs") } %>
-  <div class="min-w-0">
-    <p class="text-sm leading-tight">
+<% if message.system? %>
+  <%# A muted, avatar-less log line: "Alice added the stay …". Distinct from a
+      person's message so it reads as a record of what happened, not chatter. %>
+  <div id="<%= dom_id(message) %>" class="flex items-center gap-2 px-2 py-1 text-xs text-app-muted">
+    <%= icon(:clock, classes: "h-3.5 w-3.5 shrink-0 opacity-70") %>
+    <p class="min-w-0 break-words">
       <%= link_to_profile(message.user, class: "font-medium hover:underline") %>
-      <span class="text-app-muted text-xs ml-1"><%= message.created_at.strftime("%b %-d, %H:%M") %></span>
+      <%= message.body %>
+      <span class="opacity-70">· <%= message.created_at.strftime("%H:%M") %></span>
     </p>
-    <p class="whitespace-pre-line break-words"><%= message_body_html(message) %></p>
   </div>
-</div>
+<% else %>
+  <div id="<%= dom_id(message) %>" class="flex items-start gap-2.5 px-1 py-1.5">
+    <%= link_to_profile(message.user, class: "mt-0.5 shrink-0") { user_avatar(message.user, classes: "h-8 w-8 text-xs") } %>
+    <div class="min-w-0">
+      <p class="text-sm leading-tight">
+        <%= link_to_profile(message.user, class: "font-medium hover:underline") %>
+        <span class="text-app-muted text-xs ml-1"><%= message.created_at.strftime("%b %-d, %H:%M") %></span>
+      </p>
+      <p class="whitespace-pre-line break-words"><%= message_body_html(message) %></p>
+    </div>
+  </div>
+<% end %>

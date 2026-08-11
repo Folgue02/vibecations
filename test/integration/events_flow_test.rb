@@ -29,6 +29,16 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_select "span", text: /Outside trip dates/
   end
 
+  test "approving a suggested event logs a system line in the general channel" do
+    event = @beach.events.create!(name: "Museum", kind: :activity, status: :suggested,
+                                  suggested_by: @carol, starts_at: Time.zone.local(2026, 8, 3, 10))
+    sign_in @bob # guide
+    assert_difference -> { @beach.general_conversation.messages.where(system: true).count }, 1 do
+      patch approve_event_path(event)
+    end
+    assert_match "approved the activity", @beach.general_conversation.messages.where(system: true).order(:id).last.body
+  end
+
   test "an in-range event shows no out-of-trip badge" do
     @beach.events.create!(name: "On time", kind: :activity, starts_at: Time.zone.local(2026, 8, 2, 9))
     sign_in @bob
