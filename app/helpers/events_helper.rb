@@ -66,6 +66,26 @@ module EventsHelper
     rows
   end
 
+  # Groups the flat timeline rows into collapsible sections — one per day, plus an
+  # "unscheduled" bucket — each carrying its event/noon rows. Multi-day items are
+  # filed under their start day (see event_timeline_rows), so each lands in one
+  # section.
+  def event_timeline_sections(events)
+    sections = []
+    current = nil
+    event_timeline_rows(events).each do |row|
+      case row[:type]
+      when :day
+        sections << (current = { type: :day, date: row[:date], rows: [] })
+      when :unscheduled
+        sections << (current = { type: :unscheduled, rows: [] })
+      else
+        current[:rows] << row
+      end
+    end
+    sections
+  end
+
   # The left-gutter time label for an event row.
   def event_timeline_time(event)
     return nil if event.starts_at.blank?

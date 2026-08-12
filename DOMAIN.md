@@ -153,12 +153,20 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   (after the trip is narrowed) carries an **"Outside trip dates"** badge — a red
   ⚠ chip on the card and detail page whose hover explains the range and the fix —
   in addition to being counted in the **Trip dates** warning.
-- The Events tab is **one chronological day-grouped timeline** (a single rail). A
-  **place** appears at its start date as a **collapsible card**: the header is the
-  place's own info (with react/edit), and its **activities are listed inside the
-  card body** (with a count + running total and an "Add activity" action), toggled
-  by a chevron. **Loose activities** (no place) sit in the same timeline among the
-  places, ordered by date — they're first-class, not segregated into a bucket.
+- The Events tab is **one chronological day-grouped timeline** (a single rail).
+  Each **day is a collapsible dropdown** (a header showing the date, weekday and
+  an item count; days start expanded) holding that day's rows; there's also a
+  collapsible **"Not scheduled"** bucket for undated items. **Multi-day items are
+  filed under their start day** — a place spanning Aug 2–4 lives in the Aug 2
+  dropdown (its card shows the full range), so collapsing a day hides what
+  *starts* that day. **Collapse all / Expand all** buttons in the tab toolbar
+  open or close every day dropdown at once (place cards keep their own state).
+- A **place** appears at its start date as a **collapsible card** (nested inside
+  its day dropdown): the header is the place's own info (with react/edit), and its
+  **activities are listed inside the card body** (with a count + running total and
+  an "Add activity" action), toggled by a chevron. **Loose activities** (no place)
+  sit in the same timeline among the places, ordered by date — they're
+  first-class, not segregated into a bucket.
 - The **kind** is shown by a faded background watermark on the card (amber bolt
   for activities, green flag for places). Each event shows an **emoji**; when none
   is set it falls back to a kind default — a 📍 pin for an activity, a 🚩 flag for

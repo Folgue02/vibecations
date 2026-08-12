@@ -1,65 +1,82 @@
-<%# Renders a day-grouped timeline for the given +events+. Locals:
+<%# Renders a day-grouped timeline for the given +events+. Each day (and the
+    "unscheduled" bucket) is a collapsible dropdown holding that day's rows.
+    Multi-day items are filed under their start day. Locals:
       events     – the events to lay out
-      manageable – whether edit/remove affordances should show on cards
-      scope      – (optional) prefix for data-day so the suggestion filter's
-                   day-collapse doesn't conflate the same date across separate
-                   timelines (a place's mini-timeline vs the top-level one)
-      segments   – (optional) { place_id => [children] }. When given, a place row
-                   expands inline into a segment (needs vacation + can_add too) %>
+      manageable – whether edit/remove affordances show on cards
+      scope      – (optional) prefix for data-day so the suggestion filter doesn't
+                   conflate the same date across separate timelines
+      segments   – (optional) { place_id => [children] }; a place row then expands
+                   inline into a segment (needs vacation + can_add too) %>
 <% scope = local_assigns.fetch(:scope, "") %>
 <div class="relative">
-  <% current_day = nil %>
-  <% event_timeline_rows(events).each do |row| %>
-    <% current_day = row[:date].iso8601 if row[:type] == :day %>
-    <% current_day = "unscheduled" if row[:type] == :unscheduled %>
-    <div class="flex gap-3"
-         data-suggestion-filter-target="row"
-         data-day="<%= "#{scope}#{current_day}" %>"
-         data-kind="<%= row[:type] == :event ? "event" : "divider" %>"
-         <%= row[:type] == :event ? "data-suggested=#{row[:event].suggested?}".html_safe : "" %>>
-      <%# Left gutter: day / noon / event-time label %>
-      <div class="w-14 shrink-0 pt-2 text-right leading-tight">
-        <% case row[:type] %>
-        <% when :day %>
-          <span class="text-xs font-semibold"><%= row[:date].strftime("%b %-d") %></span>
-        <% when :noon %>
-          <span class="text-[11px] text-app-muted">12:00</span>
-        <% when :event %>
-          <% if (t = event_timeline_time(row[:event])) %>
-            <span class="text-xs text-app-muted"><%= t %></span>
+  <% event_timeline_sections(events).each do |section| %>
+    <% unscheduled = section[:type] == :unscheduled %>
+    <% day_key = "#{scope}#{unscheduled ? 'unscheduled' : section[:date].iso8601}" %>
+    <% count = section[:rows].count { |r| r[:type] == :event } %>
+    <div data-controller="disclosure" data-timeline-day aria-expanded="true">
+      <%# The day header is the collapse toggle, and also the suggestion filter's
+          day divider (so it hides when a filter empties the day). %>
+      <div role="button" tabindex="0" aria-label="Show or hide this day"
+           data-action="click->disclosure#toggle keydown.enter->disclosure#toggle"
+           data-suggestion-filter-target="row" data-kind="divider" data-day="<%= day_key %>"
+           class="flex w-full gap-3 cursor-pointer">
+        <div class="w-14 shrink-0 pt-2 text-right leading-tight">
+          <% unless unscheduled %>
+            <span class="text-xs font-semibold"><%= section[:date].strftime("%b %-d") %></span>
           <% end %>
-        <% end %>
+        </div>
+        <div class="relative w-3 shrink-0">
+          <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
+          <span class="tl-dot <%= unscheduled ? "tl-dot-noon" : "tl-dot-day" %> absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
+        </div>
+        <div class="min-w-0 flex-1 pb-2 flex items-center gap-2">
+          <span class="pt-1.5 text-sm font-semibold <%= "text-app-muted" if unscheduled %>">
+            <%= unscheduled ? "Not scheduled" : section[:date].strftime("%A") %>
+          </span>
+          <span class="text-xs text-app-muted"><%= pluralize(count, "item") %></span>
+          <span data-disclosure-target="chevron" class="ml-auto block transition-transform rotate-90 text-app-muted">
+            <%= icon(:chevron, classes: "h-4 w-4") %>
+          </span>
+        </div>
       </div>
 
-      <%# Rail: continuous line with a dot on marker rows %>
-      <div class="relative w-3 shrink-0">
-        <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
-        <% case row[:type] %>
-        <% when :day %>
-          <span class="tl-dot tl-dot-day absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
-        <% when :unscheduled %>
-          <span class="tl-dot tl-dot-noon absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
-        <% when :noon %>
-          <span class="tl-dot tl-dot-noon absolute left-1/2 -translate-x-1/2 top-2 h-2 w-2"></span>
-        <% end %>
-      </div>
+      <div data-disclosure-target="body">
+        <% section[:rows].each do |row| %>
+          <div class="flex gap-3"
+               data-suggestion-filter-target="row"
+               data-day="<%= day_key %>"
+               data-kind="<%= row[:type] == :event ? "event" : "divider" %>"
+               <%= row[:type] == :event ? "data-suggested=#{row[:event].suggested?}".html_safe : "" %>>
+            <%# Left gutter: noon / event-time label %>
+            <div class="w-14 shrink-0 pt-2 text-right leading-tight">
+              <% if row[:type] == :noon %>
+                <span class="text-[11px] text-app-muted">12:00</span>
+              <% elsif (t = event_timeline_time(row[:event])) %>
+                <span class="text-xs text-app-muted"><%= t %></span>
+              <% end %>
+            </div>
 
-      <%# Content %>
-      <div class="min-w-0 flex-1 pb-4">
-        <% case row[:type] %>
-        <% when :day %>
-          <p class="pt-1.5 text-sm font-semibold"><%= row[:date].strftime("%A") %></p>
-        <% when :unscheduled %>
-          <p class="pt-1.5 text-sm font-semibold text-app-muted">Not scheduled</p>
-        <% when :event %>
-          <% ev = row[:event] %>
-          <% if local_assigns[:segments] && ev.place? %>
-            <%# A place expands inline into a segment (card + its activities). %>
-            <%= render "vacations/segment", place: ev, children: (local_assigns[:segments][ev.id] || []),
-                  vacation: local_assigns[:vacation], manageable: manageable, can_add: local_assigns[:can_add] %>
-          <% else %>
-            <%= render "events/event", event: ev, manageable: manageable %>
-          <% end %>
+            <%# Rail: continuous line with a dot on the noon marker %>
+            <div class="relative w-3 shrink-0">
+              <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
+              <% if row[:type] == :noon %>
+                <span class="tl-dot tl-dot-noon absolute left-1/2 -translate-x-1/2 top-2 h-2 w-2"></span>
+              <% end %>
+            </div>
+
+            <%# Content %>
+            <div class="min-w-0 flex-1 pb-4">
+              <% if row[:type] == :event %>
+                <% ev = row[:event] %>
+                <% if local_assigns[:segments] && ev.place? %>
+                  <%= render "vacations/segment", place: ev, children: (local_assigns[:segments][ev.id] || []),
+                        vacation: local_assigns[:vacation], manageable: manageable, can_add: local_assigns[:can_add] %>
+                <% else %>
+                  <%= render "events/event", event: ev, manageable: manageable %>
+                <% end %>
+              <% end %>
+            </div>
+          </div>
         <% end %>
       </div>
     </div>

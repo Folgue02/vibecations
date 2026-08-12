@@ -30,9 +30,37 @@ class EventPlacesTest < ApplicationSystemTestCase
     click_button "Events"
     assert_text "Colosseum" # expanded by default
 
-    find("[data-controller='disclosure']", text: "Rome")
-      .find("button[aria-label='Show or hide activities']").click
+    # The place card's own toggle (distinct from the day dropdown's toggle).
+    within "#place-#{@rome.id}" do
+      find("button[aria-label='Show or hide activities']").click
+    end
     assert_no_text "Colosseum" # collapsed
+  end
+
+  test "a day dropdown collapses to hide that day's items" do
+    visit vacation_path(@beach)
+    click_button "Events"
+    assert_text "Airport pickup" # Aug 1 loose activity, day expanded by default
+
+    # Collapse the Aug 1 day; its items hide, other days are untouched.
+    find("[aria-label='Show or hide this day']", text: "Aug 1").click
+    assert_no_text "Airport pickup"
+    assert_text "Rome" # Aug 2 still expanded
+  end
+
+  test "Collapse all and Expand all drive every day dropdown" do
+    visit vacation_path(@beach)
+    click_button "Events"
+    assert_text "Airport pickup"
+    assert_text "Rome"
+
+    find("button[aria-label='Collapse all days']").click
+    assert_no_text "Airport pickup"
+    assert_no_text "Rome"
+
+    find("button[aria-label='Expand all days']").click
+    assert_text "Airport pickup"
+    assert_text "Rome"
   end
 
   test "an activity outside its place's dates is flagged on its card" do

@@ -224,9 +224,22 @@
       <% end %>
 
       <%# ---- Events panel ---- %>
-      <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" data-controller="suggestion-filter">
+      <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" data-controller="suggestion-filter disclosure-group">
       <div class="flex items-center justify-between gap-3 flex-wrap">
-        <span class="text-sm text-app-muted whitespace-nowrap">Total: <%= number_to_currency(@events.select(&:confirmed?).sum { |e| e.expected_price || 0 }) %></span>
+        <div class="flex items-center gap-1">
+          <% if @events.any? %>
+            <span class="flex items-center text-app-muted">
+              <button type="button" aria-label="Collapse all days" title="Collapse all days"
+                      data-action="disclosure-group#collapseAll" class="p-1 rounded hover:text-[color:var(--text)]">
+                <%= icon(:chevron, classes: "h-4 w-4 -rotate-90") %>
+              </button>
+              <button type="button" aria-label="Expand all days" title="Expand all days"
+                      data-action="disclosure-group#expandAll" class="p-1 rounded hover:text-[color:var(--text)]">
+                <%= icon(:chevron, classes: "h-4 w-4 rotate-90") %>
+              </button>
+            </span>
+          <% end %>
+        </div>
         <div class="flex items-center gap-2 flex-wrap">
           <% if @events.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
           <% if can_add_content %>
