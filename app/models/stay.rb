@@ -5,6 +5,8 @@ class Stay < ApplicationRecord
   include Locatable
 
   belongs_to :vacation
+  # Who first created this stay (set on create; blank for legacy content).
+  belongs_to :created_by, class_name: "User", optional: true
   # Who proposed this, when it came in as a tourist's suggestion (nil otherwise).
   belongs_to :suggested_by, class_name: "User", optional: true
 

@@ -39,6 +39,12 @@
           <%= icon(:money, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
           <dd><%= @event.expected_price ? number_to_currency(@event.expected_price) : content_tag(:span, "No price set", class: "italic text-app-muted") %></dd>
         </div>
+        <% if !@event.suggested? && (by = added_by(@event)) %>
+          <div class="flex items-start gap-2">
+            <%= icon(:user, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+            <dd class="text-app-muted"><%= by %></dd>
+          </div>
+        <% end %>
       </dl>
 
       <% if @event.description.present? %>

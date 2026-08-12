@@ -19,6 +19,17 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
     assert_match "Move it back in range", response.body # the explanatory hover
   end
 
+  test "a created stay records and shows its creator" do
+    sign_in @bob
+    post vacation_stays_path(@beach), params: { stay: { name: "Cabin", start_date: "2026-08-01", end_date: "2026-08-02" } }
+    stay = @beach.stays.order(:created_at).last
+    assert_equal @bob, stay.created_by
+
+    get stay_path(stay)
+    assert_select "dd", text: /Added by/
+    assert_match @bob.display_name, response.body
+  end
+
   test "adding a stay logs a muted system line in the general channel" do
     sign_in @bob
     channel = @beach.general_conversation

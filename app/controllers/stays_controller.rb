@@ -20,6 +20,7 @@ class StaysController < ApplicationController
   # Any participant may add a stay; a tourist's arrives as a suggestion.
   def create
     @stay = @vacation.stays.build(stay_params)
+    @stay.created_by = current_user
     unless @vacation.manages_events?(current_user)
       @stay.status = :suggested
       @stay.suggested_by = current_user

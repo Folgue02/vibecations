@@ -29,6 +29,37 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_select "span", text: /Outside trip dates/
   end
 
+  test "a created event records its creator and shows an Added-by line once confirmed" do
+    sign_in @bob # guide → confirmed outright
+    post vacation_events_path(@beach), params: {
+      event: { name: "Kayaking", kind: "activity", start_at_local: "2026-08-02T09:00" }
+    }
+    event = @beach.events.order(:created_at).last
+    assert_equal @bob, event.created_by
+
+    get event_path(event)
+    assert_select "dd", text: /Added by/
+    assert_match @bob.display_name, response.body
+  end
+
+  test "a suggested event shows its proposer but no Added-by line until approved" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    sign_in @carol # tourist → arrives as a suggestion
+    post vacation_events_path(@beach), params: {
+      event: { name: "Museum", kind: "activity", start_at_local: "2026-08-02T09:00" }
+    }
+    event = @beach.events.order(:created_at).last
+    assert_equal @carol, event.created_by
+    assert event.suggested?
+
+    get event_path(event)
+    assert_select "dd", text: /Added by/, count: 0 # proposer chip stands in for it
+
+    event.update!(status: :confirmed)
+    get event_path(event)
+    assert_select "dd", text: /Added by/
+  end
+
   test "approving a suggested event logs a system line in the general channel" do
     event = @beach.events.create!(name: "Museum", kind: :activity, status: :suggested,
                                   suggested_by: @carol, starts_at: Time.zone.local(2026, 8, 3, 10))

@@ -28,6 +28,7 @@ class EventsController < ApplicationController
   # still-suggested parent place isn't approved along with it.
   def create
     @event = @vacation.events.build(event_params)
+    @event.created_by = current_user
     as_suggestion = !@vacation.manages_events?(current_user) || params[:suggest].present?
     if as_suggestion
       @event.status = :suggested

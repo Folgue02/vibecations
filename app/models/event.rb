@@ -8,6 +8,9 @@ class Event < ApplicationRecord
   include Locatable
 
   belongs_to :vacation
+  # Who first created this item (set on create; blank for legacy content that
+  # predates the field and was never a suggestion).
+  belongs_to :created_by, class_name: "User", optional: true
   # Who proposed this, when it came in as a tourist's suggestion (nil for content
   # a manager added directly).
   belongs_to :suggested_by, class_name: "User", optional: true

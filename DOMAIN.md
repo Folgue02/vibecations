@@ -120,6 +120,11 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - An **event** is an itinerary item belonging to a vacation, of **kind**
   **activity** or **place**. It has a name, optional emoji, optional location,
   optional expected price, and optional description.
+- **Every event and stay records its creator** (`created_by`, set when added). A
+  confirmed item shows a muted **"Added by <name>"** line on its card and detail
+  page; while it's still a pending suggestion the **"Suggested · <proposer>"**
+  chip stands in for it (the same person), and the byline appears once approved.
+  Legacy items with no recorded creator show nothing.
 - **A place is a *container* — a multi-day segment of the trip** (a destination
   like "Rome, Aug 2–4") that holds **activities**. **Activities** are the things
   you do. Places and activities have separate **"Add place" / "Add activity"**

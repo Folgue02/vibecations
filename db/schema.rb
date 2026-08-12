@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_11_072830) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_12_054012) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -74,6 +74,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_072830) do
   create_table "events", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.boolean "all_day", default: false, null: false
     t.datetime "created_at", null: false
+    t.bigint "created_by_id"
     t.text "description"
     t.string "emoji"
     t.datetime "ends_at"
@@ -89,6 +90,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_072830) do
     t.bigint "suggested_by_id"
     t.datetime "updated_at", null: false
     t.bigint "vacation_id", null: false
+    t.index ["created_by_id"], name: "index_events_on_created_by_id"
     t.index ["parent_id"], name: "index_events_on_parent_id"
     t.index ["suggested_by_id"], name: "index_events_on_suggested_by_id"
     t.index ["vacation_id"], name: "index_events_on_vacation_id"
@@ -177,6 +179,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_072830) do
   create_table "stays", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.string "address"
     t.datetime "created_at", null: false
+    t.bigint "created_by_id"
     t.text "description"
     t.date "end_date", null: false
     t.decimal "latitude", precision: 10, scale: 6
@@ -189,6 +192,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_072830) do
     t.bigint "suggested_by_id"
     t.datetime "updated_at", null: false
     t.bigint "vacation_id", null: false
+    t.index ["created_by_id"], name: "index_stays_on_created_by_id"
     t.index ["suggested_by_id"], name: "index_stays_on_suggested_by_id"
     t.index ["vacation_id"], name: "index_stays_on_vacation_id"
   end
@@ -234,6 +238,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_072830) do
   add_foreign_key "conversations", "users", column: "created_by_id"
   add_foreign_key "conversations", "vacations"
   add_foreign_key "events", "events", column: "parent_id", on_delete: :nullify
+  add_foreign_key "events", "users", column: "created_by_id"
   add_foreign_key "events", "users", column: "suggested_by_id", on_delete: :nullify
   add_foreign_key "events", "vacations"
   add_foreign_key "expenses", "vacations"
@@ -248,6 +253,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_11_072830) do
   add_foreign_key "notifications", "messages"
   add_foreign_key "notifications", "users", column: "recipient_id"
   add_foreign_key "reactions", "users"
+  add_foreign_key "stays", "users", column: "created_by_id"
   add_foreign_key "stays", "users", column: "suggested_by_id", on_delete: :nullify
   add_foreign_key "stays", "vacations"
   add_foreign_key "vacations", "users", column: "author_id"

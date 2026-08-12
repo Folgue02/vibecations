@@ -36,6 +36,11 @@
       <% if stay.description.present? %>
         <p class="text-sm text-app-muted mt-1"><%= stay.description %></p>
       <% end %>
+      <% if !stay.suggested? && (by = added_by(stay)) %>
+        <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
+          <%= icon(:user, classes: "h-4 w-4 shrink-0") %><span><%= by %></span>
+        </p>
+      <% end %>
       <%= render "reactions/summary", reactable: stay %>
     </div>
     <% if manageable && stay.suggested? %>

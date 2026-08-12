@@ -97,6 +97,15 @@ module ApplicationHelper
     link_to user.display_name, user_path(user), html_options
   end
 
+  # "Added by <name>" (name links to the creator's profile), or nil when the
+  # creator is unknown (legacy content). Callers hide it for still-pending
+  # suggestions, which already show their proposer.
+  def added_by(record)
+    return if record.created_by.nil?
+
+    safe_join([ "Added by ", link_to_profile(record.created_by, class: "font-medium hover:underline") ])
+  end
+
   def user_avatar(user, classes: "h-8 w-8 text-sm")
     if user.avatar.attached?
       # Host-relative path (not image_tag's default _url) so avatars also resolve

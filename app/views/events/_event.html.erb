@@ -44,6 +44,11 @@
     <% if event.description.present? %>
       <p class="text-sm text-app-muted mt-1"><%= event.description %></p>
     <% end %>
+    <% if !event.suggested? && (by = added_by(event)) %>
+      <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
+        <%= icon(:user, classes: "h-4 w-4 shrink-0") %><span><%= by %></span>
+      </p>
+    <% end %>
 
     <%= render "reactions/summary", reactable: event %>
   </div>
