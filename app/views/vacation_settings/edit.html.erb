@@ -10,29 +10,44 @@
   <p class="text-app-muted text-sm">These preferences change how this trip behaves. Only you (the author) can edit them.</p>
 
   <%= form_with model: @vacation, url: vacation_settings_path(@vacation), method: :patch, class: "space-y-6" do |f| %>
-    <section class="app-surface rounded-2xl border divide-y" style="border-color: var(--surface-border)">
-      <% toggles = [
+    <% sections = [
+      { title: "Finances", icon: :money, toggles: [
         [ :lock_finances_when_started, "Lock finances when the trip starts",
           "Budget and pledges become read-only once the trip is on course." ],
+        [ :anonymous_pledges, "Anonymous pledges",
+          "Hide who pledged what — show only the group total." ]
+      ] },
+      { title: "Itinerary & content", icon: :calendar, toggles: [
         [ :lock_itinerary_when_started, "Lock the itinerary when the trip starts",
           "Places, activities and stays become read-only once the trip is on course." ],
         [ :allow_suggestions, "Allow suggestions",
-          "Tourists can propose places, activities and stays for guides to approve. Off means only managers add content." ],
+          "Tourists can propose places, activities and stays for guides to approve. Off means only managers add content." ]
+      ] },
+      { title: "Reactions", icon: :bolt, toggles: [
         [ :reactions_enabled, "Enable reactions",
-          "Members can react to places, activities and stays." ],
-        [ :anonymous_pledges, "Anonymous pledges",
-          "Hide who pledged what — show only the group total." ]
-      ] %>
-      <% toggles.each do |field, title, desc| %>
-        <label class="flex items-start gap-3 p-4 cursor-pointer">
-          <%= f.check_box field, class: "mt-1 rounded" %>
-          <span>
-            <span class="font-medium block"><%= title %></span>
-            <span class="text-sm text-app-muted"><%= desc %></span>
-          </span>
-        </label>
-      <% end %>
-    </section>
+          "Members can react to places, activities and stays." ]
+      ] }
+    ] %>
+
+    <% sections.each do |section| %>
+      <section class="app-surface rounded-2xl border overflow-hidden">
+        <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color: var(--surface-border)">
+          <%= icon(section[:icon], classes: "h-4 w-4 text-app-muted") %>
+          <h2 class="font-semibold text-sm"><%= section[:title] %></h2>
+        </div>
+        <div class="app-divide">
+          <% section[:toggles].each do |field, title, desc| %>
+            <label class="flex items-start gap-3 p-4 cursor-pointer">
+              <%= f.check_box field, class: "mt-1 rounded" %>
+              <span>
+                <span class="font-medium block"><%= title %></span>
+                <span class="text-sm text-app-muted"><%= desc %></span>
+              </span>
+            </label>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
 
     <div class="flex items-center gap-2">
       <%= f.button class: "btn btn-primary" do %>

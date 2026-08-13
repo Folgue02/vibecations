@@ -1,8 +1,10 @@
-<%# The group's pledges toward the trip. Your own is an editable card; everyone
-    else's are read-only rows. Locals: vacation, pledges (preloaded with users). %>
+<%# The group's pledges toward the trip. Your own is an editable card while
+    finances are open, read-only once they're locked; everyone else's are
+    read-only rows (hidden individually when anonymous). Locals: vacation,
+    pledges (preloaded with users). %>
 <% mine = pledges.find { |p| p.user_id == current_user.id } %>
 <% others = pledges.reject { |p| p.user_id == current_user.id } %>
-<% can_pledge = !vacation.finished? && vacation.participant?(current_user) %>
+<% can_pledge = vacation.finances_editable? && vacation.participant?(current_user) %>
 <% cap = vacation.budget %>
 
 <section id="pledges" class="space-y-3">
@@ -75,13 +77,21 @@
         <% end %>
       </div>
     </div>
+  <% elsif mine %>
+    <%# Finances locked (on course / finished): your pledge is read-only now. %>
+    <div class="app-surface rounded-2xl border p-4 flex items-center justify-between text-sm">
+      <span class="flex items-center gap-2 min-w-0">
+        <%= user_avatar(current_user, classes: "h-7 w-7 text-xs") %>
+        <span class="truncate">Your pledge</span>
+      </span>
+      <span class="text-app-muted shrink-0"><%= number_to_currency(mine.amount) %></span>
+    </div>
   <% end %>
 
   <% if vacation.anonymous_pledges? %>
     <% if others.any? %>
       <p class="text-app-muted text-sm flex items-center gap-1.5">
-        <%= icon(:users, classes: "h-4 w-4 shrink-0") %>
-        <%= pluralize(others.size, "other member") %> pledged — individual amounts are hidden.
+        <%= icon(:users, classes: "h-4 w-4 shrink-0") %> Individual pledge amounts are hidden.
       </p>
     <% end %>
   <% elsif others.any? %>
@@ -96,7 +106,9 @@
         </li>
       <% end %>
     </ul>
-  <% elsif !can_pledge %>
+  <% end %>
+
+  <% if pledges.empty? && !can_pledge %>
     <p class="text-app-muted text-sm">No pledges yet.</p>
   <% end %>
 </section>

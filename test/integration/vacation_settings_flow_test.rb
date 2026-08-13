@@ -56,6 +56,17 @@ class VacationSettingsFlowTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "when finances are locked your pledge renders read-only, not editable" do
+    @beach.pledges.create!(user: @bob, amount: 90)
+    @beach.update!(status: :on_course, lock_finances_when_started: true)
+    sign_in @bob
+    get vacation_path(@beach)
+    assert_response :success
+    assert_select "#your-pledge", false  # the edit form is gone
+    assert_select "#pledge-entry", false # ...and its input
+    assert_match "$90.00", response.body  # but your pledge is still shown
+  end
+
   test "not locking finances leaves pledging open on-course" do
     @beach.update!(status: :on_course, lock_finances_when_started: false)
     sign_in @bob
