@@ -167,6 +167,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   endpoint.
 - **Anonymous pledges** (`anonymous_pledges`, default off) — set here (see
   Expenses & finances).
+- **Currency** (`currency`, default **EUR**) — the currency all money is shown in,
+  from a curated set (EUR, USD, GBP, CHF, JPY, CAD, AUD). Amounts render through
+  the `money` view helper / `Currency.format`, never a raw `number_to_currency`.
 - **Who can invite** (`invite_policy`, default **author + guides**) — `author_only`,
   `guides`, or `everyone` (any participant); gates `can_add_members?`. Inviting
   someone *as a guide* additionally needs the appoint-guides setting.

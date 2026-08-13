@@ -5,7 +5,7 @@ import { Controller } from "@hotwired/stimulus"
 // a percentage is converted against the cap at entry time (not stored live).
 export default class extends Controller {
   static targets = ["entry", "mode", "amount", "hint"]
-  static values = { cap: Number }
+  static values = { cap: Number, symbol: { type: String, default: "$" } }
 
   connect() {
     this.recompute()
@@ -18,7 +18,7 @@ export default class extends Controller {
     if (asPercent && this.hasCapValue && this.capValue > 0) {
       const dollars = (raw / 100) * this.capValue
       this.amountTarget.value = dollars.toFixed(2)
-      this.hintTarget.textContent = `= $${dollars.toFixed(2)}`
+      this.hintTarget.textContent = `= ${this.symbolValue}${dollars.toFixed(2)}`
     } else {
       this.amountTarget.value = raw
       this.hintTarget.textContent = ""

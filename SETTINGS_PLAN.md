@@ -71,8 +71,16 @@ but are wired + surfaced in Slice 2.
 
 **Verified green:** 369 unit/integration + 57 system tests, rubocop clean.
 
-### Phase 2 (later)
-- [ ] Per-trip **currency** (default EUR) — routes all money display + the pledge JS
+### Phase 2 — currency ✅ DONE
+- [x] `Currency` value module (curated set + `format`/`symbol`/`options`)
+- [x] `currency` column (default EUR) + `Vacation` inclusion validation
+- [x] `money(amount, vacation = @vacation)` view helper; swept every
+      `number_to_currency` in finance/event/stay views + `VacationWarnings`
+- [x] Pledge `%` hint uses the trip's symbol (data-value on the controller)
+- [x] Currency `<select>` in the settings Finances section
+- [x] Tests + DOMAIN.md; existing `$` assertions updated to the € default
+
+**Verified green:** 373 unit/integration + 57 system tests, rubocop clean.
 
 ## Verify each slice
 `bin/rails test`, `bin/rails test:system`, `bundle exec rubocop` green. Never

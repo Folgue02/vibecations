@@ -44,11 +44,11 @@
                   <li class="flex justify-between gap-4">
                     <span><%= line.label.presence || cost_category_label(line.category) %>
                       <span class="text-xs text-app-muted">· <%= cost_category_label(line.category) %></span></span>
-                    <span class="text-app-muted"><%= number_to_currency(line.amount) %></span>
+                    <span class="text-app-muted"><%= money(line.amount) %></span>
                   </li>
                 <% end %>
                 <li class="flex justify-between gap-4 border-t pt-0.5 font-medium" style="border-color: var(--surface-border);">
-                  <span>Total</span><span><%= number_to_currency(@event.cost_lines_total) %></span>
+                  <span>Total</span><span><%= money(@event.cost_lines_total) %></span>
                 </li>
               </ul>
             <% else %>

@@ -35,6 +35,7 @@ class Vacation < ApplicationRecord
   validates :name, presence: true
   validates :start_date, presence: true, unless: :preplan? # decided during preplan
   validates :budget, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :currency, inclusion: { in: Currency::SUPPORTED.keys }
   validate :end_date_after_start_date
 
   # ---- Lifecycle ---------------------------------------------------------

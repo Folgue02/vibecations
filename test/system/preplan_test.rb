@@ -35,7 +35,7 @@ class PreplanTest < ApplicationSystemTestCase
     assert_text "Your pledge was saved."
 
     click_button "Finances"
-    assert_text "$60.00" # the funds tally reflects the pledge
+    assert_text "€60.00" # the funds tally reflects the pledge
   end
 
   test "a date proposal renders a calendar with the day count, and voting toggles" do

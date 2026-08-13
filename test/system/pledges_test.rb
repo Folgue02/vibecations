@@ -18,7 +18,7 @@ class PledgesTest < ApplicationSystemTestCase
     assert_text "Your pledge was saved." # wait for the redirect to settle
     click_button "Finances"
     within "#pledges" do
-      assert_text "$120.00" # the funds tally
+      assert_text "€120.00" # the funds tally
       assert_button "Update" # the card now reflects an existing pledge
     end
   end
@@ -31,7 +31,7 @@ class PledgesTest < ApplicationSystemTestCase
     within "#pledges" do
       select "% of budget", from: "pledge-mode"
       fill_in "pledge-entry", with: "20"
-      assert_text "= $100.00" # 20% of the 500 budget
+      assert_text "= €100.00" # 20% of the 500 budget
     end
   end
 end

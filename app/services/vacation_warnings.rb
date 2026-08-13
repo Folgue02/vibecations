@@ -25,22 +25,22 @@ class VacationWarnings < Warnings
   check(:budget) do |vacation|
     next unless vacation.over_budget?
 
-    over = ActiveSupport::NumberHelper.number_to_currency(vacation.cost - vacation.budget)
+    over = Currency.format(vacation.cost - vacation.budget, vacation.currency)
     "Planned spending is #{over} over the budget."
   end
 
   check(:funding) do |vacation|
     next unless vacation.underfunded?
 
-    short = ActiveSupport::NumberHelper.number_to_currency(vacation.budget - vacation.funds)
-    target = ActiveSupport::NumberHelper.number_to_currency(vacation.budget)
+    short = Currency.format(vacation.budget - vacation.funds, vacation.currency)
+    target = Currency.format(vacation.budget, vacation.currency)
     "Pledges are #{short} short of the #{target} budget target."
   end
 
   check(:funding) do |vacation|
     next unless vacation.cost_over_funds?
 
-    over = ActiveSupport::NumberHelper.number_to_currency(vacation.cost - vacation.funds)
+    over = Currency.format(vacation.cost - vacation.funds, vacation.currency)
     "The plan costs #{over} more than the group has pledged."
   end
 

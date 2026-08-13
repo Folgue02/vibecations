@@ -12,28 +12,28 @@
     <div class="grid grid-cols-3 gap-3">
       <div class="app-surface rounded-xl border p-4">
         <span class="text-xs text-app-muted">Cost</span>
-        <p class="mt-1 text-xl font-bold"><%= number_to_currency(vacation.cost) %></p>
+        <p class="mt-1 text-xl font-bold"><%= money(vacation.cost) %></p>
         <p class="text-xs text-app-muted">what the plan costs</p>
       </div>
       <div class="app-surface rounded-xl border p-4">
         <span class="text-xs text-app-muted">Budget</span>
-        <p class="mt-1 text-xl font-bold"><%= vacation.budget_set? ? number_to_currency(vacation.budget) : "—" %></p>
+        <p class="mt-1 text-xl font-bold"><%= vacation.budget_set? ? money(vacation.budget) : "—" %></p>
         <p class="text-xs text-app-muted">your target</p>
       </div>
       <div class="app-surface rounded-xl border p-4">
         <span class="text-xs text-app-muted">Funds</span>
-        <p class="mt-1 text-xl font-bold"><%= number_to_currency(vacation.funds) %></p>
+        <p class="mt-1 text-xl font-bold"><%= money(vacation.funds) %></p>
         <p class="text-xs text-app-muted">pledged by the group</p>
       </div>
     </div>
 
     <% if vacation.cost_over_funds? %>
       <p class="text-sm" style="color: var(--danger)">
-        The plan costs <%= number_to_currency(vacation.cost - vacation.funds) %> more than the group has pledged.
+        The plan costs <%= money(vacation.cost - vacation.funds) %> more than the group has pledged.
       </p>
     <% elsif vacation.underfunded? %>
       <p class="text-sm text-app-muted">
-        Pledges are <%= number_to_currency(vacation.budget - vacation.funds) %> short of the budget target.
+        Pledges are <%= money(vacation.budget - vacation.funds) %> short of the budget target.
       </p>
     <% end %>
 
@@ -43,7 +43,7 @@
           <div class="relative h-40 w-40 shrink-0 rounded-full" style="<%= finance_donut_style(donut) %>">
             <div class="donut-hole absolute inset-[24%] rounded-full flex flex-col items-center justify-center text-center">
               <span class="text-xs text-app-muted">Planned</span>
-              <span class="font-bold"><%= number_to_currency(vacation.cost) %></span>
+              <span class="font-bold"><%= money(vacation.cost) %></span>
             </div>
           </div>
           <ul class="flex-1 w-full space-y-1.5 text-sm">
@@ -53,7 +53,7 @@
                   <span class="h-3 w-3 rounded-full shrink-0" style="background: <%= s[:color] %>"></span>
                   <span class="truncate"><%= s[:label] %></span>
                 </span>
-                <span class="text-app-muted shrink-0"><%= number_to_currency(s[:amount]) %></span>
+                <span class="text-app-muted shrink-0"><%= money(s[:amount]) %></span>
               </li>
             <% end %>
           </ul>
@@ -67,16 +67,16 @@
       <div class="app-surface rounded-2xl border p-5 space-y-2">
         <div class="flex items-center justify-between text-sm">
           <span class="font-medium">Budget</span>
-          <span class="text-app-muted"><%= number_to_currency(vacation.cost) %> of <%= number_to_currency(vacation.budget) %></span>
+          <span class="text-app-muted"><%= money(vacation.cost) %> of <%= money(vacation.budget) %></span>
         </div>
         <% pct = vacation.budget.positive? ? [ (vacation.cost / vacation.budget * 100).to_f, 100 ].min : 0 %>
         <div class="h-2.5 w-full rounded-full" style="background: color-mix(in oklab, var(--text) 12%, transparent)">
           <div class="h-2.5 rounded-full" style="width: <%= pct.round(1) %>%; background: <%= vacation.over_budget? ? "#f59e0b" : "var(--accent)" %>"></div>
         </div>
         <% if vacation.over_budget? %>
-          <p class="text-sm text-app-muted"><%= number_to_currency(vacation.cost - vacation.budget) %> over your budget.</p>
+          <p class="text-sm text-app-muted"><%= money(vacation.cost - vacation.budget) %> over your budget.</p>
         <% else %>
-          <p class="text-sm text-app-muted"><%= number_to_currency(vacation.budget_remaining) %> left in the budget.</p>
+          <p class="text-sm text-app-muted"><%= money(vacation.budget_remaining) %> left in the budget.</p>
         <% end %>
       </div>
     <% end %>
@@ -85,7 +85,7 @@
       <div class="app-surface rounded-2xl border p-5 flex items-center justify-between text-sm">
         <span class="font-medium">Per person</span>
         <span>
-          <%= number_to_currency(vacation.per_person_share) %>
+          <%= money(vacation.per_person_share) %>
           <span class="text-app-muted">· across <%= pluralize(vacation.member_ids.size + 1, "person") %></span>
         </span>
       </div>

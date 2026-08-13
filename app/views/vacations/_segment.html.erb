@@ -23,7 +23,7 @@
     <div class="px-3 pb-1 -mt-1 flex flex-wrap items-center gap-x-3 text-xs text-app-muted">
       <span><%= pluralize(children.size, "activity") %></span>
       <% if subtotal.positive? %>
-        <span>· total <%= number_to_currency(subtotal) %></span>
+        <span>· total <%= money(subtotal, vacation) %></span>
       <% end %>
     </div>
 

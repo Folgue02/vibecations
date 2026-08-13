@@ -1,4 +1,11 @@
 module ApplicationHelper
+  # Render a money amount in a trip's currency. Defaults to the current page's
+  # @vacation (set on every trip/event/stay page), so most call sites can just
+  # write `money(amount)`.
+  def money(amount, vacation = @vacation)
+    Currency.format(amount, vacation&.currency || Currency::DEFAULT)
+  end
+
   # Breadcrumbs: a view declares its trail at the top with `breadcrumb`, and the
   # layout renders it via `breadcrumbs`. Works like content_for — the template
   # runs before the layout, so the accumulated list is ready when the layout

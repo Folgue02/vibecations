@@ -15,7 +15,7 @@ class EventCostLinesTest < ApplicationSystemTestCase
 
     click_button "Events"
     assert_text "Museum"
-    assert_text "$20.00"
+    assert_text "€20.00"
   end
 
   test "the cost editor adds and removes rows" do

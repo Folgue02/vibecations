@@ -34,7 +34,7 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
     sign_in @bob
     get vacation_path(@beach)
     assert_match "Funds toward budget", response.body
-    assert_match "$300.00 to go", response.body # 500 target − 200 pledged
+    assert_match "€300.00 to go", response.body # 500 target − 200 pledged
   end
 
   test "an event's itemised cost lines count toward the trip cost" do
@@ -65,7 +65,16 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
 
     sign_in @bob
     get vacation_path(@beach)
-    assert_no_match(/\$80\.00/, response.body) # the inflated (50 + 30) subtotal must not appear
+    assert_no_match(/€80\.00/, response.body) # the inflated (50 + 30) subtotal must not appear
+  end
+
+  test "money renders in the trip's chosen currency" do
+    @beach.update!(currency: "USD")
+    @beach.cost_lines.create!(category: :misc, amount: 40, label: "Taxi")
+    sign_in @bob
+    get vacation_path(@beach)
+    assert_match "$40.00", response.body     # USD symbol
+    assert_no_match(/€40\.00/, response.body) # not the default euro
   end
 
   test "a general vacation-level cost line counts toward the trip cost" do

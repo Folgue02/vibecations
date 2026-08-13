@@ -13,7 +13,7 @@
       <%= icon(:money, classes: "h-5 w-5 text-app-muted") %> Pledges
     </h3>
     <span class="text-sm text-app-muted">
-      <%= pledges.size %> of <%= vacation.participants.count %> pledged · <%= number_to_currency(vacation.funds) %>
+      <%= pledges.size %> of <%= vacation.participants.count %> pledged · <%= money(vacation.funds) %>
     </span>
   </div>
 
@@ -23,21 +23,21 @@
     <div class="space-y-1">
       <div class="flex items-center justify-between text-sm">
         <span class="text-app-muted">Funds toward budget</span>
-        <span class="text-app-muted"><%= number_to_currency(vacation.funds) %> of <%= number_to_currency(cap) %></span>
+        <span class="text-app-muted"><%= money(vacation.funds) %> of <%= money(cap) %></span>
       </div>
       <% pct = [ (vacation.funds / cap * 100).to_f, 100 ].min %>
       <div class="h-2.5 w-full rounded-full" style="background: color-mix(in oklab, var(--text) 12%, transparent)">
         <div class="h-2.5 rounded-full" style="width: <%= pct.round(1) %>%; background: <%= funded ? "#10b981" : "var(--accent)" %>"></div>
       </div>
       <p class="text-xs text-app-muted">
-        <%= funded ? "Fully funded." : "#{number_to_currency(cap - vacation.funds)} to go." %>
+        <%= funded ? "Fully funded." : "#{money(cap - vacation.funds)} to go." %>
       </p>
     </div>
   <% end %>
 
   <% if can_pledge %>
     <div class="rounded-2xl border-2 p-4" style="border-color: var(--accent)"
-         data-controller="pledge"<%= " data-pledge-cap-value=#{cap}".html_safe if cap&.positive? %>>
+         data-controller="pledge" data-pledge-symbol-value="<%= Currency.symbol(vacation.currency) %>"<%= " data-pledge-cap-value=#{cap}".html_safe if cap&.positive? %>>
       <div class="flex items-center gap-2 mb-3">
         <%= user_avatar(current_user, classes: "h-6 w-6 text-xs") %>
         <h4 class="font-semibold text-sm">Your pledge</h4>
@@ -84,7 +84,7 @@
         <%= user_avatar(current_user, classes: "h-7 w-7 text-xs") %>
         <span class="truncate">Your pledge</span>
       </span>
-      <span class="text-app-muted shrink-0"><%= number_to_currency(mine.amount) %></span>
+      <span class="text-app-muted shrink-0"><%= money(mine.amount) %></span>
     </div>
   <% end %>
 
@@ -102,7 +102,7 @@
             <%= user_avatar(pledge.user, classes: "h-7 w-7 text-xs") %>
             <span class="truncate"><%= pledge.user.display_name %></span>
           </span>
-          <span class="text-app-muted shrink-0"><%= number_to_currency(pledge.amount) %></span>
+          <span class="text-app-muted shrink-0"><%= money(pledge.amount) %></span>
         </li>
       <% end %>
     </ul>

@@ -71,7 +71,7 @@
           <%= icon(:money, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
           <dd>
             <% if @stay.price.present? %>
-              <%= number_to_currency(@stay.total_cost) %><% if @stay.per_day? %> <span class="text-app-muted">(<%= number_to_currency(@stay.price) %>/night)</span><% end %>
+              <%= money(@stay.total_cost) %><% if @stay.per_day? %> <span class="text-app-muted">(<%= money(@stay.price) %>/night)</span><% end %>
             <% else %>
               <span class="italic text-app-muted">No price set</span>
             <% end %>

@@ -28,7 +28,7 @@
       </p>
       <p class="text-sm text-app-muted mt-1">
         <% if stay.price.present? %>
-          <%= number_to_currency(stay.total_cost) %><% if stay.per_day? %> <span class="text-xs">(<%= number_to_currency(stay.price) %>/night)</span><% end %>
+          <%= money(stay.total_cost, stay.vacation) %><% if stay.per_day? %> <span class="text-xs">(<%= money(stay.price, stay.vacation) %>/night)</span><% end %>
         <% else %>
           No price set
         <% end %>

@@ -64,7 +64,7 @@ class VacationSettingsFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#your-pledge", false  # the edit form is gone
     assert_select "#pledge-entry", false # ...and its input
-    assert_match "$90.00", response.body  # but your pledge is still shown
+    assert_match "€90.00", response.body  # but your pledge is still shown
   end
 
   test "not locking finances leaves pledging open on-course" do
