@@ -2,7 +2,7 @@
     its activities listed inside the card body (toggled by the chevron). One trip
     rail only — activities live in the card, not on a rail of their own.
     Locals: place, children, vacation, manageable, can_add. %>
-<% subtotal = (place.expected_price || 0) + children.sum { |c| c.expected_price || 0 } %>
+<% subtotal = place.cost_lines_total + children.sum(&:cost_lines_total) %>
 <div id="place-<%= place.id %>" class="app-surface rounded-xl border overflow-hidden <%= "border-dashed" if place.suggested? %>"
      data-controller="disclosure" aria-expanded="true">
   <div class="flex items-start">

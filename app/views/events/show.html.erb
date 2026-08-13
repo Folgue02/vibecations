@@ -37,7 +37,24 @@
         <% end %>
         <div class="flex items-start gap-2">
           <%= icon(:money, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
-          <dd><%= @event.expected_price ? number_to_currency(@event.expected_price) : content_tag(:span, "No price set", class: "italic text-app-muted") %></dd>
+          <dd>
+            <% if @event.cost_lines.any? %>
+              <ul class="space-y-0.5">
+                <% @event.cost_lines.each do |line| %>
+                  <li class="flex justify-between gap-4">
+                    <span><%= line.label.presence || cost_category_label(line.category) %>
+                      <span class="text-xs text-app-muted">· <%= cost_category_label(line.category) %></span></span>
+                    <span class="text-app-muted"><%= number_to_currency(line.amount) %></span>
+                  </li>
+                <% end %>
+                <li class="flex justify-between gap-4 border-t pt-0.5 font-medium" style="border-color: var(--surface-border);">
+                  <span>Total</span><span><%= number_to_currency(@event.cost_lines_total) %></span>
+                </li>
+              </ul>
+            <% else %>
+              <span class="italic text-app-muted">No cost set</span>
+            <% end %>
+          </dd>
         </div>
         <% if !@event.suggested? && (by = added_by(@event)) %>
           <div class="flex items-start gap-2">

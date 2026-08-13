@@ -11,15 +11,20 @@ class EventTest < ActiveSupport::TestCase
     assert_includes event.errors[:name], "can't be blank"
   end
 
-  test "expected price cannot be negative" do
-    event = @vacation.events.build(name: "Museum", kind: :place, expected_price: -5)
-    assert_not event.valid?
-    assert_includes event.errors[:expected_price], "must be greater than or equal to 0"
+  test "cost_lines_total sums the event's cost lines" do
+    event = @vacation.events.create!(name: "Museum", kind: :activity)
+    event.cost_lines.create!(category: :tickets, amount: 20)
+    event.cost_lines.create!(category: :food, amount: 12.50)
+    assert_equal 32.50, event.cost_lines_total
   end
 
-  test "allows a nil expected price" do
-    event = @vacation.events.build(name: "Free walk", kind: :activity, expected_price: nil)
-    assert event.valid?
+  test "a blank-amount cost line is dropped, a filled one is kept" do
+    event = @vacation.events.create!(name: "Walk", kind: :activity, cost_lines_attributes: {
+      "0" => { category: "misc", amount: "" },
+      "1" => { category: "transport", amount: "8" }
+    })
+    assert_equal 1, event.cost_lines.count
+    assert_equal 8, event.cost_lines_total
   end
 
   test "a timed event computes its end from a duration in hours" do

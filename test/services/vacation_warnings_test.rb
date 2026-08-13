@@ -67,7 +67,7 @@ class VacationWarningsTest < ActiveSupport::TestCase
 
   test "warns when planned spending exceeds the budget" do
     @vacation.update!(budget: 10)
-    @vacation.expenses.create!(name: "Food", amount: 100)
+    @vacation.cost_lines.create!(category: :food, amount: 100)
     warnings = VacationWarnings.new(@vacation)
     assert(warnings.by_category[:budget]&.any? { |w| w.message.include?("over the budget") })
   end

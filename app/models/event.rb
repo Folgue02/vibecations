@@ -24,6 +24,12 @@ class Event < ApplicationRecord
   has_many :children, class_name: "Event", foreign_key: :parent_id,
                       inverse_of: :parent, dependent: :destroy
 
+  # Itemised, typed costs for this event. Edited inline on the event form; a blank
+  # amount row is dropped rather than saved.
+  has_many :cost_lines, as: :costable, dependent: :destroy, inverse_of: :costable
+  accepts_nested_attributes_for :cost_lines, allow_destroy: true,
+                                             reject_if: ->(attrs) { attrs[:amount].blank? }
+
   scope :top_level, -> { where(parent_id: nil) }
 
   # Reaction catalog for events (see Reactable). Positive first, then negative.
@@ -70,6 +76,11 @@ class Event < ApplicationRecord
   # A place is a container (holds activities); everything else is a leaf.
   def container? = place?
 
+  # Sum of this event's itemised cost lines.
+  def cost_lines_total
+    cost_lines.sum { |line| line.amount || 0 }
+  end
+
   # The emoji to show for this event. Falls back to a kind-appropriate default
   # when none was set: a flag for a place, a location pin for an activity.
   def display_emoji
@@ -115,7 +126,6 @@ class Event < ApplicationRecord
 
   validates :name, presence: true
   validates :emoji, length: { maximum: 16 }, allow_blank: true
-  validates :expected_price, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :ends_after_starts
   validate :within_vacation_dates
   validate :within_parent_place_dates

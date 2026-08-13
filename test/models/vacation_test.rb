@@ -39,32 +39,33 @@ class VacationTest < ActiveSupport::TestCase
     assert_nil @vacation.role_of(@bob)
   end
 
-  test "finance totals, over-budget and per-person split" do
+  test "cost totals, over-budget and per-person split" do
     @vacation.save!
     @vacation.memberships.create!(user: @bob, status: :accepted) # 2 people total
     @vacation.update!(budget: 500)
-    @vacation.events.create!(name: "Museum", expected_price: 100)
+    @vacation.events.create!(name: "Museum").cost_lines.create!(category: :tickets, amount: 100)
     @vacation.stays.create!(name: "Hotel", start_date: @vacation.start_date,
                             end_date: @vacation.start_date + 2, price: 150, per_day: false)
-    @vacation.expenses.create!(name: "Food", amount: 300)
+    @vacation.cost_lines.create!(category: :food, amount: 300) # general, not tied to an event
 
-    assert_equal 550, @vacation.planned_total # 100 + 150 + 300
+    assert_equal 550, @vacation.cost # 100 (event) + 150 (stay) + 300 (general)
     assert @vacation.over_budget?
     assert_equal(-50, @vacation.budget_remaining)
     assert_equal 275, @vacation.per_person_share # 550 / 2
   end
 
-  test "suggested events and stays are excluded from money totals" do
+  test "cost lines on suggested events, and suggested stays, are excluded from totals" do
     @vacation.save!
-    @vacation.events.create!(name: "Confirmed", expected_price: 100)
-    @vacation.events.create!(name: "Idea", expected_price: 999, status: :suggested, suggested_by: @bob)
+    @vacation.events.create!(name: "Confirmed").cost_lines.create!(category: :misc, amount: 100)
+    suggested = @vacation.events.create!(name: "Idea", status: :suggested, suggested_by: @bob)
+    suggested.cost_lines.create!(category: :misc, amount: 999)
     @vacation.stays.create!(name: "Booked", start_date: @vacation.start_date,
                             end_date: @vacation.start_date + 1, price: 50, per_day: false)
     @vacation.stays.create!(name: "Maybe", start_date: @vacation.start_date,
                             end_date: @vacation.start_date + 1, price: 500, per_day: false,
                             status: :suggested, suggested_by: @bob)
 
-    assert_equal 150, @vacation.planned_total # only the confirmed 100 + 50, not the suggestions
+    assert_equal 150, @vacation.cost # only the confirmed 100 + 50, not the suggestions
   end
 
   test "role_of reports author, guide, and tourist" do

@@ -25,7 +25,7 @@ class VacationWarnings < Warnings
   check(:budget) do |vacation|
     next unless vacation.over_budget?
 
-    over = ActiveSupport::NumberHelper.number_to_currency(vacation.planned_total - vacation.budget)
+    over = ActiveSupport::NumberHelper.number_to_currency(vacation.cost - vacation.budget)
     "Planned spending is #{over} over the budget."
   end
 

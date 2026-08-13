@@ -1,0 +1,14 @@
+<%# One row of the inline cost editor: category + optional label + amount, with a
+    remove button. Local: f (a fields_for builder for a CostLine). %>
+<% cell = "rounded-xl border px-3 py-2 text-sm app-field" %>
+<div class="flex items-center gap-2" data-cost-lines-target="row">
+  <%= f.select :category, options_for_select(cost_category_options, f.object.category || "misc"),
+        {}, class: cell %>
+  <%= f.text_field :label, placeholder: "Label (optional)", class: "#{cell} flex-1 min-w-0" %>
+  <%= f.number_field :amount, step: 0.01, min: 0, placeholder: "0.00", class: "#{cell} w-28" %>
+  <%= f.hidden_field :_destroy %>
+  <button type="button" aria-label="Remove cost" class="link-danger shrink-0 p-1"
+          data-action="cost-lines#remove">
+    <%= icon(:x, classes: "h-5 w-5") %>
+  </button>
+</div>

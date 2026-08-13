@@ -38,8 +38,9 @@
         <%= icon(:clock, classes: "h-4 w-4 shrink-0") %><span><%= schedule %></span>
       </p>
     <% end %>
+    <% total = event.cost_lines_total %>
     <p class="text-sm text-app-muted mt-1">
-      <%= event.expected_price ? number_to_currency(event.expected_price) : "No price set" %>
+      <%= total.positive? ? number_to_currency(total) : "No cost set" %>
     </p>
     <% if event.description.present? %>
       <p class="text-sm text-app-muted mt-1"><%= event.description %></p>

@@ -218,7 +218,8 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     sign_in @bob
     assert_difference -> { @beach.events.count }, 1 do
       post vacation_events_path(@beach), params: {
-        event: { name: "Kayaking", kind: "activity", expected_price: "30" }
+        event: { name: "Kayaking", kind: "activity",
+                 cost_lines_attributes: { "0" => { category: "tickets", amount: "30" } } }
       }
     end
     assert_redirected_to @beach

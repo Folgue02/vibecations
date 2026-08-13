@@ -38,20 +38,33 @@
     <%= f.text_field :name, class: field, placeholder: (is_place ? "e.g. Rome" : "e.g. Snorkeling") %>
   </div>
 
-  <div class="grid gap-3 sm:grid-cols-2">
-    <div class="relative" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
-      <%= f.label :location, "Location (optional)", class: "block text-sm text-app-muted" %>
-      <%= f.text_field :location, placeholder: "e.g. Coral Bay", class: field, autocomplete: "off",
-            data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
-      <%= f.hidden_field :latitude, data: { "location-autocomplete-target": "latitude" } %>
-      <%= f.hidden_field :longitude, data: { "location-autocomplete-target": "longitude" } %>
-      <ul data-location-autocomplete-target="results" hidden
-          class="menu-panel absolute z-20 left-0 right-0 mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
+  <div class="relative" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
+    <%= f.label :location, "Location (optional)", class: "block text-sm text-app-muted" %>
+    <%= f.text_field :location, placeholder: "e.g. Coral Bay", class: field, autocomplete: "off",
+          data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
+    <%= f.hidden_field :latitude, data: { "location-autocomplete-target": "latitude" } %>
+    <%= f.hidden_field :longitude, data: { "location-autocomplete-target": "longitude" } %>
+    <ul data-location-autocomplete-target="results" hidden
+        class="menu-panel absolute z-20 left-0 right-0 mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
+  </div>
+
+  <%# Costs: itemised, typed expenses for this item. Any number of lines, each a
+      category + optional label + amount. Blank-amount rows are dropped on save. %>
+  <div data-controller="cost-lines">
+    <span class="block text-sm text-app-muted mb-1">Costs (optional)</span>
+    <div class="space-y-2" data-cost-lines-target="rows">
+      <%= f.fields_for :cost_lines do |cf| %>
+        <%= render "events/cost_line_fields", f: cf %>
+      <% end %>
     </div>
-    <div>
-      <%= f.label :expected_price, "Expected price (optional)", class: "block text-sm text-app-muted" %>
-      <%= f.number_field :expected_price, step: 0.01, min: 0, class: field %>
-    </div>
+    <template data-cost-lines-target="template">
+      <%= f.fields_for :cost_lines, CostLine.new, child_index: "NEW_RECORD" do |cf| %>
+        <%= render "events/cost_line_fields", f: cf %>
+      <% end %>
+    </template>
+    <button type="button" class="btn btn-muted btn-sm mt-2" data-action="cost-lines#add">
+      <%= icon(:plus) %> Add cost
+    </button>
   </div>
 
   <% if is_place %>

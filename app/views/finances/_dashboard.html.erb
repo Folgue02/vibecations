@@ -2,9 +2,9 @@
 <% donut = finance_donut(vacation) %>
 
 <div class="space-y-4">
-  <% if vacation.planned_total.zero? && !vacation.budget_set? %>
+  <% if vacation.cost.zero? && !vacation.budget_set? %>
     <p class="text-app-muted">
-      No finances planned yet<%= manageable ? ". Use “Set up finances” to add a budget and expected costs." : "." %>
+      No finances planned yet<%= manageable ? ". Add costs to events, or use “Set up finances” for a budget and general costs." : "." %>
     </p>
   <% else %>
     <div class="app-surface rounded-2xl border p-5">
@@ -12,7 +12,7 @@
         <div class="relative h-40 w-40 shrink-0 rounded-full" style="<%= finance_donut_style(donut) %>">
           <div class="donut-hole absolute inset-[24%] rounded-full flex flex-col items-center justify-center text-center">
             <span class="text-xs text-app-muted">Planned</span>
-            <span class="font-bold"><%= number_to_currency(vacation.planned_total) %></span>
+            <span class="font-bold"><%= number_to_currency(vacation.cost) %></span>
           </div>
         </div>
         <ul class="flex-1 w-full space-y-1.5 text-sm">
@@ -33,14 +33,14 @@
       <div class="app-surface rounded-2xl border p-5 space-y-2">
         <div class="flex items-center justify-between text-sm">
           <span class="font-medium">Budget</span>
-          <span class="text-app-muted"><%= number_to_currency(vacation.planned_total) %> of <%= number_to_currency(vacation.budget) %></span>
+          <span class="text-app-muted"><%= number_to_currency(vacation.cost) %> of <%= number_to_currency(vacation.budget) %></span>
         </div>
-        <% pct = vacation.budget.positive? ? [ (vacation.planned_total / vacation.budget * 100).to_f, 100 ].min : 0 %>
+        <% pct = vacation.budget.positive? ? [ (vacation.cost / vacation.budget * 100).to_f, 100 ].min : 0 %>
         <div class="h-2.5 w-full rounded-full" style="background: color-mix(in oklab, var(--text) 12%, transparent)">
           <div class="h-2.5 rounded-full" style="width: <%= pct.round(1) %>%; background: <%= vacation.over_budget? ? "#f59e0b" : "var(--accent)" %>"></div>
         </div>
         <% if vacation.over_budget? %>
-          <p class="text-sm text-app-muted"><%= number_to_currency(vacation.planned_total - vacation.budget) %> over your budget.</p>
+          <p class="text-sm text-app-muted"><%= number_to_currency(vacation.cost - vacation.budget) %> over your budget.</p>
         <% else %>
           <p class="text-sm text-app-muted"><%= number_to_currency(vacation.budget_remaining) %> left in the budget.</p>
         <% end %>

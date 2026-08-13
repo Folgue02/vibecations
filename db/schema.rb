@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_12_111536) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_13_184522) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -71,6 +71,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_111536) do
     t.index ["vacation_id"], name: "index_conversations_on_vacation_id"
   end
 
+  create_table "cost_lines", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.decimal "amount", precision: 10, scale: 2, default: "0.0", null: false
+    t.integer "category", default: 6, null: false
+    t.bigint "costable_id", null: false
+    t.string "costable_type", null: false
+    t.datetime "created_at", null: false
+    t.string "label"
+    t.datetime "updated_at", null: false
+    t.index ["costable_type", "costable_id"], name: "index_cost_lines_on_costable"
+  end
+
   create_table "date_proposals", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.date "end_date", null: false
@@ -91,7 +102,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_111536) do
     t.text "description"
     t.string "emoji"
     t.datetime "ends_at"
-    t.decimal "expected_price", precision: 10, scale: 2
     t.integer "kind", default: 0, null: false
     t.decimal "latitude", precision: 10, scale: 6
     t.string "location"
@@ -107,15 +117,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_111536) do
     t.index ["parent_id"], name: "index_events_on_parent_id"
     t.index ["suggested_by_id"], name: "index_events_on_suggested_by_id"
     t.index ["vacation_id"], name: "index_events_on_vacation_id"
-  end
-
-  create_table "expenses", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
-    t.decimal "amount", precision: 10, scale: 2, default: "0.0", null: false
-    t.datetime "created_at", null: false
-    t.string "name", null: false
-    t.datetime "updated_at", null: false
-    t.bigint "vacation_id", null: false
-    t.index ["vacation_id"], name: "index_expenses_on_vacation_id"
   end
 
   create_table "friendships", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
@@ -280,7 +281,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_111536) do
   add_foreign_key "events", "users", column: "created_by_id"
   add_foreign_key "events", "users", column: "suggested_by_id", on_delete: :nullify
   add_foreign_key "events", "vacations"
-  add_foreign_key "expenses", "vacations"
   add_foreign_key "friendships", "users"
   add_foreign_key "friendships", "users", column: "friend_id"
   add_foreign_key "memberships", "users"

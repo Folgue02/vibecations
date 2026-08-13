@@ -308,18 +308,27 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 
 ## Expenses & finances
 
-- An **expense** is a free-form planned budget line (e.g. "Food", "Gifts") with
-  an expected amount. Suggestions are offered when adding one.
-- **All money in the app is *planned/estimated*, not logged spending.** (Actual
-  spend logging is a possible future addition.)
-- Only **confirmed** events/stays count toward the totals — a tourist's pending
-  suggestion never moves the budget until it's approved.
-- A vacation has an optional **budget**. Totals:
-  - `events_total`, `stays_total`, `expenses_total` → `planned_total`.
-  - `per_person_share` = planned total ÷ (author + accepted members).
-  - `budget_remaining` and `over_budget?` compare planned total to budget.
-- The Finances tab visualises the breakdown as a pure-CSS donut, adding a
-  "Remaining" wedge when under budget.
+- Costs are **itemised as typed cost lines** (`CostLine`). Each line has an
+  **amount**, an optional **label**, and a **category** from a builtin set —
+  transport, food, drinks, lodging, tickets, shopping, misc (shown as "Other").
+- A cost line hangs off an **event** (an activity or place) or the **vacation
+  itself** (general costs not tied to any one item, e.g. travel insurance or
+  gifts). A **stay** is never itemised — it keeps its own single price and counts
+  as *lodging* in the breakdown.
+- Events carry an inline **multi-line cost editor** (add/remove rows via the
+  `cost-lines` Stimulus controller + nested attributes); a blank-amount row is
+  dropped rather than saved.
+- **All money in the app is *planned/estimated*, not logged spending** — how the
+  group actually settles up is left to them (spend tracking is out of scope).
+- **Cost** (`Vacation#cost`) = the vacation's own cost lines + the cost lines of
+  **confirmed** events + confirmed stays' totals. A tourist's pending suggestion
+  never moves the numbers until it's approved; vacation-level lines always count.
+  Costs are split **evenly** — `per_person_share` = cost ÷ (author + accepted
+  members).
+- A vacation has an optional **budget** (its target). `over_budget?` and
+  `budget_remaining` compare `cost` to it.
+- The Finances tab visualises the breakdown as a pure-CSS donut **grouped by
+  category** (stays folded into lodging), adding a "Remaining" wedge under budget.
 
 ## Chat
 

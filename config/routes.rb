@@ -60,7 +60,6 @@ Rails.application.routes.draw do
       end
     end
     resource :budget, only: [ :edit, :update ]
-    resources :expenses, only: [ :create, :destroy ], shallow: true
     resources :memberships, only: [ :create, :update, :destroy ], shallow: true do
       member do
         patch :accept

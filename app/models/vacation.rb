@@ -9,7 +9,8 @@ class Vacation < ApplicationRecord
   has_many :members, through: :accepted_memberships, source: :user
   has_many :events, dependent: :destroy
   has_many :stays, dependent: :destroy
-  has_many :expenses, dependent: :destroy
+  # General cost lines not tied to any one event (e.g. travel insurance, gifts).
+  has_many :cost_lines, as: :costable, dependent: :destroy
   has_many :conversations, dependent: :destroy
   # Preplan proposals: candidate date ranges and trip "visions" the group votes on.
   has_many :date_proposals, dependent: :destroy
@@ -76,7 +77,7 @@ class Vacation < ApplicationRecord
     finished?
   end
 
-  # Content (events, stays, expenses) can only be changed before the trip is
+  # Content (events, stays, cost lines) can only be changed before the trip is
   # finished.
   def editable?
     !finished?
@@ -108,39 +109,41 @@ class Vacation < ApplicationRecord
     budget.present?
   end
 
-  # Only confirmed content counts toward money — a tourist's unapproved
-  # suggestion shouldn't move the budget.
-  def events_total
-    events.select(&:confirmed?).sum { |e| e.expected_price || 0 }
-  end
-
   def stays_total
     stays.select(&:confirmed?).sum(&:total_cost)
   end
 
-  def expenses_total
-    expenses.sum(:amount)
+  # Cost lines that count toward the plan's Cost: the vacation's own general
+  # lines, plus those on *confirmed* events. A tourist's unapproved suggestion
+  # shouldn't move the budget, so its lines are excluded until it's confirmed.
+  def counted_cost_lines
+    cost_lines.to_a + events.select(&:confirmed?).flat_map(&:cost_lines)
   end
 
-  # Everything planned to be spent on the trip.
-  def planned_total
-    events_total + stays_total + expenses_total
+  def cost_lines_total
+    counted_cost_lines.sum { |line| line.amount || 0 }
+  end
+
+  # Cost: everything planned to be spent — itemised cost lines plus confirmed
+  # stays (which count as lodging).
+  def cost
+    cost_lines_total + stays_total
   end
 
   def over_budget?
-    budget_set? && planned_total > budget
+    budget_set? && cost > budget
   end
 
   def budget_remaining
     return nil unless budget_set?
 
-    budget - planned_total
+    budget - cost
   end
 
   # Planned spend divided across the author + accepted members.
   def per_person_share
     people = member_ids.size + 1
-    (planned_total / people).round(2)
+    (cost / people).round(2)
   end
 
   # Trip nights (check-out day excluded) not covered by any stay. Empty when the
