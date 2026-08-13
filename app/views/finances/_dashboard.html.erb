@@ -7,7 +7,7 @@
       No finances planned yet<%= manageable ? ". Add costs to events, set a budget, or make a pledge below." : "." %>
     </p>
   <% else %>
-    <%# Cost vs Cap vs Funds — the three numbers of the trip's money. %>
+    <%# Cost vs Budget vs Funds — the three numbers of the trip's money. %>
     <div class="grid grid-cols-3 gap-3">
       <div class="app-surface rounded-xl border p-4">
         <span class="text-xs text-app-muted">Cost</span>
@@ -15,9 +15,9 @@
         <p class="text-xs text-app-muted">what the plan costs</p>
       </div>
       <div class="app-surface rounded-xl border p-4">
-        <span class="text-xs text-app-muted">Cap</span>
+        <span class="text-xs text-app-muted">Budget</span>
         <p class="mt-1 text-xl font-bold"><%= vacation.budget_set? ? number_to_currency(vacation.budget) : "—" %></p>
-        <p class="text-xs text-app-muted">the budget target</p>
+        <p class="text-xs text-app-muted">your target</p>
       </div>
       <div class="app-surface rounded-xl border p-4">
         <span class="text-xs text-app-muted">Funds</span>

@@ -326,9 +326,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   Costs are split **evenly** — `per_person_share` = cost ÷ (author + accepted
   members).
 - The trip's money is framed as three numbers: **Cost** (what the plan costs,
-  above), **Cap** (the optional **budget** target the author/guides set), and
-  **Funds** (what members have pledged). `over_budget?`/`budget_remaining`
-  compare cost to the cap.
+  above), **Budget** (the optional target the author/guides set — the `budget`
+  column), and **Funds** (what members have pledged). `over_budget?`/
+  `budget_remaining` compare cost to the budget.
 - **Pledges** (`Pledge`, one per user) are what each member will put toward the
   trip — the shared pot. **Funds** (`funds`) is their sum. A pledge is entered in
   the Finances tab: your own is an **editable card** (mirroring the preplan "your
@@ -411,8 +411,8 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - `VacationWarnings` currently checks:
   - **stays** — nights of the trip with no accommodation booked
     (`days_without_stay`).
-  - **budget** — planned spending (Cost) over the budget (Cap).
-  - **funding** — the group's pledges (Funds) fall short of the budget target,
+  - **budget** — planned spending (Cost) over the Budget target.
+  - **funding** — the group's pledges (Funds) fall short of the Budget target,
     or the plan already costs more than has been pledged (Cost over Funds).
   - **reactions** — the trip reads as negatively viewed: at least 65% of its
     event reactions are negative (only once there are ≥3 reactions, so a couple
