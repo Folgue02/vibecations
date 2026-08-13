@@ -2,32 +2,63 @@
 <% donut = finance_donut(vacation) %>
 
 <div class="space-y-4">
-  <% if vacation.cost.zero? && !vacation.budget_set? %>
+  <% if vacation.cost.zero? && !vacation.budget_set? && vacation.funds.zero? %>
     <p class="text-app-muted">
-      No finances planned yet<%= manageable ? ". Add costs to events, or use “Set up finances” for a budget and general costs." : "." %>
+      No finances planned yet<%= manageable ? ". Add costs to events, set a budget, or make a pledge below." : "." %>
     </p>
   <% else %>
-    <div class="app-surface rounded-2xl border p-5">
-      <div class="flex flex-col sm:flex-row items-center gap-6">
-        <div class="relative h-40 w-40 shrink-0 rounded-full" style="<%= finance_donut_style(donut) %>">
-          <div class="donut-hole absolute inset-[24%] rounded-full flex flex-col items-center justify-center text-center">
-            <span class="text-xs text-app-muted">Planned</span>
-            <span class="font-bold"><%= number_to_currency(vacation.cost) %></span>
-          </div>
-        </div>
-        <ul class="flex-1 w-full space-y-1.5 text-sm">
-          <% donut[:slices].each do |s| %>
-            <li class="flex items-center justify-between gap-2">
-              <span class="flex items-center gap-2 min-w-0">
-                <span class="h-3 w-3 rounded-full shrink-0" style="background: <%= s[:color] %>"></span>
-                <span class="truncate"><%= s[:label] %></span>
-              </span>
-              <span class="text-app-muted shrink-0"><%= number_to_currency(s[:amount]) %></span>
-            </li>
-          <% end %>
-        </ul>
+    <%# Cost vs Cap vs Funds — the three numbers of the trip's money. %>
+    <div class="grid grid-cols-3 gap-3">
+      <div class="app-surface rounded-xl border p-4">
+        <span class="text-xs text-app-muted">Cost</span>
+        <p class="mt-1 text-xl font-bold"><%= number_to_currency(vacation.cost) %></p>
+        <p class="text-xs text-app-muted">what the plan costs</p>
+      </div>
+      <div class="app-surface rounded-xl border p-4">
+        <span class="text-xs text-app-muted">Cap</span>
+        <p class="mt-1 text-xl font-bold"><%= vacation.budget_set? ? number_to_currency(vacation.budget) : "—" %></p>
+        <p class="text-xs text-app-muted">the budget target</p>
+      </div>
+      <div class="app-surface rounded-xl border p-4">
+        <span class="text-xs text-app-muted">Funds</span>
+        <p class="mt-1 text-xl font-bold"><%= number_to_currency(vacation.funds) %></p>
+        <p class="text-xs text-app-muted">pledged by the group</p>
       </div>
     </div>
+
+    <% if vacation.cost_over_funds? %>
+      <p class="text-sm" style="color: var(--danger)">
+        The plan costs <%= number_to_currency(vacation.cost - vacation.funds) %> more than the group has pledged.
+      </p>
+    <% elsif vacation.underfunded? %>
+      <p class="text-sm text-app-muted">
+        Pledges are <%= number_to_currency(vacation.budget - vacation.funds) %> short of the budget target.
+      </p>
+    <% end %>
+
+    <% if vacation.cost.positive? %>
+      <div class="app-surface rounded-2xl border p-5">
+        <div class="flex flex-col sm:flex-row items-center gap-6">
+          <div class="relative h-40 w-40 shrink-0 rounded-full" style="<%= finance_donut_style(donut) %>">
+            <div class="donut-hole absolute inset-[24%] rounded-full flex flex-col items-center justify-center text-center">
+              <span class="text-xs text-app-muted">Planned</span>
+              <span class="font-bold"><%= number_to_currency(vacation.cost) %></span>
+            </div>
+          </div>
+          <ul class="flex-1 w-full space-y-1.5 text-sm">
+            <% donut[:slices].each do |s| %>
+              <li class="flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="h-3 w-3 rounded-full shrink-0" style="background: <%= s[:color] %>"></span>
+                  <span class="truncate"><%= s[:label] %></span>
+                </span>
+                <span class="text-app-muted shrink-0"><%= number_to_currency(s[:amount]) %></span>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
 
     <% if vacation.budget_set? %>
       <div class="app-surface rounded-2xl border p-5 space-y-2">

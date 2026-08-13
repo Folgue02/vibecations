@@ -29,6 +29,21 @@ class VacationWarnings < Warnings
     "Planned spending is #{over} over the budget."
   end
 
+  check(:funding) do |vacation|
+    next unless vacation.underfunded?
+
+    short = ActiveSupport::NumberHelper.number_to_currency(vacation.budget - vacation.funds)
+    target = ActiveSupport::NumberHelper.number_to_currency(vacation.budget)
+    "Pledges are #{short} short of the #{target} budget target."
+  end
+
+  check(:funding) do |vacation|
+    next unless vacation.cost_over_funds?
+
+    over = ActiveSupport::NumberHelper.number_to_currency(vacation.cost - vacation.funds)
+    "The plan costs #{over} more than the group has pledged."
+  end
+
   check(:schedule) do |vacation|
     # An activity may end up outside its place's dates after the place's own range
     # is narrowed (creation is blocked); nudge so it can be realigned.

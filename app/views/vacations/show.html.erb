@@ -361,7 +361,7 @@
         <% end %>
       </div>
 
-      <div data-tabs-target="panel" data-tab-name="finances" class="space-y-4" hidden>
+      <div data-tabs-target="panel" data-tab-name="finances" class="space-y-6" hidden>
         <% if can_manage_events %>
           <div class="flex justify-end">
             <%= link_to edit_vacation_budget_path(@vacation), class: "btn btn-primary btn-sm" do %>
@@ -370,6 +370,7 @@
           </div>
         <% end %>
         <%= render "finances/dashboard", vacation: @vacation, manageable: can_manage_events %>
+        <%= render "finances/pledges", vacation: @vacation, pledges: @pledges %>
       </div>
       <% end %>
 

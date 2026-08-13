@@ -68,6 +68,40 @@ class VacationTest < ActiveSupport::TestCase
     assert_equal 150, @vacation.cost # only the confirmed 100 + 50, not the suggestions
   end
 
+  test "funds sum the members' pledges" do
+    @vacation.save!
+    @vacation.memberships.create!(user: @bob, status: :accepted)
+    @vacation.pledges.create!(user: @alice, amount: 200)
+    @vacation.pledges.create!(user: @bob, amount: 150)
+    assert_equal 350, @vacation.funds
+  end
+
+  test "underfunded only when a budget is set and pledges fall short" do
+    @vacation.save!
+    assert_not @vacation.underfunded? # no budget, no pledges
+
+    @vacation.update!(budget: 500)
+    assert_not @vacation.underfunded? # budget set but nobody has pledged yet
+
+    @vacation.pledges.create!(user: @alice, amount: 300)
+    assert @vacation.underfunded? # 300 pledged < 500 target
+
+    @vacation.pledges.create!(user: @bob, amount: 250)
+    assert_not @vacation.underfunded? # 550 pledged >= 500
+  end
+
+  test "cost_over_funds when the plan costs more than pledged" do
+    @vacation.save!
+    @vacation.cost_lines.create!(category: :food, amount: 400)
+    assert_not @vacation.cost_over_funds? # nothing pledged yet, so no comparison
+
+    @vacation.pledges.create!(user: @alice, amount: 300)
+    assert @vacation.cost_over_funds? # 400 cost > 300 pledged
+
+    @vacation.pledges.create!(user: @bob, amount: 200)
+    assert_not @vacation.cost_over_funds? # 400 cost <= 500 pledged
+  end
+
   test "role_of reports author, guide, and tourist" do
     @vacation.save!
     guide = @vacation.memberships.create!(user: @bob, role: :guide, status: :accepted)

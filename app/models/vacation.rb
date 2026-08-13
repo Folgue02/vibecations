@@ -11,6 +11,8 @@ class Vacation < ApplicationRecord
   has_many :stays, dependent: :destroy
   # General cost lines not tied to any one event (e.g. travel insurance, gifts).
   has_many :cost_lines, as: :costable, dependent: :destroy
+  # What each member pledges toward the trip (the shared pot); one per user.
+  has_many :pledges, dependent: :destroy
   has_many :conversations, dependent: :destroy
   # Preplan proposals: candidate date ranges and trip "visions" the group votes on.
   has_many :date_proposals, dependent: :destroy
@@ -117,7 +119,7 @@ class Vacation < ApplicationRecord
   # lines, plus those on *confirmed* events. A tourist's unapproved suggestion
   # shouldn't move the budget, so its lines are excluded until it's confirmed.
   def counted_cost_lines
-    cost_lines.to_a + events.select(&:confirmed?).flat_map(&:cost_lines)
+    cost_lines.to_a + events.includes(:cost_lines).select(&:confirmed?).flat_map(&:cost_lines)
   end
 
   def cost_lines_total
@@ -144,6 +146,22 @@ class Vacation < ApplicationRecord
   def per_person_share
     people = member_ids.size + 1
     (cost / people).round(2)
+  end
+
+  # Funds: the money members have pledged toward the trip (the shared pot).
+  def funds
+    pledges.sum(:amount)
+  end
+
+  # The group's pledges don't yet reach the budget target. Only meaningful once a
+  # budget is set and someone has actually pledged.
+  def underfunded?
+    budget_set? && pledges.any? && funds < budget
+  end
+
+  # The plan already costs more than the group has pledged to cover.
+  def cost_over_funds?
+    funds.positive? && cost > funds
   end
 
   # Trip nights (check-out day excluded) not covered by any stay. Empty when the

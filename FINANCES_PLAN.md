@@ -73,17 +73,26 @@ Decisions locked in:
 
 **Verified green:** 335 unit/integration + 53 system tests, rubocop clean.
 
-### Phase 2 — Fund (pledges, Cost/Cap/Funds, new warnings)
+### Phase 2 — Fund (pledges, Cost/Cap/Funds, new warnings) ✅ DONE
 
-- [ ] Migration: `pledges` (unique `[vacation_id, user_id]`)
-- [ ] `Pledge` model; `Vacation#funds`, `underfunded?`, `cost_over_funds?`
-- [ ] Finances tab: **Cost / Cap / Funds** summary
-- [ ] Finances tab: pledge list — your editable card + others read-only
-      (reuse the DateProposal "your card vs. theirs" pattern); `$`/`%` toggle
-- [ ] Warnings: **Funds < Cap**, **Cost > Funds**, keep **Cost > Cap**
-- [ ] Tests: `Pledge` + one-per-user, `funds`/warning predicates, the three
-      warnings, a system test for editing your pledge
-- [ ] DOMAIN.md: pledges/Funds + the three warnings (update Warnings section)
+- [x] Migration: `pledges` (unique `[vacation_id, user_id]`)
+- [x] `Pledge` model; `Vacation#funds`, `underfunded?`, `cost_over_funds?`
+- [x] Finances tab: **Cost / Cap / Funds** summary (in `finances/_dashboard`)
+- [x] Finances tab: pledge list — your editable card + others read-only
+      (`finances/_pledges`, mirrors the vision "your card"); `$`/`%` toggle via
+      the `pledge` Stimulus controller; `PledgesController` (create=upsert)
+- [x] Warnings: **Funds < Cap** + **Cost > Funds** (new `funding` category),
+      keep **Cost > Cap**
+- [x] Tests: `Pledge` + one-per-user, `funds`/`underfunded?`/`cost_over_funds?`,
+      the funding warnings, `pledges_flow` integration, a system test (pledge +
+      `%` conversion)
+- [x] DOMAIN.md: pledges/Funds + the funding warnings (Warnings section updated)
+
+**Verified green:** 347 unit/integration + 55 system tests, rubocop clean.
+
+**Note for Phase 3:** `PledgesController#require_pledger` already allows preplan
+(any participant, not finished), and `finances_tab` anchors to `#funding` in
+preplan — so Phase 3 is mostly the preplan tab UI + reusing `finances/_pledges`.
 
 ### Phase 3 — Preplan finances (Cap + pledges only)
 

@@ -72,6 +72,20 @@ class VacationWarningsTest < ActiveSupport::TestCase
     assert(warnings.by_category[:budget]&.any? { |w| w.message.include?("over the budget") })
   end
 
+  test "warns when the group's pledges fall short of the budget target" do
+    @vacation.update!(budget: 500)
+    @vacation.pledges.create!(user: @vacation.author, amount: 300)
+    warnings = VacationWarnings.new(@vacation)
+    assert(warnings.by_category[:funding]&.any? { |w| w.message.include?("short of") })
+  end
+
+  test "warns when the plan costs more than the group has pledged" do
+    @vacation.cost_lines.create!(category: :food, amount: 400)
+    @vacation.pledges.create!(user: @vacation.author, amount: 300)
+    warnings = VacationWarnings.new(@vacation)
+    assert(warnings.by_category[:funding]&.any? { |w| w.message.include?("more than the group has pledged") })
+  end
+
   test "no warnings when covered and under budget" do
     @vacation.stays.create!(name: "Hotel", start_date: @vacation.start_date, end_date: @vacation.end_date)
     @vacation.update!(budget: 100_000)

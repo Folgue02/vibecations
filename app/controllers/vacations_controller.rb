@@ -16,6 +16,7 @@ class VacationsController < ApplicationController
     @threads = @vacation.threads.includes(:created_by)
     @chat_unread = ConversationRead.unread_counts(current_user, [ @general_conversation.id, *@threads.map(&:id) ])
     @warnings = VacationWarnings.new(@vacation)
+    @pledges = @vacation.pledges.includes(user: { avatar_attachment: :blob })
 
     if @vacation.preplan?
       @date_proposals = @vacation.date_proposals.includes(:proposed_by, votes: :user).order(:start_date)
@@ -24,7 +25,7 @@ class VacationsController < ApplicationController
     end
 
     @events = @vacation.events
-                       .includes(:suggested_by, :children, :parent, reactions: { user: { avatar_attachment: :blob } })
+                       .includes(:suggested_by, :children, :parent, :cost_lines, reactions: { user: { avatar_attachment: :blob } })
                        .order(Arel.sql("starts_at IS NULL, starts_at ASC"))
     @stays = @vacation.stays
                       .includes(:suggested_by, { photos_attachments: :blob }, reactions: { user: { avatar_attachment: :blob } })

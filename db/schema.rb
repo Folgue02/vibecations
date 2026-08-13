@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_13_184522) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_13_190212) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -178,6 +178,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_184522) do
     t.index ["recipient_id"], name: "index_notifications_on_recipient_id"
   end
 
+  create_table "pledges", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.decimal "amount", precision: 10, scale: 2, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.bigint "vacation_id", null: false
+    t.index ["user_id"], name: "index_pledges_on_user_id"
+    t.index ["vacation_id", "user_id"], name: "index_pledges_on_vacation_id_and_user_id", unique: true
+    t.index ["vacation_id"], name: "index_pledges_on_vacation_id"
+  end
+
   create_table "reactions", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "reactable_id", null: false
@@ -291,6 +302,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_184522) do
   add_foreign_key "messages", "users"
   add_foreign_key "notifications", "messages"
   add_foreign_key "notifications", "users", column: "recipient_id"
+  add_foreign_key "pledges", "users"
+  add_foreign_key "pledges", "vacations"
   add_foreign_key "reactions", "users"
   add_foreign_key "stays", "users", column: "created_by_id"
   add_foreign_key "stays", "users", column: "suggested_by_id", on_delete: :nullify
