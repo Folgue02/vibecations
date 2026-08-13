@@ -45,6 +45,15 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "the show page includes a lifecycle-phases explainer" do
+    sign_in @bob
+    get vacation_path(@beach)
+    assert_response :success
+    assert_select "dialog h3", text: "Trip phases"
+    assert_match "No dates yet", response.body # the Idea phase blurb
+    assert_match "read-only", response.body    # the Finished phase blurb
+  end
+
   test "a member can view the vacation but not edit it" do
     sign_in @bob
     get vacation_path(@beach)

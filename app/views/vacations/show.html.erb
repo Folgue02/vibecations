@@ -18,7 +18,13 @@
         <div>
           <div class="flex items-center gap-3 flex-wrap">
             <h1 class="text-2xl font-bold"><%= @vacation.name %></h1>
-            <%= vacation_status_badge(@vacation) %>
+            <span data-controller="dialog">
+              <button type="button" data-action="dialog#open" class="cursor-pointer hover:opacity-80"
+                      title="What do the phases mean?">
+                <%= vacation_status_badge(@vacation) %>
+              </button>
+              <%= render "vacations/lifecycle" %>
+            </span>
           </div>
           <p class="text-sm text-app-muted mt-1">
             <% if @vacation.start_date %>

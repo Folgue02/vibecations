@@ -1,0 +1,41 @@
+<%# The trip-phases explainer, opened from the status pill. Renders the lifecycle
+    as a vertical timeline, highlighting the current phase. Needs a `dialog`
+    controller on an ancestor. %>
+<dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal"
+        style="width: min(34rem, calc(100vw - 2rem))">
+  <div class="p-5 space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="text-lg font-semibold">Trip phases</h3>
+      <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
+        <%= icon(:x, classes: "h-5 w-5") %>
+      </button>
+    </div>
+    <p class="text-sm text-app-muted">A trip moves through these phases; the author drives each step.</p>
+
+    <ol>
+      <% VacationsHelper::PHASE_ORDER.each_with_index do |key, i| %>
+        <% meta = VacationsHelper::VACATION_STATUS_META[key] %>
+        <% current = @vacation.status == key %>
+        <% last = i == VacationsHelper::PHASE_ORDER.size - 1 %>
+        <li class="flex gap-3">
+          <%# Rail: dot + connecting line %>
+          <div class="flex flex-col items-center shrink-0">
+            <span class="h-3.5 w-3.5 rounded-full border-2 mt-1"
+                  style="border-color: <%= meta[:color] %>; background-color: <%= current ? meta[:color] : "transparent" %>"></span>
+            <% unless last %>
+              <span class="w-px flex-1 my-1" style="background-color: var(--surface-border)"></span>
+            <% end %>
+          </div>
+          <div class="min-w-0 <%= last ? "" : "pb-4" %>">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-sm" style="<%= "color: #{meta[:color]}" if current %>"><%= meta[:label] %></span>
+              <% if current %><span class="suggestion-chip">You're here</span><% end %>
+              <% if key == "preplan" %><span class="text-xs text-app-muted">· optional</span><% end %>
+            </div>
+            <p class="text-sm text-app-muted mt-0.5"><%= meta[:blurb] %></p>
+          </div>
+        </li>
+      <% end %>
+    </ol>
+  </div>
+</dialog>

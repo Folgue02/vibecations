@@ -1,11 +1,26 @@
 module VacationsHelper
   # Label + accent colour for each lifecycle state.
   VACATION_STATUS_META = {
-    "preplan" => { label: "Idea", color: "#f59e0b" },
-    "planning" => { label: "Planning", color: "#6366f1" },
-    "on_course" => { label: "On course", color: "#10b981" },
-    "finished" => { label: "Finished", color: "#64748b" }
+    "preplan" => {
+      label: "Idea", color: "#f59e0b",
+      blurb: "No dates yet. Invite people and, in the group chat, propose and vote on candidate dates and a shared vision. The author locks in the winners to begin planning."
+    },
+    "planning" => {
+      label: "Planning", color: "#6366f1",
+      blurb: "The dates are set. Build the itinerary together — places, activities and stays — and the budget. Anyone can suggest; guides approve."
+    },
+    "on_course" => {
+      label: "On course", color: "#10b981",
+      blurb: "The trip is underway. A “Now” view highlights today and tomorrow, and you react to what's still ahead. New events must be scheduled in the future."
+    },
+    "finished" => {
+      label: "Finished", color: "#64748b",
+      blurb: "The trip is over. Everything becomes read-only and a Summary appears. The author can reopen it to make further changes."
+    }
   }.freeze
+
+  # Lifecycle phases in chronological order (preplan is opt-in at creation).
+  PHASE_ORDER = %w[preplan planning on_course finished].freeze
 
   # Two mini month calendars (start month + end month, de-duped) with the range
   # highlighted — the visual for a date proposal.
