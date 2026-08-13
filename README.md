@@ -53,8 +53,6 @@ bin/brakeman             # security scan
 - **[SETUP.md](SETUP.md)** — detailed environment setup, database management, and
   troubleshooting.
 - **[VACATION_LIFECYCLE.md](VACATION_LIFECYCLE.md)** — the trip lifecycle
-  (Planning → On course → Finished) in depth.
-- **[CHAT.md](CHAT.md)** — the chat and @mentions subsystem.
-- **[BACKLOG.md](BACKLOG.md)** — planned and deferred work.
+  (Preplan → Planning → On course → Finished) in depth.
 - **[PROJECT.md](PROJECT.md)** — the original founding vision (kept as history;
   prefer `DOMAIN.md` where the two disagree).

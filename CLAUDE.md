@@ -42,3 +42,30 @@ treat it as current, and prefer `DOMAIN.md` when the two disagree.
 - Stack: Rails 8.1, MariaDB, Devise, Hotwire (Turbo + Stimulus), Tailwind v4,
   importmap. No front-end framework, no image processor (assets served at
   original size).
+
+## UI & design conventions
+
+- **Theme tokens are the styling contract — never hardcode colours.** The app
+  ships several themes selected by `[data-theme]` on `<html>` (light, dark,
+  sakura, tropical, deep sea, …), each a set of CSS custom properties defined in
+  `app/assets/tailwind/application.css`. Views style themselves through the
+  **semantic component classes** (`app-surface`, `app-field`, `app-modal`, `btn`
+  + `btn-primary`/`btn-ghost`/`btn-muted`/`btn-danger`/`btn-warning`,
+  `link-accent`/`link-nav`/`link-danger`, `banner-gradient`, `suggestion-chip`,
+  `nav-count`, `text-app-muted`, `tab`/`tab-active`) and the **tokens**
+  (`var(--accent)`, `var(--surface-border)`, `var(--text)`, `var(--muted)`,
+  `var(--danger)`, `var(--bg-base)`, …). Do **not** put raw hex colours in markup
+  — if you need a colour, use a token or add a component class in the CSS. A
+  hardcoded colour looks right in one theme and wrong in the others.
+- Icons are inline 20×20 SVG via the **`icon(name)` helper** (add new ones to the
+  `ICONS` map in `ApplicationHelper`, not as `<svg>` in a view). Modals use the
+  **`dialog` Stimulus controller** + `.app-modal`. The main layout centres content
+  at `max-w-5xl`.
+- **Importing a design from Claude Design** (`claude.ai/design`): read it with the
+  **`DesignSync` MCP** — `list_files` to see the project, then `get_file` on the
+  named file(s); the task provides the project URL/file. Authenticate via
+  `/design-login` if prompted. **Implement the design's *layout and structure*,
+  but translate its palette to the app's theme tokens — never copy the mockup's
+  raw hex colours.** Those mockups are single-theme (usually dark); hardcoding
+  their colours breaks every other theme. A `support.js` file in such projects is
+  just the design tool's React *preview runtime* — ignore it, don't port it.
