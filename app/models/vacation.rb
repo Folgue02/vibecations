@@ -247,8 +247,29 @@ class Vacation < ApplicationRecord
   # Author and guides may invite plain members (tourists). Only the author may
   # invite guides — enforced in the controller by the requested role. No new
   # invitations once the trip is finished.
+  # Who may send invitations, per the trip's invite_policy setting (inviting
+  # someone *as a guide* additionally needs #can_appoint_guides?).
   def can_add_members?(user)
-    editable? && %i[author guide].include?(role_of(user))
+    return false unless editable?
+
+    case invite_policy
+    when "author_only" then author?(user)
+    when "guides" then %i[author guide].include?(role_of(user))
+    when "everyone" then participant?(user)
+    end
+  end
+
+  # Who may drive lifecycle transitions (start/finish/revert/reopen): the author
+  # always, and guides when guides_manage_lifecycle is on. Locking-in preplan
+  # dates/vision (begin_planning) and deleting the trip stay author-only.
+  def can_manage_lifecycle?(user)
+    author?(user) || (role_of(user) == :guide && guides_manage_lifecycle?)
+  end
+
+  # Who may make someone a guide — promote a member, or invite directly as a
+  # guide: the author always, and guides when guides_appoint_guides is on.
+  def can_appoint_guides?(user)
+    author?(user) || (role_of(user) == :guide && guides_appoint_guides?)
   end
 
   # Editing the vacation, deleting it, inviting guides, and changing roles are

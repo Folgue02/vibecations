@@ -1,7 +1,8 @@
 class VacationsController < ApplicationController
   before_action :set_vacation, only: [ :show, :edit, :update, :destroy, :start, :finish, :revert_to_planning, :reopen, :begin_planning ]
   before_action :require_participant, only: :show
-  before_action :require_author, only: [ :edit, :update, :destroy, :start, :finish, :revert_to_planning, :reopen, :begin_planning ]
+  before_action :require_author, only: [ :edit, :update, :destroy, :begin_planning ]
+  before_action :require_lifecycle_manager, only: [ :start, :finish, :revert_to_planning, :reopen ]
 
   def index
     @vacations = current_user.vacations.order(start_date: :desc)
@@ -144,6 +145,10 @@ class VacationsController < ApplicationController
 
   def require_author
     head :forbidden unless @vacation.author_id == current_user.id
+  end
+
+  def require_lifecycle_manager
+    head :forbidden unless @vacation.can_manage_lifecycle?(current_user)
   end
 
   def vacation_params

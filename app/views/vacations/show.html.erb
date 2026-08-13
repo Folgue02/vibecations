@@ -3,6 +3,8 @@
 <% can_manage_events = @vacation.manages_events?(current_user) %>
 <% can_add_content = @vacation.can_add_content?(current_user) %>
 <% can_invite = @vacation.can_add_members?(current_user) %>
+<% can_manage_lifecycle = @vacation.can_manage_lifecycle?(current_user) %>
+<% can_appoint_guides = @vacation.can_appoint_guides?(current_user) %>
 <% breadcrumb "Vacations", vacations_path %>
 <% breadcrumb @vacation.name %>
 
@@ -115,8 +117,8 @@
     </div>
   <% end %>
 
-  <%# ---- Author lifecycle prompts ---- %>
-  <% if is_author %>
+  <%# ---- Lifecycle prompts (author, or guides if allowed) ---- %>
+  <% if can_manage_lifecycle %>
     <% if @vacation.planning? %>
       <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
         <span class="flex items-center gap-2">
@@ -477,12 +479,16 @@
               <span class="rounded-full px-2 py-0.5 text-xs <%= membership.guide? ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700" %>">
                 <%= membership.role_label %>
               </span>
-              <% if is_author %>
+              <%# Promote (tourist → guide) follows the appoint-guides policy;
+                  demote (guide → tourist) and removal stay author-only. %>
+              <% if membership.guide? ? is_author : can_appoint_guides %>
                 <% target_role = membership.guide? ? "tourist" : "guide" %>
                 <%= button_to membership_path(membership), method: :patch,
                       params: { membership: { role: target_role } }, class: "btn btn-ghost btn-sm" do %>
                   <%= membership.guide? ? "Demote" : "Promote" %>
                 <% end %>
+              <% end %>
+              <% if is_author %>
                 <%= button_to membership_path(membership), method: :delete, class: "btn btn-danger btn-sm",
                       form: { "aria-label": "Remove #{membership.user.display_name}" } do %>
                   <%= icon(:x) %>
@@ -541,7 +547,7 @@
                     <%= form_with url: vacation_memberships_path(@vacation), method: :post,
                           class: "flex items-center gap-2 shrink-0" do %>
                       <%= hidden_field_tag :user_id, friend.id %>
-                      <% if is_author %>
+                      <% if can_appoint_guides %>
                         <%= select_tag :role, options_for_select([["Tourist", "tourist"], ["Guide", "guide"]]),
                               class: "rounded-lg border px-2 py-1 text-xs app-field" %>
                       <% else %>

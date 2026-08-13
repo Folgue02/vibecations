@@ -167,6 +167,15 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   endpoint.
 - **Anonymous pledges** (`anonymous_pledges`, default off) — set here (see
   Expenses & finances).
+- **Who can invite** (`invite_policy`, default **author + guides**) — `author_only`,
+  `guides`, or `everyone` (any participant); gates `can_add_members?`. Inviting
+  someone *as a guide* additionally needs the appoint-guides setting.
+- **Guides can drive the lifecycle** (`guides_manage_lifecycle`, default **on**) —
+  lets guides start/finish/revert/reopen the trip (`can_manage_lifecycle?`).
+  Locking-in preplan dates/vision and deleting the trip stay author-only.
+- **Guides can appoint guides** (`guides_appoint_guides`, default **off**) — lets
+  guides promote members to guide and invite people as guides
+  (`can_appoint_guides?`). Demotion stays author-only.
 
 ## Events
 

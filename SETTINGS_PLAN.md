@@ -60,10 +60,16 @@ five Slice-1 toggles are surfaced on the settings page; `invite_policy`,
 `guides_manage_lifecycle`, `guides_appoint_guides` columns exist (with defaults)
 but are wired + surfaced in Slice 2.
 
-### Slice 2 — permission policies
-- [ ] Wire `invite_policy`, `guides_manage_lifecycle`, `guides_appoint_guides`
-- [ ] Surface those three controls on the settings page
-- [ ] Tests + DOMAIN.md
+### Slice 2 — permission policies ✅ DONE
+- [x] Wire `invite_policy` (`can_add_members?`), `guides_manage_lifecycle`
+      (`can_manage_lifecycle?` — split the lifecycle before_action off `require_author`),
+      `guides_appoint_guides` (`can_appoint_guides?` — invite-as-guide + promote-to-guide,
+      demotion stays author-only)
+- [x] Surface the three controls in a "Members & roles" section on the settings page
+- [x] Member panel + lifecycle prompts + invite modal re-gated on the new predicates
+- [x] Tests + DOMAIN.md
+
+**Verified green:** 369 unit/integration + 57 system tests, rubocop clean.
 
 ### Phase 2 (later)
 - [ ] Per-trip **currency** (default EUR) — routes all money display + the pledge JS

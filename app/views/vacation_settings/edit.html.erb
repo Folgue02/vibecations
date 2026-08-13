@@ -49,6 +49,37 @@
       </section>
     <% end %>
 
+    <%# Members & roles — the invite policy is a choice, the rest are toggles. %>
+    <section class="app-surface rounded-2xl border overflow-hidden">
+      <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color: var(--surface-border)">
+        <%= icon(:users, classes: "h-4 w-4 text-app-muted") %>
+        <h2 class="font-semibold text-sm">Members &amp; roles</h2>
+      </div>
+      <div class="app-divide">
+        <div class="p-4">
+          <%= f.label :invite_policy, "Who can invite", class: "font-medium block" %>
+          <p class="text-sm text-app-muted mb-2">Inviting someone <em>as a guide</em> also needs the appoint-guides setting below.</p>
+          <%= f.select :invite_policy,
+                [ [ "Author only", "author_only" ], [ "Author and guides", "guides" ], [ "Author, guides and tourists", "everyone" ] ],
+                {}, class: "rounded-xl border px-3 py-2 app-field" %>
+        </div>
+        <label class="flex items-start gap-3 p-4 cursor-pointer">
+          <%= f.check_box :guides_manage_lifecycle, class: "mt-1 rounded" %>
+          <span>
+            <span class="font-medium block">Guides can drive the lifecycle</span>
+            <span class="text-sm text-app-muted">Guides can start, finish, revert and reopen the trip (deleting it and locking-in preplan stay yours).</span>
+          </span>
+        </label>
+        <label class="flex items-start gap-3 p-4 cursor-pointer">
+          <%= f.check_box :guides_appoint_guides, class: "mt-1 rounded" %>
+          <span>
+            <span class="font-medium block">Guides can appoint guides</span>
+            <span class="text-sm text-app-muted">Guides can promote members to guide and invite people as guides (demotion stays yours).</span>
+          </span>
+        </label>
+      </div>
+    </section>
+
     <div class="flex items-center gap-2">
       <%= f.button class: "btn btn-primary" do %>
         <%= icon(:save) %> Save settings

@@ -102,9 +102,10 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
     assert @beach.reload.on_course?, "early starts are allowed"
   end
 
-  test "a non-author cannot transition the trip" do
+  test "a plain tourist cannot transition the trip" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
     @beach.update!(start_date: Date.current, end_date: nil, status: :planning)
-    sign_in @bob
+    sign_in @carol
     patch start_vacation_path(@beach)
     assert_response :forbidden
     assert @beach.reload.planning?

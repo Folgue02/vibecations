@@ -25,9 +25,10 @@ class MembershipsController < ApplicationController
     end
   end
 
-  # The author promotes/demotes a member (changes their role).
+  # Change a member's role. Promoting to guide follows #can_appoint_guides?;
+  # demoting a guide back to tourist stays author-only.
   def update
-    return head :forbidden unless @vacation.author?(current_user)
+    return head :forbidden unless allowed_to_set_role?(role_param)
 
     if @membership.update(role: role_param)
       redirect_to @vacation, notice: "#{@membership.user.display_name} is now a #{@membership.role_label.downcase}."
@@ -84,11 +85,20 @@ class MembershipsController < ApplicationController
     @membership.user_id == current_user.id
   end
 
+  # Promotion to guide follows the appoint-guides policy; demotion is author-only.
+  def allowed_to_set_role?(target_role)
+    if target_role == "guide"
+      @vacation.can_appoint_guides?(current_user)
+    else
+      @vacation.author?(current_user)
+    end
+  end
+
   def allowed_to_invite?(role)
     return false unless @vacation.editable?
 
     if role == "guide"
-      @vacation.author?(current_user)
+      @vacation.can_appoint_guides?(current_user)
     else
       @vacation.can_add_members?(current_user)
     end
