@@ -67,7 +67,7 @@
 
   <div class="flex items-center gap-2">
     <%= f.button class: "btn btn-primary" do %>
-      <%= icon(:check) %> <%= vacation.persisted? ? "Save vacation" : (preplan ? "Create idea" : "Create vacation") %>
+      <%= icon(vacation.persisted? ? :save : :check) %> <%= vacation.persisted? ? "Save vacation" : (preplan ? "Create idea" : "Create vacation") %>
     <% end %>
     <%= link_to (vacation.persisted? ? vacation : vacations_path), class: "btn btn-ghost" do %>
       <%= icon(:x) %> Cancel

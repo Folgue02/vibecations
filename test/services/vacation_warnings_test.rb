@@ -3,6 +3,15 @@ require "test_helper"
 class VacationWarningsTest < ActiveSupport::TestCase
   setup { @vacation = vacations(:beach) } # 2026-08-01 .. 2026-08-08
 
+  test "a preplan trip surfaces no warnings, even with dates set and no stays" do
+    # Locking in dates during preplan sets start/end but there are still no stays;
+    # that must not raise the "nights with no stay" (or any) warning.
+    @vacation.update!(status: :preplan)
+    warnings = VacationWarnings.new(@vacation)
+    assert_not warnings.any?
+    assert_empty warnings.all
+  end
+
   test "warns about nights with no stay booked" do
     @vacation.stays.create!(name: "Hotel", start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 3))
     warnings = VacationWarnings.new(@vacation)

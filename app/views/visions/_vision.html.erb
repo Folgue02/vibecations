@@ -1,7 +1,11 @@
-<%# One pitched vision for the trip. Locals: vision, vacation %>
+<%# One pitched vision for the trip. Locals: vision, vacation, max_votes (optional) %>
 <% locked = vacation.description.present? && vacation.description == vision.body %>
 <% mine = vision.voted_by?(current_user) %>
+<% leading = local_assigns[:max_votes].to_i.positive? && vision.vote_count == local_assigns[:max_votes] %>
 <div class="app-surface rounded-xl border p-4 <%= "ring-2 ring-[color:var(--accent)]" if locked %>">
+  <% if leading %>
+    <div class="flex justify-end -mt-1 mb-2"><span class="suggestion-chip" title="Most votes right now">👑 Most votes</span></div>
+  <% end %>
   <p class="whitespace-pre-line break-words"><%= vision.body %></p>
 
   <div class="mt-3 flex items-center justify-between gap-2 flex-wrap">
@@ -13,7 +17,7 @@
     <div class="flex items-center gap-2 flex-wrap">
       <%= button_to vote_vision_path(vision),
             class: "btn btn-sm #{mine ? "btn-primary" : "btn-muted"}", title: mine ? "Remove your vote" : "Vote for this vision" do %>
-        <%= icon(:check) %> <%= vision.vote_count %>
+        👍 <%= vision.vote_count %>
       <% end %>
       <% if vacation.author?(current_user) && !locked %>
         <%= button_to lock_in_vision_path(vision), method: :patch, class: "btn btn-ghost btn-sm" do %>

@@ -147,6 +147,6 @@
   <% submit_label = event.persisted? ? "Save #{noun}" : "#{suggesting ? 'Suggest' : 'Add'} #{noun}" %>
   <%= f.button class: "btn btn-primary",
         data: (local_assigns[:confirm].present? ? { turbo_confirm: local_assigns[:confirm] } : {}) do %>
-    <%= icon(event.persisted? ? :check : :plus) %> <%= submit_label %>
+    <%= icon(event.persisted? ? :save : :plus) %> <%= submit_label %>
   <% end %>
 <% end %>

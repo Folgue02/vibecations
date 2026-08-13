@@ -32,6 +32,23 @@ class PreplanTest < ApplicationSystemTestCase
     assert_selector "button[title='Remove your vote']", text: "1"
   end
 
+  test "you can create your own date proposal from its card" do
+    alice = users(:alice)
+    trip = alice.vacations.create!(name: "Someday", status: :preplan)
+    sign_in_as alice
+
+    visit vacation_path(trip)
+    # Native date inputs are awkward to type into via Selenium — set them directly.
+    page.execute_script(<<~JS)
+      document.querySelector("#your-date-proposal input[name='date_proposal[start_date]']").value = "2026-09-10"
+      document.querySelector("#your-date-proposal input[name='date_proposal[end_date]']").value = "2026-09-14"
+    JS
+    click_button "Propose" # a submit button outside the form, wired via form=
+
+    assert_text "Your dates were proposed"
+    assert_equal 1, trip.date_proposals.count
+  end
+
   test "the author can promote a member to guide from the preplan page" do
     alice = users(:alice)
     trip = alice.vacations.create!(name: "Someday", status: :preplan)

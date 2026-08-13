@@ -4,17 +4,27 @@
 <div data-tabs-target="panel" data-tab-name="dates" class="space-y-6">
   <% mine = @date_proposals.find { |p| p.proposed_by_id == current_user.id } %>
   <% others = @date_proposals.reject { |p| p.proposed_by_id == current_user.id } %>
+  <% total = @vacation.participants.count %>
+  <% voters = @date_proposals.sum(&:vote_count) %>
+  <% max_votes = @date_proposals.map(&:vote_count).max || 0 %>
+
+  <p class="text-sm text-app-muted flex items-center gap-1.5">
+    👍 <%= voters %> of <%= total %> <%= "person".pluralize(total) %> voted on the dates
+  </p>
 
   <%# Your proposal — an editable form styled as its own card. %>
   <section class="rounded-2xl border-2 p-4" style="border-color: var(--accent)">
     <div class="flex items-center gap-2 mb-3">
       <%= user_avatar(current_user, classes: "h-6 w-6 text-xs") %>
       <h3 class="font-semibold text-sm">Your proposal</h3>
-      <% if mine %><span class="text-xs text-app-muted">· <%= pluralize(mine.vote_count, "vote") %></span><% end %>
+      <% if mine && max_votes.positive? && mine.vote_count == max_votes %><span title="Most votes right now">👑</span><% end %>
     </div>
 
+    <%# Row 1: just the inputs. The submit lives in the controls row below and
+        submits this form via its form= attribute (so the separate vote/remove
+        button_to forms aren't nested inside it). %>
     <%= form_with(**(mine ? { model: mine } : { url: vacation_date_proposals_path(@vacation), scope: :date_proposal }),
-          data: { controller: "date-range" }, class: "flex flex-wrap items-end gap-3") do |f| %>
+          id: "your-date-proposal", data: { controller: "date-range" }, class: "flex flex-wrap items-end gap-3") do |f| %>
       <div>
         <%= f.label :start_date, "From", class: "block text-xs text-app-muted" %>
         <%= f.date_field :start_date, required: true, class: "mt-1 rounded-xl border px-3 py-2 app-field",
@@ -30,14 +40,20 @@
         <%= f.text_field :note, maxlength: 140, placeholder: "e.g. long weekend, avoids exams",
               class: "mt-1 w-full rounded-xl border px-3 py-2 app-field" %>
       </div>
-      <%= f.button class: "btn btn-primary btn-sm" do %>
-        <%= icon(mine ? :check : :plus) %> <%= mine ? "Update" : "Propose" %>
-      <% end %>
     <% end %>
 
-    <% if mine %>
-      <div class="mt-3 flex items-center gap-3 flex-wrap text-xs">
-        <span class="text-app-muted">Editing resets its votes.</span>
+    <%# Row 2: controls, anchored right. %>
+    <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
+      <% if mine %><span class="text-xs text-app-muted mr-auto">Editing resets its votes.</span><% end %>
+      <button type="submit" form="your-date-proposal" class="btn btn-primary btn-sm">
+        <%= icon(mine ? :save : :plus) %> <%= mine ? "Update" : "Propose" %>
+      </button>
+      <% if mine %>
+        <% voted = mine.voted_by?(current_user) %>
+        <%= button_to vote_date_proposal_path(mine), class: "btn btn-sm #{voted ? "btn-primary" : "btn-muted"}",
+              title: voted ? "Remove your vote" : "Vote for your own dates" do %>
+          👍 <%= mine.vote_count %>
+        <% end %>
         <% locked = @vacation.start_date == mine.start_date && @vacation.end_date == mine.end_date %>
         <% if locked %>
           <span class="suggestion-chip">Locked in</span>
@@ -48,8 +64,8 @@
               form: { data: { turbo_confirm: "Remove your date proposal?" } } do %>
           <%= icon(:trash, classes: "h-4 w-4") %> Remove
         <% end %>
-      </div>
-    <% end %>
+      <% end %>
+    </div>
   </section>
 
   <%# Everyone else's options — read-only cards you vote on. %>
@@ -57,7 +73,7 @@
     <h3 class="font-semibold text-sm text-app-muted">Everyone else's options</h3>
     <% if others.any? %>
       <div class="grid gap-3">
-        <%= render partial: "date_proposals/date_proposal", collection: others, as: :proposal, locals: { vacation: @vacation } %>
+        <%= render partial: "date_proposals/date_proposal", collection: others, as: :proposal, locals: { vacation: @vacation, max_votes: max_votes } %>
       </div>
     <% else %>
       <p class="text-app-muted text-sm">No one else has proposed dates yet.</p>

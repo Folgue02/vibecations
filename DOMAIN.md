@@ -93,6 +93,10 @@ being underway, to finished.
   thing). Voting is **single-choice** — one vote per person per kind, per trip;
   re-voting moves it, clicking your pick again removes it. (Models: `DateProposal`,
   `Vision` — one per user per trip — `Vote` + the `Votable` concern.)
+- Each panel shows a **turnout tally** ("3 of 5 people voted on the dates") and a
+  **👑 crown** on the current leader (the proposal with the most votes; shared on a
+  tie, none at zero). Date proposals also show the span broken into **weekdays**
+  and **weekend days**.
 - The **author locks in** the winning date range (sets the trip's dates) and the
   winning vision (becomes the `description`). Once both are set, **"Start
   planning"** (`begin_planning`, author-only) moves the trip into normal planning.

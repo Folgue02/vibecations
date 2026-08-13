@@ -3,45 +3,61 @@
 <div data-tabs-target="panel" data-tab-name="vision" class="space-y-6" hidden>
   <% mine = @visions.find { |v| v.proposed_by_id == current_user.id } %>
   <% others = @visions.reject { |v| v.proposed_by_id == current_user.id } %>
+  <% total = @vacation.participants.count %>
+  <% voters = @visions.sum(&:vote_count) %>
+  <% max_votes = @visions.map(&:vote_count).max || 0 %>
+
+  <p class="text-sm text-app-muted flex items-center gap-1.5">
+    👍 <%= voters %> of <%= total %> <%= "person".pluralize(total) %> voted on a vision
+  </p>
 
   <section class="rounded-2xl border-2 p-4" style="border-color: var(--accent)">
     <div class="flex items-center gap-2 mb-3">
       <%= user_avatar(current_user, classes: "h-6 w-6 text-xs") %>
       <h3 class="font-semibold text-sm">Your vision</h3>
-      <% if mine %><span class="text-xs text-app-muted">· <%= pluralize(mine.vote_count, "vote") %></span><% end %>
+      <% if mine && max_votes.positive? && mine.vote_count == max_votes %><span title="Most votes right now">👑</span><% end %>
     </div>
 
+    <%# Row 1: just the textarea. The submit is in the controls row below (via
+        form=), so the vote/remove button_to forms aren't nested inside it. %>
     <%= form_with(**(mine ? { model: mine } : { url: vacation_visions_path(@vacation), scope: :vision }),
-          class: "space-y-2") do |f| %>
+          id: "your-vision") do |f| %>
       <%= f.text_area :body, rows: 2, required: true,
             placeholder: "e.g. A slow, food-focused week — markets, long lunches, no rushing.",
             class: "block w-full rounded-xl border px-3 py-2 app-field" %>
-      <div class="flex items-center gap-3 flex-wrap">
-        <%= f.button class: "btn btn-primary btn-sm" do %>
-          <%= icon(mine ? :check : :plus) %> <%= mine ? "Update" : "Add vision" %>
-        <% end %>
-        <% if mine %>
-          <span class="text-xs text-app-muted">Editing resets its votes.</span>
-          <% locked = @vacation.description.present? && @vacation.description == mine.body %>
-          <% if locked %>
-            <span class="suggestion-chip">Locked in</span>
-          <% elsif @vacation.author?(current_user) %>
-            <%= button_to "Use this vision", lock_in_vision_path(mine), method: :patch, class: "btn btn-ghost btn-sm" %>
-          <% end %>
-          <%= button_to vision_path(mine), method: :delete, class: "btn btn-ghost btn-sm",
-                form: { data: { turbo_confirm: "Remove your vision?" } } do %>
-            <%= icon(:trash, classes: "h-4 w-4") %> Remove
-          <% end %>
-        <% end %>
-      </div>
     <% end %>
+
+    <%# Row 2: controls, anchored right. %>
+    <div class="mt-2 flex flex-wrap items-center justify-end gap-2">
+      <% if mine %><span class="text-xs text-app-muted mr-auto">Editing resets its votes.</span><% end %>
+      <button type="submit" form="your-vision" class="btn btn-primary btn-sm">
+        <%= icon(mine ? :save : :plus) %> <%= mine ? "Update" : "Add vision" %>
+      </button>
+      <% if mine %>
+        <% voted = mine.voted_by?(current_user) %>
+        <%= button_to vote_vision_path(mine), class: "btn btn-sm #{voted ? "btn-primary" : "btn-muted"}",
+              title: voted ? "Remove your vote" : "Vote for your own vision" do %>
+          👍 <%= mine.vote_count %>
+        <% end %>
+        <% locked = @vacation.description.present? && @vacation.description == mine.body %>
+        <% if locked %>
+          <span class="suggestion-chip">Locked in</span>
+        <% elsif @vacation.author?(current_user) %>
+          <%= button_to "Use this vision", lock_in_vision_path(mine), method: :patch, class: "btn btn-ghost btn-sm" %>
+        <% end %>
+        <%= button_to vision_path(mine), method: :delete, class: "btn btn-ghost btn-sm",
+              form: { data: { turbo_confirm: "Remove your vision?" } } do %>
+          <%= icon(:trash, classes: "h-4 w-4") %> Remove
+        <% end %>
+      <% end %>
+    </div>
   </section>
 
   <div class="space-y-2">
     <h3 class="font-semibold text-sm text-app-muted">Everyone else's visions</h3>
     <% if others.any? %>
       <div class="grid gap-3">
-        <%= render partial: "visions/vision", collection: others, as: :vision, locals: { vacation: @vacation } %>
+        <%= render partial: "visions/vision", collection: others, as: :vision, locals: { vacation: @vacation, max_votes: max_votes } %>
       </div>
     <% else %>
       <p class="text-app-muted text-sm">No one else has shared a vision yet.</p>

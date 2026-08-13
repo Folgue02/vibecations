@@ -118,6 +118,34 @@ class PreplanFlowTest < ActionDispatch::IntegrationTest
     assert_equal 0, proposal.vote_count
   end
 
+  test "you can vote for your own proposal" do
+    trip = @alice.vacations.create!(name: "Idea", status: :preplan)
+    sign_in @alice
+    post vacation_date_proposals_path(trip), params: { date_proposal: { start_date: "2026-09-01", end_date: "2026-09-05" } }
+    proposal = trip.date_proposals.last
+
+    post vote_date_proposal_path(proposal)
+    assert proposal.reload.voted_by?(@alice)
+    assert_equal 1, proposal.vote_count
+  end
+
+  test "the dates panel shows a vote tally and crowns the current leader" do
+    carol = users(:carol)
+    trip = @alice.vacations.create!(name: "Idea", status: :preplan)
+    trip.memberships.create!(user: @bob, role: :tourist, status: :accepted)
+    trip.memberships.create!(user: carol, role: :tourist, status: :accepted)
+    bob_proposal = trip.date_proposals.create!(proposed_by: @bob, start_date: Date.new(2026, 9, 1), end_date: Date.new(2026, 9, 5))
+    trip.date_proposals.create!(proposed_by: carol, start_date: Date.new(2026, 10, 1), end_date: Date.new(2026, 10, 3))
+    bob_proposal.toggle_vote(@alice) # 1 of 3 have voted; bob's is leading
+
+    sign_in @alice
+    get vacation_path(trip)
+    panel = "[data-tabs-target='panel'][data-tab-name='dates']"
+    assert_select panel, text: /1 of 3 people voted on the dates/
+    # Exactly one card is crowned (the leader), not the zero-vote one.
+    assert_select "#{panel} .suggestion-chip", text: /Most votes/, count: 1
+  end
+
   test "begin_planning is rejected until dates and vision are both set" do
     trip = @alice.vacations.create!(name: "Idea", status: :preplan)
     sign_in @alice

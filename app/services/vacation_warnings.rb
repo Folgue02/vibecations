@@ -1,6 +1,14 @@
 # Warnings derived from a vacation's data. Add a `check` here to surface a new
 # nudge; the category tags it for display (see WarningsHelper).
 class VacationWarnings < Warnings
+  # A preplan ("idea") trip has no itinerary, stays, or budget yet — even if dates
+  # have been locked in — so none of these nudges apply.
+  def all
+    return [] if @subject.preplan?
+
+    super
+  end
+
   # A trip reads as negatively viewed once at least this many reactions exist
   # (so a couple of grumpy votes can't trigger it) and this share of them are
   # negative. Shown to every participant — the whole group sees how it's going.
