@@ -90,6 +90,21 @@ class VacationTest < ActiveSupport::TestCase
     assert_not @vacation.underfunded? # 550 pledged >= 500
   end
 
+  test "manages_finances? covers author and guide, and stays true in preplan" do
+    @vacation.save!
+    @vacation.memberships.create!(user: @bob, role: :guide, status: :accepted)
+    carol = users(:carol)
+    @vacation.memberships.create!(user: carol, role: :tourist, status: :accepted)
+
+    assert @vacation.manages_finances?(@alice)
+    assert @vacation.manages_finances?(@bob)
+    assert_not @vacation.manages_finances?(carol)
+
+    @vacation.update!(status: :preplan)
+    assert @vacation.manages_finances?(@alice)   # budget can be set in preplan
+    assert_not @vacation.manages_events?(@alice) # ...but itinerary management can't
+  end
+
   test "cost_over_funds when the plan costs more than pledged" do
     @vacation.save!
     @vacation.cost_lines.create!(category: :food, amount: 400)

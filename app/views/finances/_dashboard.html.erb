@@ -3,8 +3,9 @@
 
 <div class="space-y-4">
   <% if vacation.cost.zero? && !vacation.budget_set? && vacation.funds.zero? %>
+    <% hint = vacation.preplan? ? "Set a budget target or make a pledge below." : "Add costs to events, set a budget, or make a pledge below." %>
     <p class="text-app-muted">
-      No finances planned yet<%= manageable ? ". Add costs to events, set a budget, or make a pledge below." : "." %>
+      No finances planned yet<%= manageable ? ". #{hint}" : "." %>
     </p>
   <% else %>
     <%# Cost vs Budget vs Funds — the three numbers of the trip's money. %>
@@ -60,7 +61,9 @@
       </div>
     <% end %>
 
-    <% if vacation.budget_set? %>
+    <%# The cost-vs-budget bar and the per-person split only make sense once there
+        are costs — in preplan (no itinerary) Cost is $0, so both are hidden. %>
+    <% if vacation.cost.positive? && vacation.budget_set? %>
       <div class="app-surface rounded-2xl border p-5 space-y-2">
         <div class="flex items-center justify-between text-sm">
           <span class="font-medium">Budget</span>
@@ -78,12 +81,14 @@
       </div>
     <% end %>
 
-    <div class="app-surface rounded-2xl border p-5 flex items-center justify-between text-sm">
-      <span class="font-medium">Per person</span>
-      <span>
-        <%= number_to_currency(vacation.per_person_share) %>
-        <span class="text-app-muted">· across <%= pluralize(vacation.member_ids.size + 1, "person") %></span>
-      </span>
-    </div>
+    <% if vacation.cost.positive? %>
+      <div class="app-surface rounded-2xl border p-5 flex items-center justify-between text-sm">
+        <span class="font-medium">Per person</span>
+        <span>
+          <%= number_to_currency(vacation.per_person_share) %>
+          <span class="text-app-muted">· across <%= pluralize(vacation.member_ids.size + 1, "person") %></span>
+        </span>
+      </div>
+    <% end %>
   <% end %>
 </div>

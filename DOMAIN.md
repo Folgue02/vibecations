@@ -333,13 +333,25 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   trip — the shared pot. **Funds** (`funds`) is their sum. A pledge is entered in
   the Finances tab: your own is an **editable card** (mirroring the preplan "your
   card" pattern), everyone else's show as read-only rows, with a tally of how
-  many have pledged. Amounts are entered in dollars or as a **% of the budget**
+  many have pledged and a **progress bar of Funds toward the Budget** (green once
+  fully funded). Amounts are entered in dollars or as a **% of the budget**
   (converted to dollars at entry). A pledge is **never compared to any one
   person's share** — how the group actually splits costs is left to them (costs
   divide evenly). Any participant may pledge while the trip isn't finished.
-- The Finances tab leads with the **Cost / Cap / Funds** summary, then a pure-CSS
-  donut **grouped by category** (stays folded into lodging, "Remaining" wedge
-  under budget), the budget bar, and the per-person split.
+- **Anonymous pledges:** managers can toggle `anonymous_pledges` from the inline
+  manager controls (below). When on, the per-member breakdown is hidden for
+  everyone — only the group **Funds** total (and a count of how many pledged)
+  shows; you still see and edit your own pledge.
+- The Finances tab is **one shared view** across preplan and planning (there is
+  no separate "set up finances" page). It shows, in order: **inline manager
+  controls** for author/guides (the Budget target + the anonymous-pledges toggle;
+  editable in preplan too via `manages_finances?`, which unlike itinerary
+  management isn't gated on the phase), the **Cost / Budget / Funds** summary, a
+  pure-CSS donut **grouped by category** (stays folded into lodging, "Remaining"
+  wedge under budget), the budget bar, the per-person split, and the **pledges**.
+- The **only** phase difference is the cost breakdown: in **preplan** a dateless
+  idea trip has no itinerary, so Cost is $0 and the donut, budget bar, and
+  per-person split don't render — leaving Budget + Funds + pledges.
 
 ## Chat
 

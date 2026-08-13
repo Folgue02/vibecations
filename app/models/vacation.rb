@@ -212,6 +212,12 @@ class Vacation < ApplicationRecord
     editable? && !preplan? && %i[author guide].include?(role_of(user))
   end
 
+  # Author and guides may set the budget target. Unlike itinerary content this is
+  # allowed in **preplan** too (a target can be agreed before dates are locked).
+  def manages_finances?(user)
+    editable? && %i[author guide].include?(role_of(user))
+  end
+
   # Any participant may contribute itinerary content while the trip is editable.
   # A manager's addition is confirmed outright; anyone else's comes in as a
   # suggestion for the guides to approve.

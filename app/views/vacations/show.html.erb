@@ -165,6 +165,9 @@
           <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="vision" data-action="tabs#select">
             <%= icon(:bolt, classes: "h-4 w-4") %> Vision
           </button>
+          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="finances" data-action="tabs#select">
+            <%= icon(:money, classes: "h-4 w-4") %> Finances
+          </button>
         <% else %>
           <% if @vacation.finished? %>
             <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="summary" data-action="tabs#select">
@@ -205,6 +208,9 @@
       <% if @vacation.preplan? %>
         <%= render "vacations/dates_panel" %>
         <%= render "vacations/vision_panel" %>
+        <div data-tabs-target="panel" data-tab-name="finances" class="space-y-6" hidden>
+          <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
+        </div>
       <% end %>
 
       <%# ---- Summary panel (finished trips) ---- %>
@@ -362,15 +368,7 @@
       </div>
 
       <div data-tabs-target="panel" data-tab-name="finances" class="space-y-6" hidden>
-        <% if can_manage_events %>
-          <div class="flex justify-end">
-            <%= link_to edit_vacation_budget_path(@vacation), class: "btn btn-primary btn-sm" do %>
-              <%= icon(:pencil) %> Set up finances
-            <% end %>
-          </div>
-        <% end %>
-        <%= render "finances/dashboard", vacation: @vacation, manageable: can_manage_events %>
-        <%= render "finances/pledges", vacation: @vacation, pledges: @pledges %>
+        <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
       </div>
       <% end %>
 

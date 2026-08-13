@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_13_190212) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_13_193256) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -242,6 +242,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_190212) do
   end
 
   create_table "vacations", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.boolean "anonymous_pledges", default: false, null: false
     t.bigint "author_id", null: false
     t.decimal "budget", precision: 10, scale: 2
     t.datetime "created_at", null: false

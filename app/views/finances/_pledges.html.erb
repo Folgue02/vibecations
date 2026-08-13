@@ -15,6 +15,24 @@
     </span>
   </div>
 
+  <%# How far the group's pledges have come toward the budget target. %>
+  <% if cap&.positive? %>
+    <% funded = vacation.funds >= cap %>
+    <div class="space-y-1">
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-app-muted">Funds toward budget</span>
+        <span class="text-app-muted"><%= number_to_currency(vacation.funds) %> of <%= number_to_currency(cap) %></span>
+      </div>
+      <% pct = [ (vacation.funds / cap * 100).to_f, 100 ].min %>
+      <div class="h-2.5 w-full rounded-full" style="background: color-mix(in oklab, var(--text) 12%, transparent)">
+        <div class="h-2.5 rounded-full" style="width: <%= pct.round(1) %>%; background: <%= funded ? "#10b981" : "var(--accent)" %>"></div>
+      </div>
+      <p class="text-xs text-app-muted">
+        <%= funded ? "Fully funded." : "#{number_to_currency(cap - vacation.funds)} to go." %>
+      </p>
+    </div>
+  <% end %>
+
   <% if can_pledge %>
     <div class="rounded-2xl border-2 p-4" style="border-color: var(--accent)"
          data-controller="pledge"<%= " data-pledge-cap-value=#{cap}".html_safe if cap&.positive? %>>
@@ -59,7 +77,14 @@
     </div>
   <% end %>
 
-  <% if others.any? %>
+  <% if vacation.anonymous_pledges? %>
+    <% if others.any? %>
+      <p class="text-app-muted text-sm flex items-center gap-1.5">
+        <%= icon(:users, classes: "h-4 w-4 shrink-0") %>
+        <%= pluralize(others.size, "other member") %> pledged — individual amounts are hidden.
+      </p>
+    <% end %>
+  <% elsif others.any? %>
     <ul class="space-y-2 text-sm">
       <% others.each do |pledge| %>
         <li class="flex items-center justify-between gap-2">

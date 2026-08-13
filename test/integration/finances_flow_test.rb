@@ -10,8 +10,37 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
   test "a guide can set the budget" do
     sign_in @bob
     patch vacation_budget_path(@beach), params: { vacation: { budget: "1500" } }
-    assert_redirected_to edit_vacation_budget_path(@beach)
+    assert_redirected_to vacation_path(@beach, anchor: "finances")
     assert_equal 1500, @beach.reload.budget
+  end
+
+  test "a manager can turn on anonymous pledges from the finances setup" do
+    sign_in @bob
+    patch vacation_budget_path(@beach), params: { vacation: { budget: "500", anonymous_pledges: "1" } }
+    assert @beach.reload.anonymous_pledges?
+  end
+
+  test "anonymous pledges hide other members' amounts but keep the group total" do
+    @beach.pledges.create!(user: @beach.author, amount: 111.11)
+    @beach.pledges.create!(user: @bob, amount: 222.22)
+    sign_in @beach.author
+
+    get vacation_path(@beach)
+    assert_match "222.22", response.body # another member's amount is visible by default
+
+    @beach.update!(anonymous_pledges: true)
+    get vacation_path(@beach)
+    assert_no_match "222.22", response.body # ...now hidden
+    assert_match "333.33", response.body    # ...but the group total (funds) still shows
+  end
+
+  test "the finances tab shows a funds-toward-budget progress bar" do
+    @beach.update!(budget: 500)
+    @beach.pledges.create!(user: @bob, amount: 200)
+    sign_in @bob
+    get vacation_path(@beach)
+    assert_match "Funds toward budget", response.body
+    assert_match "$300.00 to go", response.body # 500 target − 200 pledged
   end
 
   test "an event's itemised cost lines count toward the trip cost" do
@@ -32,10 +61,19 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
     assert_equal 75, @beach.cost
   end
 
-  test "a tourist cannot manage finances" do
+  test "author or guide can set the budget during preplan" do
+    @beach.update!(status: :preplan)
+    sign_in @bob # guide
+    patch vacation_budget_path(@beach), params: { vacation: { budget: "800" } }
+    assert_redirected_to vacation_path(@beach, anchor: "finances")
+    assert_equal 800, @beach.reload.budget
+  end
+
+  test "a tourist cannot set the budget" do
     @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
     sign_in @carol
-    get edit_vacation_budget_path(@beach)
+    patch vacation_budget_path(@beach), params: { vacation: { budget: "50" } }
     assert_response :forbidden
+    assert_nil @beach.reload.budget
   end
 end

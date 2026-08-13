@@ -1,0 +1,9 @@
+<%# The Finances tab, shared by planning and preplan. The only phase difference is
+    the cost breakdown (in the dashboard): preplan has no itinerary, so Cost is $0
+    and the donut/budget-bar/per-person don't render. Locals: vacation, pledges. %>
+<% manageable = vacation.manages_finances?(current_user) %>
+<% if manageable %>
+  <%= render "finances/setup", vacation: vacation %>
+<% end %>
+<%= render "finances/dashboard", vacation: vacation, manageable: manageable %>
+<%= render "finances/pledges", vacation: vacation, pledges: pledges %>

@@ -16,6 +16,28 @@ class PreplanTest < ApplicationSystemTestCase
     assert_selector "aside", text: "Members" # the members side panel stays
   end
 
+  test "preplan has a Finances tab where the author sets a budget and members pledge" do
+    alice = users(:alice)
+    trip = alice.vacations.create!(name: "Someday", status: :preplan)
+    sign_in_as alice
+    visit vacation_path(trip)
+
+    click_button "Finances"
+    fill_in "vacation[budget]", with: "900"
+    click_button "Save"
+    assert_text "Budget saved."
+
+    click_button "Finances"
+    within "#pledges" do
+      fill_in "pledge-entry", with: "60"
+      click_button "Add pledge"
+    end
+    assert_text "Your pledge was saved."
+
+    click_button "Finances"
+    assert_text "$60.00" # the funds tally reflects the pledge
+  end
+
   test "a date proposal renders a calendar with the day count, and voting toggles" do
     alice = users(:alice)
     bob = users(:bob)

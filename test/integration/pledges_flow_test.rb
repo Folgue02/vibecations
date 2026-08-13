@@ -45,6 +45,15 @@ class PledgesFlowTest < ActionDispatch::IntegrationTest
     assert_equal 100, others.reload.amount
   end
 
+  test "pledging works during preplan" do
+    @beach.update!(status: :preplan)
+    sign_in @bob
+    assert_difference -> { @beach.pledges.count }, 1 do
+      post vacation_pledges_path(@beach), params: { pledge: { amount: "40" } }
+    end
+    assert_redirected_to vacation_path(@beach, anchor: "finances")
+  end
+
   test "a non-participant cannot pledge" do
     sign_in @carol # not on this trip
     post vacation_pledges_path(@beach), params: { pledge: { amount: "50" } }

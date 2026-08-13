@@ -2,14 +2,13 @@ class BudgetsController < ApplicationController
   before_action :set_vacation
   before_action :require_finance_manager
 
-  # The "Set up finances" page: total budget + expense lines.
-  def edit; end
-
+  # The budget target + anonymity toggle are edited inline on the Finances tab
+  # (no standalone page), so a save just returns there.
   def update
     if @vacation.update(budget_params)
-      redirect_to edit_vacation_budget_path(@vacation), notice: "Budget saved."
+      redirect_to vacation_path(@vacation, anchor: "finances"), notice: "Budget saved."
     else
-      render :edit, status: :unprocessable_entity
+      redirect_to vacation_path(@vacation, anchor: "finances"), alert: @vacation.errors.full_messages.to_sentence
     end
   end
 
@@ -20,10 +19,10 @@ class BudgetsController < ApplicationController
   end
 
   def require_finance_manager
-    head :forbidden unless @vacation.manages_events?(current_user)
+    head :forbidden unless @vacation.manages_finances?(current_user)
   end
 
   def budget_params
-    params.require(:vacation).permit(:budget)
+    params.require(:vacation).permit(:budget, :anonymous_pledges)
   end
 end

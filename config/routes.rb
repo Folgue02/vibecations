@@ -59,7 +59,7 @@ Rails.application.routes.draw do
         patch :approve
       end
     end
-    resource :budget, only: [ :edit, :update ]
+    resource :budget, only: [ :update ]
     resources :pledges, only: [ :create, :update, :destroy ], shallow: true
     resources :memberships, only: [ :create, :update, :destroy ], shallow: true do
       member do
