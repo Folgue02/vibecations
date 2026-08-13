@@ -56,6 +56,24 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
     assert_equal 30, @beach.reload.cost
   end
 
+  test "a suggested activity's cost inflates neither the trip cost nor the place subtotal" do
+    place = @beach.events.create!(name: "Rome", kind: :place, all_day: true,
+                                  starts_at: Date.new(2026, 8, 2), ends_at: Date.new(2026, 8, 4))
+    confirmed = place.children.create!(name: "Colosseum", kind: :activity, vacation: @beach,
+                                       starts_at: Time.zone.local(2026, 8, 2, 10))
+    confirmed.cost_lines.create!(category: :tickets, amount: 50)
+    suggested = place.children.create!(name: "Extra tour", kind: :activity, vacation: @beach,
+                                       starts_at: Time.zone.local(2026, 8, 3, 10),
+                                       status: :suggested, suggested_by: @carol)
+    suggested.cost_lines.create!(category: :food, amount: 30)
+
+    assert_equal 50, @beach.reload.cost # the suggested $30 is excluded
+
+    sign_in @bob
+    get vacation_path(@beach)
+    assert_no_match(/\$80\.00/, response.body) # the inflated (50 + 30) subtotal must not appear
+  end
+
   test "a general vacation-level cost line counts toward the trip cost" do
     @beach.cost_lines.create!(category: :misc, amount: 75, label: "Travel insurance")
     assert_equal 75, @beach.cost
