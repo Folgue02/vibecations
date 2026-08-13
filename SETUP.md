@@ -1,9 +1,9 @@
 # Setup
 
 ## Requirements
-- Ruby (see `.ruby-version` once the app is generated)
-- Rails (latest stable)
-- Docker + Docker Compose (for MariaDB only, Rails runs locally)
+- Ruby 3.4 (see `.ruby-version`)
+- Rails 8.1 — installed by `bundle install`, not a system prerequisite
+- Docker + Docker Compose (for MariaDB only; Rails runs locally)
 
 No image processor (libvips/ImageMagick) is required: vacation banner photos are
 served at their original size and sized down with CSS, so uploads work out of the
@@ -13,7 +13,7 @@ vips`) and use `.variant(...)` in the banner views.
 ## First Time Setup
 ```bash
 git clone <repo>
-cd vacation-planner
+cd vibecations
 bundle install
 cp env.example .env
 docker compose up -d
@@ -40,9 +40,9 @@ Reset the database (drops volume, loses data):
 ```bash
 docker compose down -v
 docker compose up -d
-rails db:create
-rails db:migrate
-rails db:seed
+bin/rails db:create
+bin/rails db:migrate
+bin/rails db:seed
 ```
 
 ## Running Tests
