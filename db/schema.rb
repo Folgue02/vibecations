@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_13_193256) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_13_203050) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -242,13 +242,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_193256) do
   end
 
   create_table "vacations", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.boolean "allow_suggestions", default: true, null: false
     t.boolean "anonymous_pledges", default: false, null: false
     t.bigint "author_id", null: false
     t.decimal "budget", precision: 10, scale: 2
     t.datetime "created_at", null: false
     t.text "description"
     t.date "end_date"
+    t.boolean "guides_appoint_guides", default: false, null: false
+    t.boolean "guides_manage_lifecycle", default: true, null: false
+    t.integer "invite_policy", default: 1, null: false
+    t.boolean "lock_finances_when_started", default: true, null: false
+    t.boolean "lock_itinerary_when_started", default: false, null: false
     t.string "name", null: false
+    t.boolean "reactions_enabled", default: true, null: false
     t.date "start_date"
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false

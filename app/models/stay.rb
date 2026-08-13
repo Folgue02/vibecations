@@ -64,6 +64,7 @@ class Stay < ApplicationRecord
   # come from the Reactable concern.)
   def reactable?(user, today = Date.current)
     return false if user.nil? || vacation.nil?
+    return false unless vacation.reactions_enabled?
     return false if vacation.finished?
     return false unless vacation.participant?(user)
     return true if vacation.planning?

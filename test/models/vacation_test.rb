@@ -90,6 +90,32 @@ class VacationTest < ActiveSupport::TestCase
     assert_not @vacation.underfunded? # 550 pledged >= 500
   end
 
+  test "lock settings gate itinerary and finances editability on-course" do
+    @vacation.save!
+    @vacation.update!(status: :on_course) # defaults: lock_finances true, lock_itinerary false
+    assert_not @vacation.finances_editable? # finances locked on-course by default
+    assert @vacation.itinerary_editable?    # itinerary left open by default
+
+    @vacation.update!(lock_finances_when_started: false, lock_itinerary_when_started: true)
+    assert @vacation.finances_editable?
+    assert_not @vacation.itinerary_editable?
+
+    @vacation.update!(status: :finished)
+    assert_not @vacation.finances_editable? # finished is always read-only
+    assert_not @vacation.itinerary_editable?
+  end
+
+  test "can_add_content? needs suggestions enabled for non-managers" do
+    @vacation.save!
+    carol = users(:carol)
+    @vacation.memberships.create!(user: carol, role: :tourist, status: :accepted)
+    assert @vacation.can_add_content?(carol) # allow_suggestions true by default
+
+    @vacation.update!(allow_suggestions: false)
+    assert_not @vacation.can_add_content?(carol) # tourist blocked
+    assert @vacation.can_add_content?(@alice)    # a manager still adds directly
+  end
+
   test "manages_finances? covers author and guide, and stays true in preplan" do
     @vacation.save!
     @vacation.memberships.create!(user: @bob, role: :guide, status: :accepted)

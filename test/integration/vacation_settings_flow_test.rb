@@ -1,0 +1,73 @@
+require "test_helper"
+
+class VacationSettingsFlowTest < ActionDispatch::IntegrationTest
+  setup do
+    @beach = vacations(:beach) # author alice, guide bob
+    @alice = users(:alice)
+    @bob = users(:bob)
+    @carol = users(:carol)
+  end
+
+  test "the author can open and update trip settings" do
+    sign_in @alice
+    get edit_vacation_settings_path(@beach)
+    assert_response :success
+
+    patch vacation_settings_path(@beach), params: { vacation: {
+      allow_suggestions: "0", reactions_enabled: "0", anonymous_pledges: "1",
+      lock_itinerary_when_started: "1"
+    } }
+    assert_redirected_to vacation_path(@beach)
+    @beach.reload
+    assert_not @beach.allow_suggestions?
+    assert_not @beach.reactions_enabled?
+    assert @beach.anonymous_pledges?
+    assert @beach.lock_itinerary_when_started?
+  end
+
+  test "a guide cannot edit trip settings (author-only)" do
+    sign_in @bob
+    get edit_vacation_settings_path(@beach)
+    assert_response :forbidden
+    patch vacation_settings_path(@beach), params: { vacation: { reactions_enabled: "0" } }
+    assert_response :forbidden
+  end
+
+  test "with suggestions disabled a tourist cannot add content" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    @beach.update!(allow_suggestions: false)
+    sign_in @carol
+    get new_vacation_event_path(@beach)
+    assert_response :forbidden
+  end
+
+  test "with reactions disabled the react endpoint is refused" do
+    event = @beach.events.create!(name: "Snorkel", kind: :activity)
+    @beach.update!(reactions_enabled: false)
+    sign_in @bob
+    post react_event_path(event), params: { reaction: "fun" }
+    assert_response :forbidden
+  end
+
+  test "locking finances on-course blocks pledging" do
+    @beach.update!(status: :on_course, lock_finances_when_started: true)
+    sign_in @bob
+    post vacation_pledges_path(@beach), params: { pledge: { amount: "50" } }
+    assert_response :forbidden
+  end
+
+  test "not locking finances leaves pledging open on-course" do
+    @beach.update!(status: :on_course, lock_finances_when_started: false)
+    sign_in @bob
+    assert_difference -> { @beach.pledges.count }, 1 do
+      post vacation_pledges_path(@beach), params: { pledge: { amount: "50" } }
+    end
+  end
+
+  test "locking the itinerary on-course blocks adding content" do
+    @beach.update!(status: :on_course, lock_itinerary_when_started: true)
+    sign_in @bob # a guide would normally manage events
+    get new_vacation_event_path(@beach)
+    assert_response :forbidden
+  end
+end

@@ -1,0 +1,44 @@
+<% content_for :title, "Settings" %>
+<% breadcrumb "Vacations", vacations_path %>
+<% breadcrumb @vacation.name, vacation_path(@vacation) %>
+<% breadcrumb "Settings" %>
+
+<div class="max-w-2xl space-y-6">
+  <h1 class="text-2xl font-bold flex items-center gap-2">
+    <%= icon(:cog, classes: "h-6 w-6 text-app-muted") %> Trip settings
+  </h1>
+  <p class="text-app-muted text-sm">These preferences change how this trip behaves. Only you (the author) can edit them.</p>
+
+  <%= form_with model: @vacation, url: vacation_settings_path(@vacation), method: :patch, class: "space-y-6" do |f| %>
+    <section class="app-surface rounded-2xl border divide-y" style="border-color: var(--surface-border)">
+      <% toggles = [
+        [ :lock_finances_when_started, "Lock finances when the trip starts",
+          "Budget and pledges become read-only once the trip is on course." ],
+        [ :lock_itinerary_when_started, "Lock the itinerary when the trip starts",
+          "Places, activities and stays become read-only once the trip is on course." ],
+        [ :allow_suggestions, "Allow suggestions",
+          "Tourists can propose places, activities and stays for guides to approve. Off means only managers add content." ],
+        [ :reactions_enabled, "Enable reactions",
+          "Members can react to places, activities and stays." ],
+        [ :anonymous_pledges, "Anonymous pledges",
+          "Hide who pledged what — show only the group total." ]
+      ] %>
+      <% toggles.each do |field, title, desc| %>
+        <label class="flex items-start gap-3 p-4 cursor-pointer">
+          <%= f.check_box field, class: "mt-1 rounded" %>
+          <span>
+            <span class="font-medium block"><%= title %></span>
+            <span class="text-sm text-app-muted"><%= desc %></span>
+          </span>
+        </label>
+      <% end %>
+    </section>
+
+    <div class="flex items-center gap-2">
+      <%= f.button class: "btn btn-primary" do %>
+        <%= icon(:save) %> Save settings
+      <% end %>
+      <%= link_to "Cancel", vacation_path(@vacation), class: "btn btn-ghost" %>
+    </div>
+  <% end %>
+</div>

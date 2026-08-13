@@ -14,12 +14,6 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
     assert_equal 1500, @beach.reload.budget
   end
 
-  test "a manager can turn on anonymous pledges from the finances setup" do
-    sign_in @bob
-    patch vacation_budget_path(@beach), params: { vacation: { budget: "500", anonymous_pledges: "1" } }
-    assert @beach.reload.anonymous_pledges?
-  end
-
   test "anonymous pledges hide other members' amounts but keep the group total" do
     @beach.pledges.create!(user: @beach.author, amount: 111.11)
     @beach.pledges.create!(user: @bob, amount: 222.22)

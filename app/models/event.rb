@@ -66,6 +66,7 @@ class Event < ApplicationRecord
   # reaction_users/user_reaction come from the Reactable concern.)
   def reactable?(user, now = Time.current)
     return false if user.nil? || vacation.nil?
+    return false unless vacation.reactions_enabled?
     return false if vacation.finished?
     return false unless vacation.participant?(user)
     return true if vacation.planning?

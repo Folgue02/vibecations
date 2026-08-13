@@ -23,6 +23,6 @@ class BudgetsController < ApplicationController
   end
 
   def budget_params
-    params.require(:vacation).permit(:budget, :anonymous_pledges)
+    params.require(:vacation).permit(:budget)
   end
 end

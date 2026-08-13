@@ -28,6 +28,10 @@ class Vacation < ApplicationRecord
   # votes on dates and a vision before committing (see VACATION_LIFECYCLE.md).
   enum :status, { planning: 0, on_course: 1, finished: 2, preplan: 3 }
 
+  # Trip setting: who may send invitations (see #can_add_members?). Prefixed to
+  # keep the generated predicates clear of the role helpers (author?, etc.).
+  enum :invite_policy, { author_only: 0, guides: 1, everyone: 2 }, prefix: :invite
+
   validates :name, presence: true
   validates :start_date, presence: true, unless: :preplan? # decided during preplan
   validates :budget, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
@@ -83,6 +87,19 @@ class Vacation < ApplicationRecord
   # finished.
   def editable?
     !finished?
+  end
+
+  # Whether the itinerary (events & stays) can currently be edited: never once
+  # finished, and — if the trip is set to lock its itinerary on start — not while
+  # on course either. (Trip setting: lock_itinerary_when_started.)
+  def itinerary_editable?
+    editable? && !(on_course? && lock_itinerary_when_started?)
+  end
+
+  # Same idea for the money side (budget & pledges), gated by
+  # lock_finances_when_started.
+  def finances_editable?
+    editable? && !(on_course? && lock_finances_when_started?)
   end
 
   # Calendar days the trip spans. Uses end_date when present; otherwise falls
@@ -209,20 +226,22 @@ class Vacation < ApplicationRecord
   # Author and guides may create/edit/remove events — but not once the trip is
   # finished (everything becomes read-only then).
   def manages_events?(user)
-    editable? && !preplan? && %i[author guide].include?(role_of(user))
+    itinerary_editable? && !preplan? && %i[author guide].include?(role_of(user))
   end
 
   # Author and guides may set the budget target. Unlike itinerary content this is
   # allowed in **preplan** too (a target can be agreed before dates are locked).
   def manages_finances?(user)
-    editable? && %i[author guide].include?(role_of(user))
+    finances_editable? && %i[author guide].include?(role_of(user))
   end
 
-  # Any participant may contribute itinerary content while the trip is editable.
-  # A manager's addition is confirmed outright; anyone else's comes in as a
-  # suggestion for the guides to approve.
+  # Any participant may contribute itinerary content while it's editable. A
+  # manager's addition is confirmed outright; anyone else's comes in as a
+  # suggestion — but only if the trip allows suggestions (setting).
   def can_add_content?(user)
-    editable? && !preplan? && participant?(user)
+    return false unless itinerary_editable? && !preplan? && participant?(user)
+
+    manages_events?(user) || allow_suggestions?
   end
 
   # Author and guides may invite plain members (tourists). Only the author may

@@ -148,6 +148,26 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   turns primary ("ready to begin?" / "wrap it up?"); otherwise it stays a quiet
   optional action ("Start early").
 
+## Trip settings
+
+- Each trip has an **author-only** config window (a gear in the trip header →
+  settings page) whose preferences alter how the modules behave. Stored as columns
+  on the vacation.
+- **Lock finances when the trip starts** (`lock_finances_when_started`, default
+  **on**) — budget and pledges become read-only once the trip is on course (via
+  `finances_editable?`; finished is always read-only).
+- **Lock the itinerary when the trip starts** (`lock_itinerary_when_started`,
+  default **off**) — events and stays become read-only once on course (via
+  `itinerary_editable?`).
+- **Allow suggestions** (`allow_suggestions`, default **on**) — when off, only
+  managers add content; tourists can't propose (gates `can_add_content?` for
+  non-managers).
+- **Reactions enabled** (`reactions_enabled`, default **on**) — when off,
+  `reactable?` is false everywhere, hiding the react controls and refusing the
+  endpoint.
+- **Anonymous pledges** (`anonymous_pledges`, default off) — set here (see
+  Expenses & finances).
+
 ## Events
 
 - An **event** is an itinerary item belonging to a vacation, of **kind**
@@ -338,10 +358,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   (converted to dollars at entry). A pledge is **never compared to any one
   person's share** — how the group actually splits costs is left to them (costs
   divide evenly). Any participant may pledge while the trip isn't finished.
-- **Anonymous pledges:** managers can toggle `anonymous_pledges` from the inline
-  manager controls (below). When on, the per-member breakdown is hidden for
-  everyone — only the group **Funds** total (and a count of how many pledged)
-  shows; you still see and edit your own pledge.
+- **Anonymous pledges:** the author can turn on `anonymous_pledges` in the trip
+  settings. When on, the per-member breakdown is hidden for everyone — only the
+  group **Funds** total (and a count of how many pledged) shows; you still see and
+  edit your own pledge.
 - The Finances tab is **one shared view** across preplan and planning (there is
   no separate "set up finances" page). It shows, in order: **inline manager
   controls** for author/guides (the Budget target + the anonymous-pledges toggle;

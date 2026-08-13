@@ -47,10 +47,10 @@ class PledgesController < ApplicationController
     @vacation = @pledge.vacation
   end
 
-  # Any participant may pledge while the trip is still open (planning or preplan);
-  # once finished, finances are read-only.
+  # Any participant may pledge while finances are editable (planning or preplan,
+  # and on-course unless the trip locks finances on start).
   def require_pledger
-    head :forbidden unless @vacation.participant?(current_user) && !@vacation.finished?
+    head :forbidden unless @vacation.participant?(current_user) && @vacation.finances_editable?
   end
 
   def pledge_params

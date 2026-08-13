@@ -42,6 +42,9 @@
             </button>
           <% end %>
           <% if is_author %>
+            <%= link_to edit_vacation_settings_path(@vacation), class: "btn btn-ghost btn-sm", title: "Settings" do %>
+              <%= icon(:cog) %> Settings
+            <% end %>
             <%= link_to edit_vacation_path(@vacation), class: "btn btn-ghost btn-sm" do %>
               <%= icon(:pencil) %> Edit
             <% end %>
