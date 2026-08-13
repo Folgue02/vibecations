@@ -32,6 +32,20 @@ Rails.application.routes.draw do
       patch :finish
       patch :revert_to_planning
       patch :reopen
+      patch :begin_planning # preplan -> planning
+    end
+    # Preplan proposals: candidate date ranges and trip visions the group votes on.
+    resources :date_proposals, only: [ :create, :update, :destroy ], shallow: true do
+      member do
+        post :vote
+        patch :lock_in
+      end
+    end
+    resources :visions, only: [ :create, :update, :destroy ], shallow: true do
+      member do
+        post :vote
+        patch :lock_in
+      end
     end
     resources :events, only: [ :show, :new, :create, :edit, :update, :destroy ], shallow: true do
       member do

@@ -1,7 +1,7 @@
 class VacationsController < ApplicationController
-  before_action :set_vacation, only: [ :show, :edit, :update, :destroy, :start, :finish, :revert_to_planning, :reopen ]
+  before_action :set_vacation, only: [ :show, :edit, :update, :destroy, :start, :finish, :revert_to_planning, :reopen, :begin_planning ]
   before_action :require_participant, only: :show
-  before_action :require_author, only: [ :edit, :update, :destroy, :start, :finish, :revert_to_planning, :reopen ]
+  before_action :require_author, only: [ :edit, :update, :destroy, :start, :finish, :revert_to_planning, :reopen, :begin_planning ]
 
   def index
     @vacations = current_user.vacations.order(start_date: :desc)
@@ -12,34 +12,56 @@ class VacationsController < ApplicationController
   end
 
   def show
+    @general_conversation = @vacation.general_conversation
+    @threads = @vacation.threads.includes(:created_by)
+    @chat_unread = ConversationRead.unread_counts(current_user, [ @general_conversation.id, *@threads.map(&:id) ])
+    @warnings = VacationWarnings.new(@vacation)
+
+    if @vacation.preplan?
+      @date_proposals = @vacation.date_proposals.includes(:proposed_by, votes: :user).order(:start_date)
+      @visions = @vacation.visions.includes(:proposed_by, votes: :user).order(:created_at)
+      return
+    end
+
     @events = @vacation.events
                        .includes(:suggested_by, :children, :parent, reactions: { user: { avatar_attachment: :blob } })
                        .order(Arel.sql("starts_at IS NULL, starts_at ASC"))
     @stays = @vacation.stays
                       .includes(:suggested_by, { photos_attachments: :blob }, reactions: { user: { avatar_attachment: :blob } })
                       .order(:start_date)
-    @warnings = VacationWarnings.new(@vacation)
-    @general_conversation = @vacation.general_conversation
-    @threads = @vacation.threads.includes(:created_by)
-    @chat_unread = ConversationRead.unread_counts(current_user, [ @general_conversation.id, *@threads.map(&:id) ])
   end
 
   def new
-    @vacation = current_user.vacations.build
+    @preplan = params[:mode] == "preplan"
+    @vacation = current_user.vacations.build(status: @preplan ? :preplan : :planning)
   end
 
   def create
+    @preplan = params[:mode] == "preplan"
+    # In preplan the dates and description are decided later by vote, so only the
+    # name (and invites) are taken now.
+    attributes = @preplan ? vacation_params.slice(:name, :banner_photo) : vacation_params
+
     @vacation = CreateVacation.call(
       author: current_user,
-      attributes: vacation_params,
-      member_ids: params[:vacation][:member_ids]
+      attributes: attributes,
+      member_ids: params[:vacation][:member_ids],
+      status: @preplan ? :preplan : :planning
     )
 
     if @vacation.persisted?
-      redirect_to @vacation, notice: "Vacation created."
+      redirect_to @vacation, notice: @preplan ? "Trip idea created — invite people and start deciding." : "Vacation created."
     else
       render :new, status: :unprocessable_entity
     end
+  end
+
+  def begin_planning
+    return reject_transition unless @vacation.can_begin_planning?
+
+    @vacation.planning!
+    SystemMessage.post(@vacation, current_user, "kicked off planning — dates and vision are locked in")
+    redirect_to @vacation, notice: "#{@vacation.name} is now in planning!"
   end
 
   def edit; end

@@ -21,8 +21,11 @@
             <%= vacation_status_badge(@vacation) %>
           </div>
           <p class="text-sm text-app-muted mt-1">
-            <%= @vacation.start_date.strftime("%B %-d, %Y") %>
-            <% if @vacation.end_date %> – <%= @vacation.end_date.strftime("%B %-d, %Y") %><% end %>
+            <% if @vacation.start_date %>
+              <%= @vacation.start_date.strftime("%B %-d, %Y") %><% if @vacation.end_date %> – <%= @vacation.end_date.strftime("%B %-d, %Y") %><% end %>
+            <% else %>
+              Dates to be decided
+            <% end %>
             · created by <%= @vacation.author.display_name %>
           </p>
         </div>
@@ -80,6 +83,29 @@
     </div>
   </header>
 
+  <%# ---- Preplan readiness ---- %>
+  <% if @vacation.preplan? %>
+    <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-4 text-sm">
+        <span class="flex items-center gap-1.5">
+          <%= icon(@vacation.start_date? ? :check : :x, classes: "h-4 w-4 #{@vacation.start_date? ? "text-emerald-600" : "text-app-muted"}") %>
+          Dates <%= @vacation.start_date? ? "locked in" : "not chosen" %>
+        </span>
+        <span class="flex items-center gap-1.5">
+          <%= icon(@vacation.description? ? :check : :x, classes: "h-4 w-4 #{@vacation.description? ? "text-emerald-600" : "text-app-muted"}") %>
+          Vision <%= @vacation.description? ? "locked in" : "not chosen" %>
+        </span>
+      </div>
+      <% if is_author %>
+        <%= button_to begin_planning_vacation_path(@vacation), method: :patch,
+              class: "btn btn-primary btn-sm shrink-0 #{"opacity-50 pointer-events-none" unless @vacation.can_begin_planning?}",
+              disabled: !@vacation.can_begin_planning? do %>
+          <%= icon(:check) %> Start planning
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
   <%# ---- Author lifecycle prompts ---- %>
   <% if is_author %>
     <% if @vacation.planning? %>
@@ -125,40 +151,55 @@
 
   <section class="grid gap-8 md:grid-cols-3">
     <div class="md:col-span-2" data-controller="tabs">
-      <div class="flex gap-6 border-b mb-5" style="border-color: var(--surface-border)">
-        <% if @vacation.finished? %>
-          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="summary" data-action="tabs#select">
-            <%= icon(:check, classes: "h-4 w-4") %> Summary
+      <div class="flex gap-6 border-b mb-5 flex-wrap" style="border-color: var(--surface-border)">
+        <% if @vacation.preplan? %>
+          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="dates" data-action="tabs#select">
+            <%= icon(:calendar, classes: "h-4 w-4") %> Dates
+          </button>
+          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="vision" data-action="tabs#select">
+            <%= icon(:bolt, classes: "h-4 w-4") %> Vision
+          </button>
+        <% else %>
+          <% if @vacation.finished? %>
+            <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="summary" data-action="tabs#select">
+              <%= icon(:check, classes: "h-4 w-4") %> Summary
+            </button>
+          <% end %>
+          <% if @vacation.on_course? %>
+            <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="now" data-action="tabs#select">
+              <%= icon(:clock, classes: "h-4 w-4") %> Now
+            </button>
+          <% end %>
+          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="events" data-action="tabs#select">
+            <%= icon(:calendar, classes: "h-4 w-4") %> Events
+            <% if can_manage_events && (n = @events.count(&:suggested?)).positive? %>
+              <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none" title="Pending suggestions"><%= n %></span>
+            <% end %>
+          </button>
+          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="stays" data-action="tabs#select">
+            <%= icon(:home, classes: "h-4 w-4") %> Stays
+            <% if can_manage_events && (n = @stays.count(&:suggested?)).positive? %>
+              <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none" title="Pending suggestions"><%= n %></span>
+            <% end %>
+          </button>
+          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="map" data-action="tabs#select">
+            <%= icon(:pin, classes: "h-4 w-4") %> Map
+          </button>
+          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="finances" data-action="tabs#select">
+            <%= icon(:money, classes: "h-4 w-4") %> Finances
           </button>
         <% end %>
-        <% if @vacation.on_course? %>
-          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="now" data-action="tabs#select">
-            <%= icon(:clock, classes: "h-4 w-4") %> Now
-          </button>
-        <% end %>
-        <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="events" data-action="tabs#select">
-          <%= icon(:calendar, classes: "h-4 w-4") %> Events
-          <% if can_manage_events && (n = @events.count(&:suggested?)).positive? %>
-            <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none" title="Pending suggestions"><%= n %></span>
-          <% end %>
-        </button>
-        <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="stays" data-action="tabs#select">
-          <%= icon(:home, classes: "h-4 w-4") %> Stays
-          <% if can_manage_events && (n = @stays.count(&:suggested?)).positive? %>
-            <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none" title="Pending suggestions"><%= n %></span>
-          <% end %>
-        </button>
-        <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="map" data-action="tabs#select">
-          <%= icon(:pin, classes: "h-4 w-4") %> Map
-        </button>
-        <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="finances" data-action="tabs#select">
-          <%= icon(:money, classes: "h-4 w-4") %> Finances
-        </button>
         <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="chat" data-action="tabs#select">
           <%= icon(:chat, classes: "h-4 w-4") %> Chat
           <%= unread_badge(@chat_unread.values.sum) %>
         </button>
       </div>
+
+      <%# ---- Preplan panels: Dates & Vision ---- %>
+      <% if @vacation.preplan? %>
+        <%= render "vacations/dates_panel" %>
+        <%= render "vacations/vision_panel" %>
+      <% end %>
 
       <%# ---- Summary panel (finished trips) ---- %>
       <% if @vacation.finished? %>
@@ -223,6 +264,7 @@
         </div>
       <% end %>
 
+      <% unless @vacation.preplan? %>
       <%# ---- Events panel ---- %>
       <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" data-controller="suggestion-filter disclosure-group">
       <div class="flex items-center justify-between gap-3 flex-wrap">
@@ -323,11 +365,12 @@
         <% end %>
         <%= render "finances/dashboard", vacation: @vacation, manageable: can_manage_events %>
       </div>
+      <% end %>
 
       <%# ---- Chat panel ---- %>
       <div data-tabs-target="panel" data-tab-name="chat" class="space-y-4" hidden>
         <div data-controller="dialog">
-          <% unless @vacation.finished? %>
+          <% unless @vacation.finished? || @vacation.preplan? %>
             <div class="flex justify-end mb-3">
               <button type="button" data-action="dialog#open" class="btn btn-primary btn-sm">
                 <%= icon(:plus) %> New thread

@@ -1,0 +1,31 @@
+<%# One pitched vision for the trip. Locals: vision, vacation %>
+<% locked = vacation.description.present? && vacation.description == vision.body %>
+<% mine = vision.voted_by?(current_user) %>
+<div class="app-surface rounded-xl border p-4 <%= "ring-2 ring-[color:var(--accent)]" if locked %>">
+  <p class="whitespace-pre-line break-words"><%= vision.body %></p>
+
+  <div class="mt-3 flex items-center justify-between gap-2 flex-wrap">
+    <span class="text-xs text-app-muted flex items-center gap-1.5">
+      <%= link_to_profile(vision.proposed_by, class: "shrink-0") { user_avatar(vision.proposed_by, classes: "h-5 w-5 text-[10px]") } %>
+      by <%= link_to_profile(vision.proposed_by, class: "hover:underline") %>
+      <% if locked %> · <span class="suggestion-chip">Locked in</span><% end %>
+    </span>
+    <div class="flex items-center gap-2 flex-wrap">
+      <%= button_to vote_vision_path(vision),
+            class: "btn btn-sm #{mine ? "btn-primary" : "btn-muted"}", title: mine ? "Remove your vote" : "Vote for this vision" do %>
+        <%= icon(:check) %> <%= vision.vote_count %>
+      <% end %>
+      <% if vacation.author?(current_user) && !locked %>
+        <%= button_to lock_in_vision_path(vision), method: :patch, class: "btn btn-ghost btn-sm" do %>
+          Use this
+        <% end %>
+      <% end %>
+      <% if vacation.author?(current_user) || vision.proposed_by_id == current_user.id %>
+        <%= button_to vision_path(vision), method: :delete, class: "btn btn-ghost btn-sm",
+              form: { data: { turbo_confirm: "Remove this vision?" }, "aria-label": "Remove vision" } do %>
+          <%= icon(:trash, classes: "h-4 w-4") %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,8 +1,15 @@
-<% content_for :title, "New vacation" %>
+<% preplan = @preplan %>
+<% content_for :title, preplan ? "New trip idea" : "New vacation" %>
 <% breadcrumb "Vacations", vacations_path %>
-<% breadcrumb "New vacation" %>
+<% breadcrumb preplan ? "New idea" : "New vacation" %>
 
-<h1 class="text-2xl font-bold mb-6">New vacation</h1>
+<h1 class="text-2xl font-bold mb-2"><%= preplan ? "Start a trip idea" : "New vacation" %></h1>
+<% if preplan %>
+  <p class="text-app-muted mb-6 text-sm max-w-xl">No dates or description yet — just name it and invite people. You'll all propose and vote on the dates and the trip's vision, then lock them in to start planning.</p>
+<% else %>
+  <div class="mb-6"></div>
+<% end %>
+
 <div class="max-w-xl">
-  <%= render "form", vacation: @vacation %>
+  <%= render "form", vacation: @vacation, preplan: preplan %>
 </div>

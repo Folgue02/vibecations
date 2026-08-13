@@ -5,10 +5,17 @@
     <div class="h-32 w-full banner-gradient"></div>
   <% end %>
   <div class="p-4">
-    <h3 class="font-semibold"><%= vacation.name %></h3>
+    <div class="flex items-center gap-2 flex-wrap">
+      <h3 class="font-semibold"><%= vacation.name %></h3>
+      <% if vacation.preplan? %><%= vacation_status_badge(vacation) %><% end %>
+    </div>
     <p class="text-sm text-app-muted">
-      <%= vacation.start_date.strftime("%b %-d, %Y") %>
-      <% if vacation.end_date %> – <%= vacation.end_date.strftime("%b %-d, %Y") %><% end %>
+      <% if vacation.start_date %>
+        <%= vacation.start_date.strftime("%b %-d, %Y") %>
+        <% if vacation.end_date %> – <%= vacation.end_date.strftime("%b %-d, %Y") %><% end %>
+      <% else %>
+        Dates to be decided
+      <% end %>
     </p>
   </div>
 <% end %>

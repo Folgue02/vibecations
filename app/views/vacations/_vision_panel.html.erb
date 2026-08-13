@@ -1,0 +1,50 @@
+<%# Preplan "Vision" tab. Same shape as Dates: your vision is an editable card,
+    others' are read-only cards you vote on. Editing yours resets its votes. %>
+<div data-tabs-target="panel" data-tab-name="vision" class="space-y-6" hidden>
+  <% mine = @visions.find { |v| v.proposed_by_id == current_user.id } %>
+  <% others = @visions.reject { |v| v.proposed_by_id == current_user.id } %>
+
+  <section class="rounded-2xl border-2 p-4" style="border-color: var(--accent)">
+    <div class="flex items-center gap-2 mb-3">
+      <%= user_avatar(current_user, classes: "h-6 w-6 text-xs") %>
+      <h3 class="font-semibold text-sm">Your vision</h3>
+      <% if mine %><span class="text-xs text-app-muted">· <%= pluralize(mine.vote_count, "vote") %></span><% end %>
+    </div>
+
+    <%= form_with(**(mine ? { model: mine } : { url: vacation_visions_path(@vacation), scope: :vision }),
+          class: "space-y-2") do |f| %>
+      <%= f.text_area :body, rows: 2, required: true,
+            placeholder: "e.g. A slow, food-focused week — markets, long lunches, no rushing.",
+            class: "block w-full rounded-xl border px-3 py-2 app-field" %>
+      <div class="flex items-center gap-3 flex-wrap">
+        <%= f.button class: "btn btn-primary btn-sm" do %>
+          <%= icon(mine ? :check : :plus) %> <%= mine ? "Update" : "Add vision" %>
+        <% end %>
+        <% if mine %>
+          <span class="text-xs text-app-muted">Editing resets its votes.</span>
+          <% locked = @vacation.description.present? && @vacation.description == mine.body %>
+          <% if locked %>
+            <span class="suggestion-chip">Locked in</span>
+          <% elsif @vacation.author?(current_user) %>
+            <%= button_to "Use this vision", lock_in_vision_path(mine), method: :patch, class: "btn btn-ghost btn-sm" %>
+          <% end %>
+          <%= button_to vision_path(mine), method: :delete, class: "btn btn-ghost btn-sm",
+                form: { data: { turbo_confirm: "Remove your vision?" } } do %>
+            <%= icon(:trash, classes: "h-4 w-4") %> Remove
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+
+  <div class="space-y-2">
+    <h3 class="font-semibold text-sm text-app-muted">Everyone else's visions</h3>
+    <% if others.any? %>
+      <div class="grid gap-3">
+        <%= render partial: "visions/vision", collection: others, as: :vision, locals: { vacation: @vacation } %>
+      </div>
+    <% else %>
+      <p class="text-app-muted text-sm">No one else has shared a vision yet.</p>
+    <% end %>
+  </div>
+</div>

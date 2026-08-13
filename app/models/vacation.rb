@@ -11,6 +11,9 @@ class Vacation < ApplicationRecord
   has_many :stays, dependent: :destroy
   has_many :expenses, dependent: :destroy
   has_many :conversations, dependent: :destroy
+  # Preplan proposals: candidate date ranges and trip "visions" the group votes on.
+  has_many :date_proposals, dependent: :destroy
+  has_many :visions, dependent: :destroy
 
   include ImageValidatable
   has_one_attached :banner_photo
@@ -18,10 +21,12 @@ class Vacation < ApplicationRecord
 
   # Lifecycle state. Transitions are author-driven and manual (see the guards
   # below); dates only gate whether a transition is allowed, never trigger it.
-  enum :status, { planning: 0, on_course: 1, finished: 2 }
+  # +preplan+ comes before planning: a dateless "idea" stage where the group
+  # votes on dates and a vision before committing (see VACATION_LIFECYCLE.md).
+  enum :status, { planning: 0, on_course: 1, finished: 2, preplan: 3 }
 
   validates :name, presence: true
-  validates :start_date, presence: true
+  validates :start_date, presence: true, unless: :preplan? # decided during preplan
   validates :budget, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :end_date_after_start_date
 
@@ -30,6 +35,13 @@ class Vacation < ApplicationRecord
   # finish whenever (e.g. leaving a day early, or coming home sooner than
   # planned). The dates don't gate the transition; they only decide how
   # insistently we prompt for it (see #start_due? / #finish_due?).
+
+  # Preplan -> Planning. The trip leaves the idea stage once the author has locked
+  # in the winning date range and vision (which set start_date/end_date and the
+  # description), so both must be present.
+  def can_begin_planning?
+    preplan? && start_date.present? && description.present?
+  end
 
   # Planning -> On course.
   def can_start?
@@ -73,6 +85,8 @@ class Vacation < ApplicationRecord
   # Calendar days the trip spans. Uses end_date when present; otherwise falls
   # back to the span of scheduled events (nil when open-ended with no events).
   def length_in_days
+    return nil if start_date.nil? # dateless preplan trip
+
     finish = end_date || events.filter_map { |e| (e.ends_at || e.starts_at)&.to_date }.max
     return nil if finish.nil?
 
@@ -174,14 +188,14 @@ class Vacation < ApplicationRecord
   # Author and guides may create/edit/remove events — but not once the trip is
   # finished (everything becomes read-only then).
   def manages_events?(user)
-    editable? && %i[author guide].include?(role_of(user))
+    editable? && !preplan? && %i[author guide].include?(role_of(user))
   end
 
   # Any participant may contribute itinerary content while the trip is editable.
   # A manager's addition is confirmed outright; anyone else's comes in as a
   # suggestion for the guides to approve.
   def can_add_content?(user)
-    editable? && participant?(user)
+    editable? && !preplan? && participant?(user)
   end
 
   # Author and guides may invite plain members (tourists). Only the author may

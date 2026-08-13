@@ -1,17 +1,26 @@
-# Vacation lifecycle: Planning → On course → Finished
+# Vacation lifecycle: (Preplan) → Planning → On course → Finished
 
-A vacation moves through three states. Transitions are **author-only** and
+A vacation moves through these states. Transitions are **author-only** and
 **manual** — dates never flip the state automatically, and they never *gate* a
 transition either; they only decide how insistently the trip page prompts.
 
 | State | When | What changes |
 |---|---|---|
-| **Planning** (default) | Before the trip starts | Current view + members can react to events freely |
+| **Preplan** ("Idea") | Opt-in at creation ("Start an idea") | No dates/description yet; only the General chat + the date & vision **votes**. Itinerary/stays/expenses tabs are hidden |
+| **Planning** (default) | Normal creation, or the author starts planning from preplan | Current view + members can react to events freely |
 | **On course** | Author starts it (anytime; prompted on/after `start_date`) | Adds a "Now" tab; reactions allowed only on events that haven't happened |
 | **Finished** | Author finishes it (anytime; prompted after `end_date`) | Everything read-only; adds a "Summary" tab |
 
+## Preplan (the "idea" stage)
+
+- A trip can be **created straight into planning** (dates + description now — the default flow) **or as a dateless idea** ("Start an idea"): `start_date` is optional *only* in this state.
+- In preplan, participants (anyone, including tourists) **propose** candidate **date ranges** (`DateProposal`) and **visions** (`Vision`, a pitched description) and **vote single-choice** on each (`Vote`: one vote per person per kind, per trip — see the `Votable` concern). Everything else about the trip (events, stays, expenses, warnings) is gated off.
+- The **author locks in** the winning date range (→ sets `start_date`/`end_date`) and the winning vision (→ sets `description`).
+- `preplan → planning` (**`begin_planning`**) — author only, allowed once **both** dates and a description are set (`can_begin_planning?`). This is the only way out of preplan; it drops the trip into the normal flow.
+
 ## Transition rules
 
+- `preplan → planning` — author only, once dates + description are locked in (see above).
 - `planning → on_course` — author only, **available anytime** while planning (early starts allowed).
 - `on_course → planning` — author only, anytime (revert).
 - `on_course → finished` — author only, **available anytime** while on course (early finishes allowed).

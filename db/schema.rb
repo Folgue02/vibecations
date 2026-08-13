@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_12_054012) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_12_111536) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -69,6 +69,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_054012) do
     t.bigint "vacation_id"
     t.index ["created_by_id"], name: "index_conversations_on_created_by_id"
     t.index ["vacation_id"], name: "index_conversations_on_vacation_id"
+  end
+
+  create_table "date_proposals", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.date "end_date", null: false
+    t.string "note"
+    t.bigint "proposed_by_id", null: false
+    t.date "start_date", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "vacation_id", null: false
+    t.index ["proposed_by_id"], name: "index_date_proposals_on_proposed_by_id"
+    t.index ["vacation_id", "proposed_by_id"], name: "index_one_date_proposal_per_user", unique: true
+    t.index ["vacation_id"], name: "index_date_proposals_on_vacation_id"
   end
 
   create_table "events", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
@@ -223,10 +236,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_054012) do
     t.text "description"
     t.date "end_date"
     t.string "name", null: false
-    t.date "start_date", null: false
+    t.date "start_date"
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.index ["author_id"], name: "index_vacations_on_author_id"
+  end
+
+  create_table "visions", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.bigint "proposed_by_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "vacation_id", null: false
+    t.index ["proposed_by_id"], name: "index_visions_on_proposed_by_id"
+    t.index ["vacation_id", "proposed_by_id"], name: "index_one_vision_per_user", unique: true
+    t.index ["vacation_id"], name: "index_visions_on_vacation_id"
+  end
+
+  create_table "votes", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.bigint "vacation_id", null: false
+    t.bigint "votable_id", null: false
+    t.string "votable_type", null: false
+    t.index ["user_id", "vacation_id", "votable_type"], name: "index_votes_single_choice", unique: true
+    t.index ["user_id"], name: "index_votes_on_user_id"
+    t.index ["vacation_id"], name: "index_votes_on_vacation_id"
+    t.index ["votable_type", "votable_id"], name: "index_votes_on_votable"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -237,6 +274,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_054012) do
   add_foreign_key "conversation_reads", "users"
   add_foreign_key "conversations", "users", column: "created_by_id"
   add_foreign_key "conversations", "vacations"
+  add_foreign_key "date_proposals", "users", column: "proposed_by_id"
+  add_foreign_key "date_proposals", "vacations"
   add_foreign_key "events", "events", column: "parent_id", on_delete: :nullify
   add_foreign_key "events", "users", column: "created_by_id"
   add_foreign_key "events", "users", column: "suggested_by_id", on_delete: :nullify
@@ -257,4 +296,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_12_054012) do
   add_foreign_key "stays", "users", column: "suggested_by_id", on_delete: :nullify
   add_foreign_key "stays", "vacations"
   add_foreign_key "vacations", "users", column: "author_id"
+  add_foreign_key "visions", "users", column: "proposed_by_id"
+  add_foreign_key "visions", "vacations"
+  add_foreign_key "votes", "users"
+  add_foreign_key "votes", "vacations"
 end

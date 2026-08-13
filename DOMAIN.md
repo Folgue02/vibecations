@@ -68,8 +68,37 @@ being underway, to finished.
 ## Vacations
 
 - A **vacation** (trip) is owned by its **author** and has a name, description,
-  optional banner photo, a required start date, and an optional end date
-  (open-ended trips are allowed). End date, if set, must be ≥ start date.
+  optional banner photo, a start date (required except in **preplan**), and an
+  optional end date (open-ended trips are allowed). End date, if set, must be ≥
+  start date.
+- **Two ways to create one** (buttons on the vacations index): **"New vacation"**
+  (dates + description now → starts in *planning*, the normal flow) or **"Start an
+  idea"** (dateless → starts in *preplan*, where the group decides dates and a
+  vision by vote). See *Preplan* below and `VACATION_LIFECYCLE.md`.
+
+### Preplan (the "idea" stage)
+
+- A dateless trip where the group figures out **when** and **what** before
+  committing. It uses the **normal vacation page** (same header + members side
+  panel), just with fewer tabs: **Dates**, **Vision**, and **Chat** — the
+  itinerary/stays/map/finances tabs are hidden (so no date-dependent code runs on
+  a dateless trip). Members management (invite, promote/demote guide↔tourist,
+  remove) works as usual from the side panel.
+- **Anyone (including tourists) gets one proposal each** for the dates and one for
+  the vision. In each panel, **your own proposal is an editable card** (a form —
+  empty to create, pre-filled to edit) shown at the top; **everyone else's are
+  read-only cards you vote on** — date proposals render as two calendar pages + a
+  day count (+ the proposer's avatar and an optional short note), visions as text
+  cards. **Editing your proposal resets its votes** (people voted on a different
+  thing). Voting is **single-choice** — one vote per person per kind, per trip;
+  re-voting moves it, clicking your pick again removes it. (Models: `DateProposal`,
+  `Vision` — one per user per trip — `Vote` + the `Votable` concern.)
+- The **author locks in** the winning date range (sets the trip's dates) and the
+  winning vision (becomes the `description`). Once both are set, **"Start
+  planning"** (`begin_planning`, author-only) moves the trip into normal planning.
+- Invites, joining/leaving, and the general chat all work as usual in preplan;
+  thread creation is disabled until planning. Preplan trips list with a **"Dates
+  to be decided"** line and an **Idea** status badge.
 - Other users join as **members** via memberships (see below). "Participants" =
   author + accepted members; only participants can view the trip.
 - **Roles & permissions** (`role_of` → `:author` / `:guide` / `:tourist` / nil):

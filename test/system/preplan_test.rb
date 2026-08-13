@@ -1,0 +1,47 @@
+require "application_system_test_case"
+
+class PreplanTest < ApplicationSystemTestCase
+  test "starting an idea from the index creates a dateless trip" do
+    sign_in_as users(:alice)
+    visit vacations_path
+    click_link "Start an idea"
+    fill_in "Name", with: "Mystery trip"
+    click_button "Create idea"
+
+    assert_text "Mystery trip"
+    assert_text "Idea" # status badge
+    assert_text "Dates to be decided"
+    assert_selector "[data-tabs-target='tab'][data-tab-name='dates']" # a Dates tab
+    assert_selector "[data-tabs-target='tab'][data-tab-name='vision']" # a Vision tab
+    assert_selector "aside", text: "Members" # the members side panel stays
+  end
+
+  test "a date proposal renders a calendar with the day count, and voting toggles" do
+    alice = users(:alice)
+    bob = users(:bob)
+    trip = alice.vacations.create!(name: "Someday", status: :preplan)
+    trip.memberships.create!(user: bob, role: :tourist, status: :accepted)
+    trip.date_proposals.create!(proposed_by: bob, start_date: Date.new(2026, 9, 1), end_date: Date.new(2026, 9, 7))
+    sign_in_as alice # Alice sees Bob's proposal as an "others" card she can vote on
+
+    visit vacation_path(trip)
+    assert_text "September 2026"                                                    # calendar page
+    assert_selector "[data-tabs-target='panel'][data-tab-name='dates']", text: "7"  # inclusive day count
+
+    find("button[title='Vote for these dates']").click
+    assert_selector "button[title='Remove your vote']", text: "1"
+  end
+
+  test "the author can promote a member to guide from the preplan page" do
+    alice = users(:alice)
+    trip = alice.vacations.create!(name: "Someday", status: :preplan)
+    trip.memberships.create!(user: users(:bob), role: :tourist, status: :accepted)
+    sign_in_as alice
+
+    visit vacation_path(trip)
+    within "aside" do
+      click_button "Promote"
+    end
+    assert_text "is now a guide"
+  end
+end

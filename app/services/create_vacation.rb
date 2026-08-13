@@ -8,14 +8,16 @@ class CreateVacation
     new(...).call
   end
 
-  def initialize(author:, attributes:, member_ids: [])
+  def initialize(author:, attributes:, member_ids: [], status: :planning)
     @author = author
     @attributes = attributes
     @member_ids = Array(member_ids).map(&:to_s)
+    @status = status
   end
 
   def call
     vacation = @author.vacations.build(@attributes)
+    vacation.status = @status
 
     ActiveRecord::Base.transaction do
       vacation.save!

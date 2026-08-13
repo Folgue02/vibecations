@@ -2,9 +2,14 @@
 
 <div class="flex items-center justify-between mb-6">
   <h1 class="text-2xl font-bold">Your vacations</h1>
-  <%= link_to new_vacation_path, class: "btn btn-primary" do %>
-    <%= icon(:plus) %> New vacation
-  <% end %>
+  <div class="flex items-center gap-2">
+    <%= link_to new_vacation_path(mode: "preplan"), class: "btn btn-ghost" do %>
+      <%= icon(:bolt) %> Start an idea
+    <% end %>
+    <%= link_to new_vacation_path, class: "btn btn-primary" do %>
+      <%= icon(:plus) %> New vacation
+    <% end %>
+  </div>
 </div>
 
 <% if @invitations.any? %>
