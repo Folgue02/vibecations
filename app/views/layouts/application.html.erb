@@ -8,6 +8,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Vibecations">
     <meta name="mobile-web-app-capable" content="yes">
+    <%# Morph + preserve scroll so turbo_stream.refresh (after a modal form saves)
+        updates the page smoothly in place instead of a hard reload. %>
+    <meta name="turbo-refresh-method" content="morph">
+    <meta name="turbo-refresh-scroll" content="preserve">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
@@ -38,5 +42,8 @@
         <%= yield %>
       </main>
     <% end %>
+
+    <%# Turbo-loaded modals/bottom-sheets (new/edit forms) render into this frame. %>
+    <%= turbo_frame_tag "modal" %>
   </body>
 </html>

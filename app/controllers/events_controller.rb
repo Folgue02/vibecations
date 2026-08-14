@@ -49,7 +49,7 @@ class EventsController < ApplicationController
       noun = @event.place? ? "place" : "activity"
       SystemMessage.post(@vacation, current_user, "#{@event.suggested? ? 'suggested' : 'added'} the #{noun} “#{@event.name}”")
       SystemMessage.post(@vacation, current_user, "approved the place “#{place.name}”") if approve_place
-      redirect_to @vacation, notice: create_notice(approve_place ? place : nil)
+      respond_saved to: @vacation, notice: create_notice(approve_place ? place : nil)
     else
       render :new, status: :unprocessable_entity
     end
@@ -61,7 +61,7 @@ class EventsController < ApplicationController
 
   def update
     if @event.update(event_params)
-      redirect_to @vacation, notice: "Event updated."
+      respond_saved to: @vacation, notice: "Event updated."
     else
       render :edit, status: :unprocessable_entity
     end

@@ -580,6 +580,75 @@ body { font-family: var(--font-body); }
   background: rgba(0, 0, 0, 0.5);
 }
 
+/* Turbo-loaded form modal (desktop dialog) / bottom-sheet (mobile). Animates in
+   via .modal-in (added by the modal controller after showModal). */
+.form-modal {
+  margin: auto;
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: min(90vh, 48rem);
+  display: flex;
+  flex-direction: column; /* so .form-sheet-body gets a bounded height and scrolls */
+  padding: 0;
+  border: 1px solid var(--surface-border);
+  border-radius: 1.25rem;
+  background-color: var(--bg-base);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  overflow: hidden; /* the inner .form-sheet-body scrolls */
+  opacity: 0;
+  transform: translateY(0.75rem) scale(0.98);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.form-modal.modal-in {
+  opacity: 1;
+  transform: none;
+}
+.form-modal::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.form-modal.modal-in::backdrop {
+  opacity: 1;
+}
+/* Header + scroll body so long forms scroll inside the modal. */
+.form-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--surface-border);
+  background-color: color-mix(in oklab, var(--bg-base) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+.form-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Mobile: dock to the bottom as a slide-up sheet. */
+@media (max-width: 640px) {
+  .form-modal {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92vh;
+    border-radius: 1.25rem 1.25rem 0 0;
+    border-bottom: 0;
+    transform: translateY(100%);
+  }
+  .form-modal.modal-in {
+    transform: none;
+  }
+}
+
 /* Cross-fade the whole page when the theme changes (see theme_preview
    controller). Kept gentle, and disabled for users who prefer reduced motion. */
 @media (prefers-reduced-motion: no-preference) {

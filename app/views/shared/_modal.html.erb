@@ -1,0 +1,17 @@
+<%# Wraps content in the Turbo modal frame + dialog (desktop modal / mobile
+    bottom-sheet). Use as a layout with a block, passing a `title` local; the
+    block becomes the modal body. The modal Stimulus controller auto-opens it and
+    animates in/out. %>
+<%= turbo_frame_tag "modal" do %>
+  <dialog data-controller="modal" data-action="click->modal#clickOutside" class="form-modal" aria-label="<%= title %>">
+    <div class="form-sheet-head">
+      <h2 class="font-display text-lg font-bold"><%= title %></h2>
+      <button type="button" data-action="modal#close" class="link-nav shrink-0" aria-label="Close">
+        <%= icon(:x, classes: "h-5 w-5") %>
+      </button>
+    </div>
+    <div class="form-sheet-body">
+      <%= yield %>
+    </div>
+  </dialog>
+<% end %>

@@ -78,7 +78,7 @@
   <% elsif can_edit %>
     <% remove_label = event.suggested? ? "Withdraw" : "Remove" %>
     <div class="flex sm:flex-col gap-1.5 shrink-0">
-      <%= link_to edit_event_path(event), class: "btn btn-muted btn-sm", title: "Edit" do %>
+      <%= link_to edit_event_path(event), class: "btn btn-muted btn-sm", title: "Edit", data: { turbo_frame: "modal" } do %>
         <%= icon(:pencil) %><span class="hidden sm:inline">Edit</span>
       <% end %>
       <%= button_to event_path(event), method: :delete, class: "btn btn-danger btn-sm", title: remove_label,

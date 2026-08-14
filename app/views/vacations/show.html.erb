@@ -364,10 +364,10 @@
         <div class="toolbar-spacer"></div>
         <% if can_add_content %>
           <% verb = can_manage_events ? "Add" : "Suggest" %>
-          <%= link_to new_vacation_event_path(@vacation, kind: "place"), class: "btn btn-muted btn-sm" do %>
+          <%= link_to new_vacation_event_path(@vacation, kind: "place"), class: "btn btn-muted btn-sm", data: { turbo_frame: "modal" } do %>
             <%= icon(:flag) %> <%= verb %> place
           <% end %>
-          <%= link_to new_vacation_event_path(@vacation, kind: "activity"), class: "btn btn-primary btn-sm" do %>
+          <%= link_to new_vacation_event_path(@vacation, kind: "activity"), class: "btn btn-primary btn-sm", data: { turbo_frame: "modal" } do %>
             <%= icon(:plus) %> <%= verb %> activity
           <% end %>
         <% end %>

@@ -58,14 +58,23 @@ Decisions made together (don't relitigate without a reason):
 
 ## Remaining
 
-### 1. Forms — highest impact
-Focused-overlay modals / mobile bottom-sheets with **floating-label** fields
-(`.float-field` etc. already exist but aren't used yet). Sweep the editors:
-- `vacations/_form`, `stays/_form`, `events/_form` + `events/new` (note the hardcoded
-  amber notice box at `events/new.html.erb:23` — replace with a token warning box),
-  `travel_plans` forms, `vacation_settings/edit`, invite/member modals, auth forms.
-- Turn the default-looking inputs into floating-label fields; wrap create/edit in the
-  focused-overlay treatment on mobile.
+### 1. Forms — highest impact (IN PROGRESS)
+**Decided:** true **Turbo-Frame modals** on desktop / **bottom-sheets** on mobile,
+loaded over the page you came from, with **floating-label** fields.
+
+Infrastructure (DONE): `shared/_modal` wrapper + `#modal` turbo-frame in the layout
++ `modal` Stimulus controller (auto-open, animate, clear-on-close) + `.form-modal`
+CSS (desktop dialog / mobile sheet) + morph meta. Controllers use
+`ApplicationController#respond_saved` (frame → close modal + `turbo_stream.refresh`;
+else redirect) and `turbo_frame_request?` so new/edit render a **modal on click-
+through** but a **full page on direct navigation** (keeps request specs green).
+
+- [x] **Events** — new/edit open as modal/sheet; triggers (`Add place/activity`, card
+      `Edit`, segment add) target the frame; amber notice box de-hardcoded.
+- [ ] **Floating-label fields** — convert `events/_form` (and all others) from
+      `app-field` inputs to `.float-field`/`.float-label`/`.float-input`.
+- [ ] Roll the modal treatment out to `stays`, `vacations`, `travel_plans`,
+      `vacation_settings`, and invite/member + auth forms.
 
 ### 2. Cross-theme sweep + retire legacy colours
 Verify every surface in **light, dark, sakura, dark_sakura, tropical, deep_sea**, and
