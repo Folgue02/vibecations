@@ -414,7 +414,7 @@
         <div class="toolbar-spacer"></div>
         <% if @stays.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
         <% if can_add_content %>
-          <%= link_to new_vacation_stay_path(@vacation), class: "btn btn-primary btn-sm" do %>
+          <%= link_to new_vacation_stay_path(@vacation), class: "btn btn-primary btn-sm", data: { turbo_frame: "modal" } do %>
             <%= icon(:plus) %> <%= can_manage_events ? "Add stay" : "Suggest stay" %>
           <% end %>
         <% end %>

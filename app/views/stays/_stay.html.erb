@@ -61,7 +61,7 @@
     <% elsif can_edit %>
       <% remove_label = stay.suggested? ? "Withdraw" : "Remove" %>
       <div class="flex sm:flex-col gap-1.5 shrink-0">
-        <%= link_to edit_stay_path(stay), class: "btn btn-muted btn-sm", title: "Edit" do %>
+        <%= link_to edit_stay_path(stay), class: "btn btn-muted btn-sm", title: "Edit", data: { turbo_frame: "modal" } do %>
           <%= icon(:pencil) %><span class="hidden sm:inline">Edit</span>
         <% end %>
         <%= button_to stay_path(stay), method: :delete, class: "btn btn-danger btn-sm", title: remove_label,

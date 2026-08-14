@@ -29,7 +29,7 @@ class StaysController < ApplicationController
     if @stay.save
       attach_photos
       SystemMessage.post(@vacation, current_user, "#{@stay.suggested? ? 'suggested' : 'added'} the stay “#{@stay.name}”")
-      redirect_to @vacation, notice: @stay.suggested? ? "Suggestion sent to the guides." : "Stay added."
+      respond_saved to: @vacation, notice: @stay.suggested? ? "Suggestion sent to the guides." : "Stay added."
     else
       render :new, status: :unprocessable_entity
     end
@@ -41,7 +41,7 @@ class StaysController < ApplicationController
     purge_selected_photos
     if @stay.update(stay_params)
       attach_photos
-      redirect_to @vacation, notice: "Stay updated."
+      respond_saved to: @vacation, notice: "Stay updated."
     else
       render :edit, status: :unprocessable_entity
     end

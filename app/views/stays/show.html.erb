@@ -101,7 +101,7 @@
             <%= button_to approve_stay_path(@stay), method: :patch, class: "btn btn-primary btn-sm" do %>
               <%= icon(:check) %> Approve
             <% end %>
-            <%= link_to edit_stay_path(@stay), class: "btn btn-muted btn-sm" do %>
+            <%= link_to edit_stay_path(@stay), class: "btn btn-muted btn-sm", data: { turbo_frame: "modal" } do %>
               <%= icon(:pencil) %> Edit
             <% end %>
             <%= button_to stay_path(@stay), method: :delete, class: "btn btn-muted btn-sm",
@@ -109,7 +109,7 @@
               <%= icon(:x) %> Reject
             <% end %>
           <% elsif can_edit %>
-            <%= link_to edit_stay_path(@stay), class: "btn btn-muted btn-sm" do %>
+            <%= link_to edit_stay_path(@stay), class: "btn btn-muted btn-sm", data: { turbo_frame: "modal" } do %>
               <%= icon(:pencil) %> Edit
             <% end %>
             <%= button_to stay_path(@stay), method: :delete, class: "btn btn-danger btn-sm",

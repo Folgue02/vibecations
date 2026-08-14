@@ -71,9 +71,11 @@ through** but a **full page on direct navigation** (keeps request specs green).
 
 - [x] **Events** — new/edit open as modal/sheet; triggers (`Add place/activity`, card
       `Edit`, segment add) target the frame; amber notice box de-hardcoded.
-- [ ] **Floating-label fields** — convert `events/_form` (and all others) from
-      `app-field` inputs to `.float-field`/`.float-label`/`.float-input`.
-- [ ] Roll the modal treatment out to `stays`, `vacations`, `travel_plans`,
+- [x] **Stays** — new/edit open as modal/sheet (Add stay, card `Edit`, detail-page
+      `Edit`); photo-crop flow still works (direct-nav edit stays a full page).
+- [ ] **Floating-label fields** — convert `events/_form` + `stays/_form` (and the
+      rest) from `app-field` inputs to `.float-field`/`.float-label`/`.float-input`.
+- [ ] Roll the modal treatment out to `vacations`, `travel_plans`,
       `vacation_settings`, and invite/member + auth forms.
 
 ### 2. Cross-theme sweep + retire legacy colours
