@@ -16,12 +16,21 @@ module MapsHelper
   # kind cues (green place, amber activity, indigo stay).
   def event_map_marker(event)
     { lat: event.latitude, lng: event.longitude, label: event.name, url: event_path(event),
-      color: event.place? ? "#059669" : "#d97706", emoji: event.display_emoji }
+      color: event.place? ? "#059669" : "#d97706", emoji: event.display_emoji,
+      directions: marker_directions(event.latitude, event.longitude) }
   end
 
   def stay_map_marker(stay)
     { lat: stay.latitude, lng: stay.longitude, label: stay.name, url: stay_path(stay),
-      color: "#4f46e5", emoji: "🛏️" }
+      color: "#4f46e5", emoji: "🛏️", directions: marker_directions(stay.latitude, stay.longitude) }
+  end
+
+  # The directions chips (same partial the cards use) as an HTML string, for
+  # embedding in a Leaflet popup. nil when there are no coordinates.
+  def marker_directions(lat, lng)
+    return nil if lat.blank? || lng.blank?
+
+    render("maps/directions", lat: lat, lng: lng).to_s
   end
 
   # External map apps we can hand a destination to, in display order. Each carries

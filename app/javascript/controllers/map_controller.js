@@ -69,8 +69,10 @@ export default class extends Controller {
   }
 
   popupHtml(point) {
-    const label = this.escape(point.label)
-    return point.url ? `<a href="${point.url}" class="font-medium link-accent">${label}</a>` : label
+    const name = this.escape(point.label)
+    const label = point.url ? `<a href="${point.url}" class="font-medium link-accent">${name}</a>` : name
+    // point.directions is trusted server-rendered HTML (see MapsHelper#marker_directions).
+    return point.directions ? `${label}${point.directions}` : label
   }
 
   escape(text) {

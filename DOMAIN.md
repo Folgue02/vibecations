@@ -343,10 +343,11 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - Any location with coordinates (events, stays, and both travel-plan legs) also
   shows compact **directions chips** — small app-icon links opening turn-by-turn
   directions to the coordinates in **Google Maps / Apple Maps / Waze**
-  (`MapsHelper#directions_urls` + the `maps/directions` partial). The icons are
-  monochrome (`currentColor`, so they theme correctly): Google Maps & Waze from
-  Simple Icons (CC0), Apple Maps a neutral map glyph. Free-typed places with no
-  coordinates show none.
+  (`MapsHelper#directions_urls` + the `maps/directions` partial) — including inside
+  the **Leaflet marker popups** (the same partial is rendered into each marker's
+  payload and shown under its name). The icons are monochrome (`currentColor`, so
+  they theme correctly): Google Maps & Waze from Simple Icons (CC0), Apple Maps a
+  neutral map glyph. Free-typed places with no coordinates show none.
 
 ## Expenses & finances
 

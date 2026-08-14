@@ -17,6 +17,8 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_select "a[target=?][href=?]", "_blank",
       "https://www.google.com/maps/dir/?api=1&destination=41.89,12.49"
     assert_select "a[title=?]", "Directions in Waze"
+    # The mini-map marker also carries the directions HTML for its popup.
+    assert_select "[data-map-markers-value*=?]", "www.google.com/maps/dir"
   end
 
   test "the new event page renders for a participant" do
