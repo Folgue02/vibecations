@@ -221,9 +221,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   (after the trip is narrowed) carries an **"Outside trip dates"** badge — a red
   ⚠ chip on the card and detail page whose hover explains the range and the fix —
   in addition to being counted in the **Trip dates** warning.
-- The Events tab is **one chronological day-grouped timeline** (a single rail).
-  Each **day is a collapsible dropdown** (a header showing the date, weekday and
-  an item count; days start expanded) holding that day's rows; there's also a
+- The Events tab is **one chronological day-grouped list** of full-width cards (no
+  left gutter or rail — each card carries its own time). Each **day is a collapsible
+  dropdown** (a header showing the weekday, date and an item count; days start
+  expanded) holding that day's cards; there's also a
   collapsible **"Not scheduled"** bucket for undated items. **Multi-day items are
   filed under their start day** — a place spanning Aug 2–4 lives in the Aug 2
   dropdown (its card shows the full range), so collapsing a day hides what
