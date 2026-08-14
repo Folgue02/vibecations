@@ -693,14 +693,53 @@ input:checked + .vibe-chip {
     overflow: hidden;
     isolation: isolate;
   }
-  /* Bottom-up scrim keeps title/meta legible over any photo. */
+  /* Bottom-up scrim keeps title/meta legible over any photo. Deliberately a
+     fixed dark gradient (not a theme token): the hero chrome is theme-neutral —
+     light text over photography reads the same in every theme. */
   .trip-hero-scrim {
     position: absolute;
     inset: 0;
     background: linear-gradient(to top,
-      color-mix(in oklab, var(--bg-base) 96%, transparent) 2%,
-      color-mix(in oklab, var(--bg-base) 68%, transparent) 30%,
-      transparent 72%);
+      rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.55) 26%, rgba(0, 0, 0, 0.05) 66%, rgba(0, 0, 0, 0.15) 100%);
+  }
+  /* Glassy, light-on-dark chrome that sits over the hero (theme-neutral). */
+  .hero-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.34rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .hero-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.72rem;
+    border-radius: 0.7rem;
+    font-size: 0.8rem;
+    font-weight: 650;
+    color: #fff;
+    background: rgba(10, 12, 17, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .hero-btn:hover {
+    background: rgba(10, 12, 17, 0.62);
+  }
+  .hero-btn svg {
+    width: 1rem;
+    height: 1rem;
   }
   /* No-photo fallback: an accent-derived gradient, so it themes itself. */
   .trip-hero-fallback {
