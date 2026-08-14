@@ -197,7 +197,7 @@
             <% end %>
           </button>
           <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="travel" data-action="tabs#select">
-            <%= icon(:plane, classes: "h-4 w-4") %> Travel
+            <%= icon(:plane, classes: "h-4 w-4") %> Arrivals &amp; departures
           </button>
           <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="map" data-action="tabs#select">
             <%= icon(:pin, classes: "h-4 w-4") %> Map
@@ -375,7 +375,7 @@
         <% end %>
       </div>
 
-      <%# ---- Travel panel ---- %>
+      <%# ---- Arrivals & departures panel ---- %>
       <div data-tabs-target="panel" data-tab-name="travel" class="space-y-4" hidden>
         <%= render "travel_plans/panel", vacation: @vacation, travel_plans: @travel_plans %>
       </div>

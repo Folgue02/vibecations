@@ -398,7 +398,7 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 
 ## Arrivals & departures
 
-- A **Travel** tab lets members share when (and optionally where) they arrive and
+- An **Arrivals & departures** tab lets members share when (and optionally where) they arrive and
   head home. A **`TravelPlan`** (one per user per trip) holds an optional
   **arrival** and **departure** leg; each leg needs a **day**, with an optional
   **time** and an optional **geocoded place** (same location autocomplete as

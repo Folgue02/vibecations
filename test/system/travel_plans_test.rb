@@ -8,7 +8,7 @@ class TravelPlansTest < ApplicationSystemTestCase
 
   test "a member sets their arrival inline and it persists" do
     visit vacation_path(@beach)
-    click_button "Travel"
+    click_button "Arrivals & departures"
 
     # Native date/time inputs are locale-sensitive to typed keys, so set the ISO
     # values directly.
@@ -19,7 +19,7 @@ class TravelPlansTest < ApplicationSystemTestCase
     click_button "Save travel"
 
     assert_text "Your travel was saved."
-    click_button "Travel"
+    click_button "Arrivals & departures"
     # The form comes back pre-filled with what was saved.
     assert_field "travel_plan[arrival_on]", with: "2026-08-02"
     assert_button "Clear" # an existing plan can be cleared
