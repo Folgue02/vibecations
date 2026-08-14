@@ -299,23 +299,41 @@
     <% unless @vacation.preplan? %>
     <%# ---- Events panel ---- %>
     <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" data-controller="suggestion-filter disclosure-group view-switch">
-      <div class="toolbar flex-wrap sm:flex-nowrap">
+      <%# Row 1: List/Map toggle + itinerary summary. %>
+      <div class="flex items-center gap-3">
         <div class="segmented">
           <button type="button" class="segmented-btn active" data-view-switch-target="btn" data-view-name="list" data-action="view-switch#select">List</button>
           <button type="button" class="segmented-btn" data-view-switch-target="btn" data-view-name="map" data-action="view-switch#select">Map</button>
         </div>
+        <div class="flex-1"></div>
         <% if @events.any? %>
-          <button type="button" aria-label="Collapse all days" title="Collapse all days"
-                  data-action="disclosure-group#collapseAll" class="icon-btn h-8 w-8">
-            <%= icon(:chevron, classes: "h-4 w-4 -rotate-90") %>
-          </button>
-          <button type="button" aria-label="Expand all days" title="Expand all days"
-                  data-action="disclosure-group#expandAll" class="icon-btn h-8 w-8">
-            <%= icon(:chevron, classes: "h-4 w-4 rotate-90") %>
-          </button>
+          <span class="text-xs font-semibold text-app-muted" data-view-switch-target="listonly">
+            <% days = @vacation.length_in_days %><% if days %><%= pluralize(days, "day") %> · <% end %><%= pluralize(@events.count, "item") %>
+          </span>
         <% end %>
-        <div class="toolbar-spacer"></div>
+      </div>
+
+      <% located_events = @events.select(&:located?) %>
+      <% located_stays = @stays.select(&:located?) %>
+      <% has_located = located_events.any? || located_stays.any? %>
+
+      <%# Row 2 (List view): itinerary controls, in a bordered strip. Hidden on Map. %>
+      <div class="toolbar" data-view-switch-target="listonly">
+        <% if @events.any? %>
+          <span class="flex items-center gap-2">
+            <button type="button" aria-label="Collapse all days" title="Collapse all days"
+                    data-action="disclosure-group#collapseAll" class="icon-btn h-8 w-8">
+              <%= icon(:chevron, classes: "h-4 w-4 -rotate-90") %>
+            </button>
+            <button type="button" aria-label="Expand all days" title="Expand all days"
+                    data-action="disclosure-group#expandAll" class="icon-btn h-8 w-8">
+              <%= icon(:chevron, classes: "h-4 w-4 rotate-90") %>
+            </button>
+          </span>
+          <span class="toolbar-divider"></span>
+        <% end %>
         <% if @events.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
+        <div class="toolbar-spacer"></div>
         <% if can_add_content %>
           <% verb = can_manage_events ? "Add" : "Suggest" %>
           <%= link_to new_vacation_event_path(@vacation, kind: "place"), class: "btn btn-muted btn-sm" do %>
@@ -326,6 +344,17 @@
           <% end %>
         <% end %>
       </div>
+
+      <%# Row 2 (Map view): the pin legend, in the same bordered strip. %>
+      <% if has_located %>
+        <div class="toolbar" data-view-switch-target="maponly" hidden>
+          <% [ ["#059669", "Places"], ["#d97706", "Activities"], ["#4f46e5", "Stays"] ].each do |color, label| %>
+            <span class="flex items-center gap-1.5 text-xs font-semibold text-app-muted">
+              <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background: <%= color %>"></span> <%= label %>
+            </span>
+          <% end %>
+        </div>
+      <% end %>
 
       <%# List view: the day-by-day timeline. Places expand inline into segments;
           loose activities sit among them as ordinary cards. %>
@@ -342,12 +371,9 @@
 
       <%# Map view: every located event + stay plotted (folded in from the old Map tab). %>
       <div data-view-switch-target="view" data-view-name="map" hidden>
-        <% located_events = @events.select(&:located?) %>
-        <% located_stays = @stays.select(&:located?) %>
-        <% if located_events.any? || located_stays.any? %>
+        <% if has_located %>
           <% markers = located_events.map { |e| event_map_marker(e) } + located_stays.map { |s| stay_map_marker(s) } %>
           <%= render "maps/map", markers: markers, class: "h-[32rem]" %>
-          <p class="text-xs text-app-muted">🟢 Places · 🟠 Activities · 🔵 Stays</p>
         <% else %>
           <p class="text-app-muted">No locations pinned yet. Add a place, activity, or stay with a location and it'll show up here.</p>
         <% end %>
@@ -356,7 +382,7 @@
 
     <%# ---- Stays panel ---- %>
     <div data-tabs-target="panel" data-tab-name="stays" class="space-y-4" hidden data-controller="suggestion-filter">
-      <div class="toolbar flex-wrap sm:flex-nowrap">
+      <div class="toolbar">
         <div class="toolbar-spacer"></div>
         <% if @stays.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
         <% if can_add_content %>
