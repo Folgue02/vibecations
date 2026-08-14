@@ -580,6 +580,58 @@ body { font-family: var(--font-body); }
   background: rgba(0, 0, 0, 0.5);
 }
 
+/* Open/close animation for every .app-modal (warnings, reactions, phases, invite,
+   the map modal, …). Done in pure CSS — @starting-style gives the entry values and
+   `allow-discrete` keeps display/overlay around long enough to animate the exit —
+   so it works for any dialog regardless of which controller calls showModal(),
+   and unlike a JS class toggle it animates closing too. */
+.app-modal {
+  opacity: 0;
+  transform: translateY(0.75rem) scale(0.98);
+  transition: opacity 0.2s ease, transform 0.2s ease,
+              overlay 0.2s ease allow-discrete, display 0.2s ease allow-discrete;
+}
+.app-modal[open] {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .app-modal[open] {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.98);
+  }
+}
+.app-modal::backdrop {
+  opacity: 0;
+  transition: opacity 0.2s ease, overlay 0.2s ease allow-discrete, display 0.2s ease allow-discrete;
+}
+.app-modal[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .app-modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+/* Cropper.js measures its container the instant the dialog opens, so a scale
+   transform would skew the crop box — this one fades only. */
+.app-modal-plain,
+.app-modal-plain[open] {
+  transform: none;
+}
+@starting-style {
+  .app-modal-plain[open] {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-modal,
+  .app-modal::backdrop {
+    transition-duration: 0.01ms;
+  }
+}
+
 /* Turbo-loaded form modal (desktop dialog) / bottom-sheet (mobile). Animates in
    via .modal-in (added by the modal controller after showModal). */
 .form-modal {
