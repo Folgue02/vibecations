@@ -33,40 +33,33 @@
       <%= out_of_trip_badge(event) %>
     </div>
 
-    <% if event.located? %>
-      <%= render "maps/directions_modal", lat: event.latitude, lng: event.longitude,
-            label: event.location.presence || event.name, markers: [ event_map_marker(event) ] %>
-    <% else %>
+    <%# Time first, then location — same readable size; each shown only when set. %>
+    <% if (schedule = event_schedule(event)) %>
       <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
-        <%= icon(:pin, classes: "h-4 w-4 shrink-0") %>
-        <% if event.location.present? %>
-          <span class="truncate"><%= event.location %></span>
-        <% else %>
-          <span class="truncate italic opacity-70">No location given</span>
-        <% end %>
+        <%= icon(:clock, classes: "h-4 w-4 shrink-0") %><span><%= schedule %></span>
       </p>
     <% end %>
 
-    <div class="flex flex-wrap items-center gap-2 mt-2 text-sm">
-      <% if (schedule = event_schedule(event)) %>
-        <span class="chip"><%= icon(:clock, classes: "h-3.5 w-3.5") %> <%= schedule %></span>
-      <% end %>
-      <% total = event.cost_lines_total %>
-      <% if total.positive? %>
-        <span class="price-tag"><%= money(total, event.vacation) %></span>
-      <% else %>
-        <span class="text-app-muted">No cost set</span>
-      <% end %>
-    </div>
+    <% if event.located? %>
+      <%= render "maps/directions_modal", lat: event.latitude, lng: event.longitude,
+            label: event.location.presence || event.name, markers: [ event_map_marker(event) ] %>
+    <% elsif event.location.present? %>
+      <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
+        <%= icon(:pin, classes: "h-4 w-4 shrink-0") %><span class="truncate"><%= event.location %></span>
+      </p>
+    <% end %>
+
+    <% total = event.cost_lines_total %>
+    <% if total.positive? %>
+      <div class="mt-2"><span class="price-tag"><%= money(total, event.vacation) %></span></div>
+    <% end %>
 
     <%# Description is desktop-only — keeps the mobile card compact. %>
     <% if event.description.present? %>
       <p class="hidden lg:block text-sm text-app-muted mt-2"><%= event.description %></p>
     <% end %>
     <% if !event.suggested? && (by = added_by(event)) %>
-      <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
-        <%= icon(:user, classes: "h-4 w-4 shrink-0") %><span><%= by %></span>
-      </p>
+      <div class="text-sm text-app-muted mt-1.5 flex items-center gap-1.5"><%= by %></div>
     <% end %>
 
     <%= render "reactions/summary", reactable: event %>

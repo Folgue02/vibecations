@@ -111,10 +111,16 @@ module ApplicationHelper
   # "Added by <name>" (name links to the creator's profile), or nil when the
   # creator is unknown (legacy content). Callers hide it for still-pending
   # suggestions, which already show their proposer.
+  # "Added by <avatar> <name>" — the adder's profile picture followed by a linked
+  # name. Render inside a flex row (`items-center gap-1.5`) so the two align.
   def added_by(record)
     return if record.created_by.nil?
 
-    safe_join([ "Added by ", link_to_profile(record.created_by, class: "font-medium hover:underline") ])
+    user = record.created_by
+    safe_join([
+      user_avatar(user, classes: "h-5 w-5 text-[10px]"),
+      content_tag(:span, safe_join([ "Added by ", link_to_profile(user, class: "font-medium hover:underline") ]))
+    ])
   end
 
   def user_avatar(user, classes: "h-8 w-8 text-sm")

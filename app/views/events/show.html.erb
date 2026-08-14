@@ -60,10 +60,7 @@
           </dd>
         </div>
         <% if !@event.suggested? && (by = added_by(@event)) %>
-          <div class="flex items-start gap-2">
-            <%= icon(:user, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
-            <dd class="text-app-muted"><%= by %></dd>
-          </div>
+          <dd class="flex items-center gap-1.5 text-app-muted"><%= by %></dd>
         <% end %>
       </dl>
 
