@@ -26,14 +26,15 @@
 
   <body<%= " data-theme=\"#{current_user.theme}\"".html_safe if current_user %> class="antialiased">
     <%= render "layouts/navbar" %>
+    <%# Flash renders once globally as fixed toasts — out of the layout flow. %>
+    <%= render "layouts/flash" %>
 
     <% if content_for?(:full_bleed) %>
-      <%# Full-bleed pages own their layout (breadcrumbs + flash rendered inside). %>
+      <%# Full-bleed pages own their layout (breadcrumbs rendered inside). %>
       <main class="min-h-[calc(100vh-3.5rem)]"><%= yield %></main>
     <% else %>
       <main class="container mx-auto max-w-5xl px-5 py-8">
         <%= render "layouts/breadcrumbs" %>
-        <%= render "layouts/flash" %>
         <%= yield %>
       </main>
     <% end %>

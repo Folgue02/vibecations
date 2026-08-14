@@ -1,7 +1,17 @@
-<% flash.each do |type, message| %>
-  <% next if message.blank? %>
-  <% css = type.to_sym == :alert ? "flash-alert" : "flash-notice" %>
-  <div class="mb-4 rounded-xl border px-4 py-3 text-sm <%= css %>">
-    <%= message %>
+<%# Flash messages as toasts: a fixed region at the top that drops down, floats
+    over the page (out of the layout flow) and auto-dismisses. See the toast
+    Stimulus controller + .toast in application.css. %>
+<% if flash.any? { |_, message| message.present? } %>
+  <div class="fixed top-[4.25rem] inset-x-0 z-[60] flex flex-col items-center gap-2 px-3 pointer-events-none">
+    <% flash.each do |type, message| %>
+      <% next if message.blank? %>
+      <% css = type.to_sym == :alert ? "flash-alert" : "flash-notice" %>
+      <div class="toast <%= css %> pointer-events-auto w-full sm:w-auto sm:min-w-80 max-w-md flex items-start gap-2 rounded-xl border px-4 py-3 text-sm shadow-lg"
+           data-controller="toast" role="status" aria-live="polite">
+        <span class="flex-1"><%= message %></span>
+        <button type="button" data-action="toast#dismiss" aria-label="Dismiss"
+                class="shrink-0 -mr-1 opacity-70 hover:opacity-100"><%= icon(:x, classes: "h-4 w-4") %></button>
+      </div>
+    <% end %>
   </div>
 <% end %>
