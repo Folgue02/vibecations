@@ -658,7 +658,7 @@ input:checked + .vibe-chip {
     color: var(--text);
     background-color: color-mix(in oklab, var(--text) 6%, transparent);
   }
-  .section-link.active {
+  .section-link.tab-active {
     color: var(--accent);
     background-color: color-mix(in oklab, var(--accent) 14%, transparent);
   }
@@ -682,7 +682,7 @@ input:checked + .vibe-chip {
     font-size: 0.66rem;
     font-weight: 600;
   }
-  .bottom-tab.active {
+  .bottom-tab.tab-active {
     color: var(--accent);
     background-color: color-mix(in oklab, var(--accent) 14%, transparent);
   }

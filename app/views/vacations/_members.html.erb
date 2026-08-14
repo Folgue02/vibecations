@@ -1,0 +1,132 @@
+<%# Members roster + invite modal. Rendered in the desktop right panel and the
+    mobile "Members" sheet. Locals: vacation, is_author, can_invite,
+    can_appoint_guides. Wrap in an element carrying `data-controller="dialog
+    list-filter"`. %>
+<div class="flex items-center justify-between">
+  <h2 class="text-lg font-bold font-display flex items-center gap-2"><%= icon(:users, classes: "h-5 w-5 text-app-muted") %> Members</h2>
+  <% if can_invite %>
+    <button type="button" data-action="dialog#open" class="btn btn-ghost btn-sm">
+      <%= icon(:plus) %> Add
+    </button>
+  <% end %>
+</div>
+
+<ul class="space-y-2 text-sm">
+  <%# Author %>
+  <li class="flex items-center justify-between gap-2">
+    <%= link_to_profile(vacation.author, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
+      <%= user_avatar(vacation.author, classes: "h-8 w-8 text-xs") %>
+      <span class="truncate"><%= name_with_code(vacation.author) %></span>
+    <% end %>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <% unless vacation.author == current_user %>
+        <%= button_to direct_conversations_path, params: { with_user_id: vacation.author_id },
+              class: "btn btn-ghost btn-sm", title: "Message #{vacation.author.display_name}" do %>
+          <%= icon(:chat, classes: "h-4 w-4") %>
+        <% end %>
+      <% end %>
+      <span class="role-badge role-badge-author">Author</span>
+    </div>
+  </li>
+
+  <%# Accepted members, guides first %>
+  <% vacation.accepted_memberships.includes(user: { avatar_attachment: :blob }).order(role: :desc).each do |membership| %>
+    <li class="flex flex-wrap items-center justify-between gap-2">
+      <%= link_to_profile(membership.user, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
+        <%= user_avatar(membership.user, classes: "h-8 w-8 text-xs") %>
+        <span class="truncate"><%= name_with_code(membership.user) %></span>
+      <% end %>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <% unless membership.user == current_user %>
+          <%= button_to direct_conversations_path, params: { with_user_id: membership.user_id },
+                class: "btn btn-ghost btn-sm", title: "Message #{membership.user.display_name}" do %>
+            <%= icon(:chat, classes: "h-4 w-4") %>
+          <% end %>
+        <% end %>
+        <span class="role-badge"><%= membership.role_label %></span>
+        <%# Promote (tourist → guide) follows the appoint-guides policy;
+            demote (guide → tourist) and removal stay author-only. %>
+        <% if membership.guide? ? is_author : can_appoint_guides %>
+          <% target_role = membership.guide? ? "tourist" : "guide" %>
+          <%= button_to membership_path(membership), method: :patch,
+                params: { membership: { role: target_role } }, class: "btn btn-ghost btn-sm" do %>
+            <%= membership.guide? ? "Demote" : "Promote" %>
+          <% end %>
+        <% end %>
+        <% if is_author %>
+          <%= button_to membership_path(membership), method: :delete, class: "btn btn-danger btn-sm",
+                form: { "aria-label": "Remove #{membership.user.display_name}" } do %>
+            <%= icon(:x) %>
+          <% end %>
+        <% end %>
+      </div>
+    </li>
+  <% end %>
+
+  <%# Pending invitations, visible to those who can invite %>
+  <% if can_invite %>
+    <% vacation.memberships.pending.includes(user: { avatar_attachment: :blob }).each do |invite| %>
+      <li class="flex flex-wrap items-center justify-between gap-2 opacity-70">
+        <span class="flex items-center gap-2 min-w-0">
+          <%= user_avatar(invite.user, classes: "h-8 w-8 text-xs") %>
+          <span class="truncate"><%= invite.user.display_name %></span>
+        </span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="text-xs text-app-muted">invited · <%= invite.role_label.downcase %></span>
+          <% if is_author || invite.invited_by_id == current_user.id %>
+            <%= button_to membership_path(invite), method: :delete, class: "btn btn-danger btn-sm",
+                  form: { "aria-label": "Cancel invitation to #{invite.user.display_name}" } do %>
+              <%= icon(:x) %>
+            <% end %>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  <% end %>
+</ul>
+
+<% if can_invite %>
+  <% taken_ids = vacation.memberships.pluck(:user_id) << vacation.author_id %>
+  <% invitable_friends = current_user.friends.where.not(id: taken_ids).includes(avatar_attachment: :blob) %>
+  <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
+    <div class="p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-semibold">Invite members</h3>
+        <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
+          <%= icon(:x, classes: "h-5 w-5") %>
+        </button>
+      </div>
+
+      <% if invitable_friends.any? %>
+        <input type="search" placeholder="Search friends…"
+               data-list-filter-target="query" data-action="input->list-filter#filter"
+               class="block w-full rounded-xl border px-3 py-2 text-sm app-field">
+        <ul class="space-y-1 max-h-72 overflow-y-auto">
+          <% invitable_friends.each do |friend| %>
+            <li data-list-filter-target="item" data-name="<%= friend.display_name.downcase %>"
+                class="flex flex-wrap items-center justify-between gap-2 rounded-xl p-2">
+              <span class="flex items-center gap-2 min-w-0">
+                <%= user_avatar(friend, classes: "h-9 w-9 text-sm") %>
+                <span class="truncate text-sm"><%= friend.display_name %></span>
+              </span>
+              <%= form_with url: vacation_memberships_path(vacation), method: :post,
+                    class: "flex items-center gap-2 shrink-0" do %>
+                <%= hidden_field_tag :user_id, friend.id %>
+                <% if can_appoint_guides %>
+                  <%= select_tag :role, options_for_select([["Tourist", "tourist"], ["Guide", "guide"]]),
+                        class: "rounded-lg border px-2 py-1 text-xs app-field" %>
+                <% else %>
+                  <%= hidden_field_tag :role, "tourist" %>
+                <% end %>
+                <button type="submit" class="btn btn-primary btn-sm"><%= icon(:plus) %> Invite</button>
+              <% end %>
+            </li>
+          <% end %>
+          <li data-list-filter-target="empty" hidden class="p-2 text-sm text-app-muted">No friends match that search.</li>
+        </ul>
+      <% else %>
+        <p class="text-sm text-app-muted">No friends left to invite — everyone you're friends with is already a member or invited.</p>
+      <% end %>
+    </div>
+  </dialog>
+<% end %>

@@ -1,3 +1,4 @@
+<% content_for :full_bleed, "1" %>
 <% content_for :title, @vacation.name %>
 <% is_author = @vacation.author?(current_user) %>
 <% can_manage_events = @vacation.manages_events?(current_user) %>
@@ -8,285 +9,286 @@
 <% breadcrumb "Vacations", vacations_path %>
 <% breadcrumb @vacation.name %>
 
-<article class="space-y-8">
-  <header class="rounded-2xl overflow-hidden border app-surface">
-    <% if @vacation.banner_photo.attached? %>
-      <%= image_tag @vacation.banner_photo, class: "h-48 w-full object-cover" %>
-    <% else %>
-      <div class="h-48 w-full banner-gradient"></div>
-    <% end %>
-    <div class="p-6">
-      <div class="flex items-start justify-between">
-        <div>
-          <div class="flex items-center gap-3 flex-wrap">
-            <h1 class="text-2xl font-bold"><%= @vacation.name %></h1>
-            <span data-controller="dialog">
-              <button type="button" data-action="dialog#open" class="cursor-pointer hover:opacity-80"
-                      title="What do the phases mean?">
-                <%= vacation_status_badge(@vacation) %>
-              </button>
-              <%= render "vacations/lifecycle" %>
-            </span>
-          </div>
-          <p class="text-sm text-app-muted mt-1">
-            <% if @vacation.start_date %>
-              <%= @vacation.start_date.strftime("%B %-d, %Y") %><% if @vacation.end_date %> – <%= @vacation.end_date.strftime("%B %-d, %Y") %><% end %>
-            <% else %>
-              Dates to be decided
-            <% end %>
-            · created by <%= @vacation.author.display_name %>
-          </p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0" data-controller="dialog">
-          <% if @warnings.any? %>
-            <button type="button" data-action="dialog#open" class="btn btn-warning btn-sm" title="Warnings">
-              <%= icon(:warning) %> <%= @warnings.count %>
-            </button>
-          <% end %>
-          <% if is_author %>
-            <%= link_to edit_vacation_settings_path(@vacation), class: "btn btn-ghost btn-sm", title: "Settings" do %>
-              <%= icon(:cog) %> Settings
-            <% end %>
-            <%= link_to edit_vacation_path(@vacation), class: "btn btn-ghost btn-sm" do %>
-              <%= icon(:pencil) %> Edit
-            <% end %>
-            <%= button_to @vacation, method: :delete, class: "btn btn-danger btn-sm",
-                  form: { data: { turbo_confirm: "Delete this vacation and all its events?" } } do %>
-              <%= icon(:trash) %> Delete
-            <% end %>
-          <% end %>
+<%# Trip sections. Nav labels are short ("Travel"); order here also sets the
+    default tab (first panel in DOM). %>
+<% nav_sections = if @vacation.preplan?
+     [ ["dates", "Dates", :calendar], ["vision", "Vision", :bolt], ["finances", "Finances", :money], ["chat", "Chat", :chat] ]
+   else
+     arr = []
+     arr << ["summary", "Summary", :check] if @vacation.finished?
+     arr << ["now", "Now", :clock] if @vacation.on_course?
+     arr + [ ["events", "Events", :calendar], ["stays", "Stays", :home], ["travel", "Travel", :plane], ["map", "Map", :pin], ["finances", "Finances", :money], ["chat", "Chat", :chat] ]
+   end %>
+<% members_locals = { vacation: @vacation, is_author: is_author, can_invite: can_invite, can_appoint_guides: can_appoint_guides } %>
 
-          <% if @warnings.any? %>
-            <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
-              <div class="p-5 space-y-4">
-                <div class="flex items-center justify-between">
-                  <h3 class="text-lg font-semibold flex items-center gap-2">
-                    <%= icon(:warning, classes: "h-5 w-5") %> Warnings
-                  </h3>
-                  <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
-                    <%= icon(:x, classes: "h-5 w-5") %>
-                  </button>
-                </div>
-                <% @warnings.by_category.each do |category, list| %>
-                  <% meta = warning_category_meta(category) %>
-                  <div>
-                    <h4 class="text-sm font-semibold text-app-muted flex items-center gap-1.5 mb-2">
-                      <%= icon(meta[:icon], classes: "h-4 w-4") %> <%= meta[:label] %>
-                    </h4>
-                    <ul class="space-y-1.5 pl-6">
-                      <% list.each do |warning| %>
-                        <li class="flex items-start gap-2 text-sm">
-                          <span class="mt-0.5 shrink-0" style="color:#b45309"><%= icon(:warning, classes: "h-4 w-4") %></span>
-                          <span><%= warning.message %></span>
-                        </li>
-                      <% end %>
-                    </ul>
-                  </div>
-                <% end %>
-              </div>
-            </dialog>
-          <% end %>
-        </div>
-      </div>
-      <% if @vacation.description.present? %>
-        <p class="mt-4 whitespace-pre-line"><%= @vacation.description %></p>
-      <% end %>
+<div data-controller="tabs" class="lg:grid lg:grid-cols-[236px_minmax(0,1fr)_320px]">
+
+  <%# ---- Desktop section sidebar ---- %>
+  <nav class="hidden lg:flex lg:flex-col gap-1 p-4 lg:sticky lg:top-14 lg:self-start lg:h-[calc(100vh-3.5rem)] border-r" style="border-color: var(--surface-border)">
+    <div class="px-2 pb-3">
+      <div class="text-[10px] font-semibold tracking-[0.16em] text-app-muted">TRIP</div>
+      <div class="font-display text-base font-bold leading-tight mt-0.5 truncate"><%= @vacation.name %></div>
     </div>
-  </header>
-
-  <%# ---- Preplan readiness ---- %>
-  <% if @vacation.preplan? %>
-    <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-4 text-sm">
-        <span class="flex items-center gap-1.5">
-          <%= icon(@vacation.start_date? ? :check : :x, classes: "h-4 w-4 #{@vacation.start_date? ? "text-emerald-600" : "text-app-muted"}") %>
-          Dates <%= @vacation.start_date? ? "locked in" : "not chosen" %>
-        </span>
-        <span class="flex items-center gap-1.5">
-          <%= icon(@vacation.description? ? :check : :x, classes: "h-4 w-4 #{@vacation.description? ? "text-emerald-600" : "text-app-muted"}") %>
-          Vision <%= @vacation.description? ? "locked in" : "not chosen" %>
-        </span>
-      </div>
-      <% if is_author %>
-        <%= button_to begin_planning_vacation_path(@vacation), method: :patch,
-              class: "btn btn-primary btn-sm shrink-0 #{"opacity-50 pointer-events-none" unless @vacation.can_begin_planning?}",
-              disabled: !@vacation.can_begin_planning? do %>
-          <%= icon(:check) %> Start planning
-        <% end %>
-      <% end %>
-    </div>
-  <% end %>
-
-  <%# ---- Lifecycle prompts (author, or guides if allowed) ---- %>
-  <% if can_manage_lifecycle %>
-    <% if @vacation.planning? %>
-      <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
-        <span class="flex items-center gap-2">
-          <%= icon(:clock, classes: "h-5 w-5 link-accent") %>
-          <%= @vacation.start_due? ? "The start date has arrived — ready to begin the trip?" : "This trip hasn't started yet." %>
-        </span>
-        <%= button_to start_vacation_path(@vacation), method: :patch,
-              class: "btn #{@vacation.start_due? ? 'btn-primary' : 'btn-muted'} btn-sm shrink-0" do %>
-          <%= icon(:check) %> <%= @vacation.start_due? ? "Start trip" : "Start early" %>
-        <% end %>
-      </div>
-    <% elsif @vacation.on_course? %>
-      <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
-        <span class="flex items-center gap-2">
-          <%= icon(:pin, classes: "h-5 w-5 link-accent") %>
-          <%= @vacation.finish_due? ? "This trip has reached its end — wrap it up?" : "This trip is on course." %>
-        </span>
-        <div class="flex items-center gap-2 shrink-0">
-          <%= button_to finish_vacation_path(@vacation), method: :patch,
-                class: "btn #{@vacation.finish_due? ? 'btn-primary' : 'btn-muted'} btn-sm",
-                form: { data: { turbo_confirm: "Finish this trip? It becomes read-only afterwards." } } do %>
-            <%= icon(:check) %> Finish trip
-          <% end %>
-          <%= button_to revert_to_planning_vacation_path(@vacation), method: :patch, class: "btn btn-muted btn-sm" do %>
-            <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %> Back to planning
-          <% end %>
-        </div>
-      </div>
-    <% elsif @vacation.finished? %>
-      <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
-        <span class="flex items-center gap-2">
-          <%= icon(:check, classes: "h-5 w-5 link-accent") %>
-          This trip is finished. Reopen it to change the dates or edit the plan.
-        </span>
-        <%= button_to reopen_vacation_path(@vacation), method: :patch, class: "btn btn-muted btn-sm shrink-0" do %>
-          <%= icon(:clock, classes: "h-4 w-4") %> Reopen to on course
-        <% end %>
-      </div>
-    <% end %>
-  <% end %>
-
-  <section class="grid gap-8 md:grid-cols-3">
-    <div class="md:col-span-2" data-controller="tabs">
-      <div class="flex gap-6 border-b mb-5 flex-wrap" style="border-color: var(--surface-border)">
-        <% if @vacation.preplan? %>
-          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="dates" data-action="tabs#select">
-            <%= icon(:calendar, classes: "h-4 w-4") %> Dates
-          </button>
-          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="vision" data-action="tabs#select">
-            <%= icon(:bolt, classes: "h-4 w-4") %> Vision
-          </button>
-          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="finances" data-action="tabs#select">
-            <%= icon(:money, classes: "h-4 w-4") %> Finances
-          </button>
-        <% else %>
-          <% if @vacation.finished? %>
-            <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="summary" data-action="tabs#select">
-              <%= icon(:check, classes: "h-4 w-4") %> Summary
-            </button>
-          <% end %>
-          <% if @vacation.on_course? %>
-            <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="now" data-action="tabs#select">
-              <%= icon(:clock, classes: "h-4 w-4") %> Now
-            </button>
-          <% end %>
-          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="events" data-action="tabs#select">
-            <%= icon(:calendar, classes: "h-4 w-4") %> Events
-            <% if can_manage_events && (n = @events.count(&:suggested?)).positive? %>
-              <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none" title="Pending suggestions"><%= n %></span>
-            <% end %>
-          </button>
-          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="stays" data-action="tabs#select">
-            <%= icon(:home, classes: "h-4 w-4") %> Stays
-            <% if can_manage_events && (n = @stays.count(&:suggested?)).positive? %>
-              <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none" title="Pending suggestions"><%= n %></span>
-            <% end %>
-          </button>
-          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="travel" data-action="tabs#select">
-            <%= icon(:plane, classes: "h-4 w-4") %> Arrivals &amp; departures
-          </button>
-          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="map" data-action="tabs#select">
-            <%= icon(:pin, classes: "h-4 w-4") %> Map
-          </button>
-          <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="finances" data-action="tabs#select">
-            <%= icon(:money, classes: "h-4 w-4") %> Finances
-          </button>
-        <% end %>
-        <button type="button" class="tab inline-flex items-center gap-1.5" data-tabs-target="tab" data-tab-name="chat" data-action="tabs#select">
-          <%= icon(:chat, classes: "h-4 w-4") %> Chat
+    <% nav_sections.each do |name, label, ic| %>
+      <button type="button" class="section-link" data-tabs-target="tab" data-tab-name="<%= name %>" data-action="tabs#select">
+        <%= icon(ic, classes: "h-5 w-5 shrink-0") %>
+        <span class="flex-1 text-left"><%= label %></span>
+        <% if name == "events" && can_manage_events && (n = @events.count(&:suggested?)).positive? %>
+          <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= n %></span>
+        <% elsif name == "stays" && can_manage_events && (n = @stays.count(&:suggested?)).positive? %>
+          <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= n %></span>
+        <% elsif name == "chat" %>
           <%= unread_badge(@chat_unread.values.sum) %>
-        </button>
-      </div>
-
-      <%# ---- Preplan panels: Dates & Vision ---- %>
-      <% if @vacation.preplan? %>
-        <%= render "vacations/dates_panel" %>
-        <%= render "vacations/vision_panel" %>
-        <div data-tabs-target="panel" data-tab-name="finances" class="space-y-6" hidden>
-          <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
-        </div>
-      <% end %>
-
-      <%# ---- Summary panel (finished trips) ---- %>
-      <% if @vacation.finished? %>
-        <% activities = @events.count(&:activity?) %>
-        <% places = @events.count(&:place?) %>
-        <% days = @vacation.length_in_days %>
-        <% nights = @stays.sum(&:nights) %>
-        <div data-tabs-target="panel" data-tab-name="summary" class="space-y-4">
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <div class="app-surface rounded-xl border p-4">
-              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:calendar, classes: "h-4 w-4") %> Days</span>
-              <p class="mt-1 text-2xl font-bold"><%= days || "—" %></p>
-            </div>
-            <div class="app-surface rounded-xl border p-4">
-              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:bolt, classes: "h-4 w-4") %> Activities</span>
-              <p class="mt-1 text-2xl font-bold"><%= activities %></p>
-            </div>
-            <div class="app-surface rounded-xl border p-4">
-              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:flag, classes: "h-4 w-4") %> Places</span>
-              <p class="mt-1 text-2xl font-bold"><%= places %></p>
-            </div>
-            <div class="app-surface rounded-xl border p-4">
-              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:home, classes: "h-4 w-4") %> Stays</span>
-              <p class="mt-1 text-2xl font-bold"><%= @stays.size %></p>
-              <% if nights.positive? %><p class="text-xs text-app-muted"><%= pluralize(nights, "night") %></p><% end %>
-            </div>
-            <div class="app-surface rounded-xl border p-4">
-              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:money, classes: "h-4 w-4") %> Planned total</span>
-              <p class="mt-1 text-2xl font-bold"><%= money(@vacation.cost) %></p>
-            </div>
-            <div class="app-surface rounded-xl border p-4">
-              <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:users, classes: "h-4 w-4") %> Per person</span>
-              <p class="mt-1 text-2xl font-bold"><%= money(@vacation.per_person_share) %></p>
-            </div>
+        <% end %>
+      </button>
+    <% end %>
+    <% unless @vacation.preplan? %>
+      <div class="mt-auto app-card p-3 space-y-1.5">
+        <div class="text-[10px] font-semibold tracking-[0.14em] text-app-muted">SHARED BUDGET</div>
+        <div class="font-display text-lg font-bold"><%= money(@vacation.cost) %><% if @vacation.budget_set? %> <span class="text-xs text-app-muted font-normal">/ <%= money(@vacation.budget) %></span><% end %></div>
+        <% if @vacation.budget_set? && @vacation.budget.positive? %>
+          <% pct = [ (@vacation.cost / @vacation.budget * 100).to_f, 100 ].min %>
+          <div class="h-1.5 rounded-full" style="background: color-mix(in oklab, var(--text) 12%, transparent)">
+            <div class="h-1.5 rounded-full" style="width: <%= pct.round %>%; background: var(--accent)"></div>
           </div>
+        <% end %>
+      </div>
+    <% end %>
+  </nav>
 
-          <% if @vacation.budget_set? %>
-            <div class="app-surface rounded-xl border p-4 text-sm flex flex-wrap items-center justify-between gap-2">
-              <span class="text-app-muted">Budget: <%= money(@vacation.budget) %></span>
-              <% if @vacation.over_budget? %>
-                <span class="link-danger font-medium">Over by <%= money(-@vacation.budget_remaining) %></span>
-              <% else %>
-                <span class="font-medium" style="color:#10b981">Under by <%= money(@vacation.budget_remaining) %></span>
-              <% end %>
+  <%# ---- Main column ---- %>
+  <div class="min-w-0 px-4 sm:px-6 py-6 pb-28 lg:pb-8 space-y-8">
+    <%= render "layouts/breadcrumbs" %>
+    <%= render "layouts/flash" %>
+
+    <header class="rounded-2xl overflow-hidden border app-surface">
+      <% if @vacation.banner_photo.attached? %>
+        <%= image_tag @vacation.banner_photo, class: "h-48 w-full object-cover" %>
+      <% else %>
+        <div class="h-48 w-full banner-gradient"></div>
+      <% end %>
+      <div class="p-6">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <h1 class="text-2xl font-bold font-display"><%= @vacation.name %></h1>
+              <span data-controller="dialog">
+                <button type="button" data-action="dialog#open" class="cursor-pointer hover:opacity-80"
+                        title="What do the phases mean?">
+                  <%= vacation_status_badge(@vacation) %>
+                </button>
+                <%= render "vacations/lifecycle" %>
+              </span>
             </div>
-          <% end %>
+            <p class="text-sm text-app-muted mt-1">
+              <% if @vacation.start_date %>
+                <%= @vacation.start_date.strftime("%B %-d, %Y") %><% if @vacation.end_date %> – <%= @vacation.end_date.strftime("%B %-d, %Y") %><% end %>
+              <% else %>
+                Dates to be decided
+              <% end %>
+              · created by <%= @vacation.author.display_name %>
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0" data-controller="dialog">
+            <% if @warnings.any? %>
+              <button type="button" data-action="dialog#open" class="btn btn-warning btn-sm" title="Warnings">
+                <%= icon(:warning) %> <%= @warnings.count %>
+              </button>
+            <% end %>
+            <% if is_author %>
+              <%= link_to edit_vacation_settings_path(@vacation), class: "btn btn-ghost btn-sm", title: "Settings" do %>
+                <%= icon(:cog) %> Settings
+              <% end %>
+              <%= link_to edit_vacation_path(@vacation), class: "btn btn-ghost btn-sm" do %>
+                <%= icon(:pencil) %> Edit
+              <% end %>
+              <%= button_to @vacation, method: :delete, class: "btn btn-danger btn-sm",
+                    form: { data: { turbo_confirm: "Delete this vacation and all its events?" } } do %>
+                <%= icon(:trash) %> Delete
+              <% end %>
+            <% end %>
 
-          <p class="text-xs text-app-muted">Money shown is planned, not logged spending.</p>
+            <% if @warnings.any? %>
+              <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
+                <div class="p-5 space-y-4">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold flex items-center gap-2">
+                      <%= icon(:warning, classes: "h-5 w-5") %> Warnings
+                    </h3>
+                    <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
+                      <%= icon(:x, classes: "h-5 w-5") %>
+                    </button>
+                  </div>
+                  <% @warnings.by_category.each do |category, list| %>
+                    <% meta = warning_category_meta(category) %>
+                    <div>
+                      <h4 class="text-sm font-semibold text-app-muted flex items-center gap-1.5 mb-2">
+                        <%= icon(meta[:icon], classes: "h-4 w-4") %> <%= meta[:label] %>
+                      </h4>
+                      <ul class="space-y-1.5 pl-6">
+                        <% list.each do |warning| %>
+                          <li class="flex items-start gap-2 text-sm">
+                            <span class="mt-0.5 shrink-0" style="color:#b45309"><%= icon(:warning, classes: "h-4 w-4") %></span>
+                            <span><%= warning.message %></span>
+                          </li>
+                        <% end %>
+                      </ul>
+                    </div>
+                  <% end %>
+                </div>
+              </dialog>
+            <% end %>
+          </div>
+        </div>
+        <% if @vacation.description.present? %>
+          <p class="mt-4 whitespace-pre-line"><%= @vacation.description %></p>
+        <% end %>
+      </div>
+    </header>
+
+    <%# ---- Preplan readiness ---- %>
+    <% if @vacation.preplan? %>
+      <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-4 text-sm">
+          <span class="flex items-center gap-1.5">
+            <%= icon(@vacation.start_date? ? :check : :x, classes: "h-4 w-4 #{@vacation.start_date? ? "text-emerald-600" : "text-app-muted"}") %>
+            Dates <%= @vacation.start_date? ? "locked in" : "not chosen" %>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <%= icon(@vacation.description? ? :check : :x, classes: "h-4 w-4 #{@vacation.description? ? "text-emerald-600" : "text-app-muted"}") %>
+            Vision <%= @vacation.description? ? "locked in" : "not chosen" %>
+          </span>
+        </div>
+        <% if is_author %>
+          <%= button_to begin_planning_vacation_path(@vacation), method: :patch,
+                class: "btn btn-primary btn-sm shrink-0 #{"opacity-50 pointer-events-none" unless @vacation.can_begin_planning?}",
+                disabled: !@vacation.can_begin_planning? do %>
+            <%= icon(:check) %> Start planning
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%# ---- Lifecycle prompts (author, or guides if allowed) ---- %>
+    <% if can_manage_lifecycle %>
+      <% if @vacation.planning? %>
+        <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+          <span class="flex items-center gap-2">
+            <%= icon(:clock, classes: "h-5 w-5 link-accent") %>
+            <%= @vacation.start_due? ? "The start date has arrived — ready to begin the trip?" : "This trip hasn't started yet." %>
+          </span>
+          <%= button_to start_vacation_path(@vacation), method: :patch,
+                class: "btn #{@vacation.start_due? ? 'btn-primary' : 'btn-muted'} btn-sm shrink-0" do %>
+            <%= icon(:check) %> <%= @vacation.start_due? ? "Start trip" : "Start early" %>
+          <% end %>
+        </div>
+      <% elsif @vacation.on_course? %>
+        <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+          <span class="flex items-center gap-2">
+            <%= icon(:pin, classes: "h-5 w-5 link-accent") %>
+            <%= @vacation.finish_due? ? "This trip has reached its end — wrap it up?" : "This trip is on course." %>
+          </span>
+          <div class="flex items-center gap-2 shrink-0">
+            <%= button_to finish_vacation_path(@vacation), method: :patch,
+                  class: "btn #{@vacation.finish_due? ? 'btn-primary' : 'btn-muted'} btn-sm",
+                  form: { data: { turbo_confirm: "Finish this trip? It becomes read-only afterwards." } } do %>
+              <%= icon(:check) %> Finish trip
+            <% end %>
+            <%= button_to revert_to_planning_vacation_path(@vacation), method: :patch, class: "btn btn-muted btn-sm" do %>
+              <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %> Back to planning
+            <% end %>
+          </div>
+        </div>
+      <% elsif @vacation.finished? %>
+        <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+          <span class="flex items-center gap-2">
+            <%= icon(:check, classes: "h-5 w-5 link-accent") %>
+            This trip is finished. Reopen it to change the dates or edit the plan.
+          </span>
+          <%= button_to reopen_vacation_path(@vacation), method: :patch, class: "btn btn-muted btn-sm shrink-0" do %>
+            <%= icon(:clock, classes: "h-4 w-4") %> Reopen to on course
+          <% end %>
         </div>
       <% end %>
+    <% end %>
 
-      <%# ---- Now panel (on-course trips) ---- %>
-      <% if @vacation.on_course? %>
-        <% now_events = @events.select { |e| e.occurs_between?(Date.current, Date.current + 1) } %>
-        <div data-tabs-target="panel" data-tab-name="now" class="space-y-4">
-          <p class="text-sm text-app-muted">Happening now, plus today and tomorrow.</p>
-          <% if now_events.empty? %>
-            <p class="text-app-muted">Nothing scheduled for today or tomorrow.</p>
-          <% else %>
-            <%= render "vacations/timeline", events: now_events, manageable: can_manage_events %>
-          <% end %>
+    <%# ==================== Section panels ==================== %>
+
+    <%# ---- Preplan panels: Dates & Vision ---- %>
+    <% if @vacation.preplan? %>
+      <%= render "vacations/dates_panel" %>
+      <%= render "vacations/vision_panel" %>
+      <div data-tabs-target="panel" data-tab-name="finances" class="space-y-6" hidden>
+        <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
+      </div>
+    <% end %>
+
+    <%# ---- Summary panel (finished trips) ---- %>
+    <% if @vacation.finished? %>
+      <% activities = @events.count(&:activity?) %>
+      <% places = @events.count(&:place?) %>
+      <% days = @vacation.length_in_days %>
+      <% nights = @stays.sum(&:nights) %>
+      <div data-tabs-target="panel" data-tab-name="summary" class="space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div class="app-surface rounded-xl border p-4">
+            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:calendar, classes: "h-4 w-4") %> Days</span>
+            <p class="mt-1 text-2xl font-bold"><%= days || "—" %></p>
+          </div>
+          <div class="app-surface rounded-xl border p-4">
+            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:bolt, classes: "h-4 w-4") %> Activities</span>
+            <p class="mt-1 text-2xl font-bold"><%= activities %></p>
+          </div>
+          <div class="app-surface rounded-xl border p-4">
+            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:flag, classes: "h-4 w-4") %> Places</span>
+            <p class="mt-1 text-2xl font-bold"><%= places %></p>
+          </div>
+          <div class="app-surface rounded-xl border p-4">
+            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:home, classes: "h-4 w-4") %> Stays</span>
+            <p class="mt-1 text-2xl font-bold"><%= @stays.size %></p>
+            <% if nights.positive? %><p class="text-xs text-app-muted"><%= pluralize(nights, "night") %></p><% end %>
+          </div>
+          <div class="app-surface rounded-xl border p-4">
+            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:money, classes: "h-4 w-4") %> Planned total</span>
+            <p class="mt-1 text-2xl font-bold"><%= money(@vacation.cost) %></p>
+          </div>
+          <div class="app-surface rounded-xl border p-4">
+            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:users, classes: "h-4 w-4") %> Per person</span>
+            <p class="mt-1 text-2xl font-bold"><%= money(@vacation.per_person_share) %></p>
+          </div>
         </div>
-      <% end %>
 
-      <% unless @vacation.preplan? %>
-      <%# ---- Events panel ---- %>
-      <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" data-controller="suggestion-filter disclosure-group">
+        <% if @vacation.budget_set? %>
+          <div class="app-surface rounded-xl border p-4 text-sm flex flex-wrap items-center justify-between gap-2">
+            <span class="text-app-muted">Budget: <%= money(@vacation.budget) %></span>
+            <% if @vacation.over_budget? %>
+              <span class="link-danger font-medium">Over by <%= money(-@vacation.budget_remaining) %></span>
+            <% else %>
+              <span class="font-medium" style="color:#10b981">Under by <%= money(@vacation.budget_remaining) %></span>
+            <% end %>
+          </div>
+        <% end %>
+
+        <p class="text-xs text-app-muted">Money shown is planned, not logged spending.</p>
+      </div>
+    <% end %>
+
+    <%# ---- Now panel (on-course trips) ---- %>
+    <% if @vacation.on_course? %>
+      <% now_events = @events.select { |e| e.occurs_between?(Date.current, Date.current + 1) } %>
+      <div data-tabs-target="panel" data-tab-name="now" class="space-y-4">
+        <p class="text-sm text-app-muted">Happening now, plus today and tomorrow.</p>
+        <% if now_events.empty? %>
+          <p class="text-app-muted">Nothing scheduled for today or tomorrow.</p>
+        <% else %>
+          <%= render "vacations/timeline", events: now_events, manageable: can_manage_events %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% unless @vacation.preplan? %>
+    <%# ---- Events panel ---- %>
+    <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" data-controller="suggestion-filter disclosure-group">
       <div class="flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-1">
           <% if @events.any? %>
@@ -327,252 +329,173 @@
         <%= render "vacations/timeline", events: top_level, manageable: can_manage_events,
               segments: children_by_parent, vacation: @vacation, can_add: can_add_content %>
       <% end %>
-      </div><%# /events panel %>
+    </div><%# /events panel %>
 
-      <%# ---- Stays panel ---- %>
-      <div data-tabs-target="panel" data-tab-name="stays" class="space-y-4" hidden data-controller="suggestion-filter">
-        <div class="flex justify-end items-center gap-2 flex-wrap">
-          <% if @stays.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
-          <% if can_add_content %>
-            <%= link_to new_vacation_stay_path(@vacation), class: "btn btn-primary btn-sm" do %>
-              <%= icon(:plus) %> <%= can_manage_events ? "Add stay" : "Suggest stay" %>
-            <% end %>
+    <%# ---- Stays panel ---- %>
+    <div data-tabs-target="panel" data-tab-name="stays" class="space-y-4" hidden data-controller="suggestion-filter">
+      <div class="flex justify-end items-center gap-2 flex-wrap">
+        <% if @stays.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
+        <% if can_add_content %>
+          <%= link_to new_vacation_stay_path(@vacation), class: "btn btn-primary btn-sm" do %>
+            <%= icon(:plus) %> <%= can_manage_events ? "Add stay" : "Suggest stay" %>
+          <% end %>
+        <% end %>
+      </div>
+
+      <% if @stays.empty? %>
+        <p class="text-app-muted">No places to stay yet<%= can_add_content ? (can_manage_events ? ". Use “Add stay” to add one." : ". Use “Suggest stay” to propose one.") : "." %></p>
+      <% else %>
+        <div class="relative">
+          <% @stays.each do |stay| %>
+            <div class="flex gap-3" data-suggestion-filter-target="row" data-kind="event" data-suggested="<%= stay.suggested? %>">
+              <div class="w-14 shrink-0 pt-2 text-right leading-tight">
+                <span class="text-xs font-semibold"><%= stay.start_date.strftime("%b %-d") %></span>
+              </div>
+              <div class="relative w-3 shrink-0">
+                <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
+                <span class="tl-dot tl-dot-day absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
+              </div>
+              <div class="min-w-0 flex-1 pb-4">
+                <%= render "stays/stay", stay: stay, manageable: can_manage_events %>
+              </div>
+            </div>
           <% end %>
         </div>
-
-        <% if @stays.empty? %>
-          <p class="text-app-muted">No places to stay yet<%= can_add_content ? (can_manage_events ? ". Use “Add stay” to add one." : ". Use “Suggest stay” to propose one.") : "." %></p>
-        <% else %>
-          <div class="relative">
-            <% @stays.each do |stay| %>
-              <div class="flex gap-3" data-suggestion-filter-target="row" data-kind="event" data-suggested="<%= stay.suggested? %>">
-                <div class="w-14 shrink-0 pt-2 text-right leading-tight">
-                  <span class="text-xs font-semibold"><%= stay.start_date.strftime("%b %-d") %></span>
-                </div>
-                <div class="relative w-3 shrink-0">
-                  <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
-                  <span class="tl-dot tl-dot-day absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
-                </div>
-                <div class="min-w-0 flex-1 pb-4">
-                  <%= render "stays/stay", stay: stay, manageable: can_manage_events %>
-                </div>
-              </div>
-            <% end %>
-          </div>
-        <% end %>
-      </div>
-
-      <%# ---- Finances panel ---- %>
-      <div data-tabs-target="panel" data-tab-name="map" class="space-y-4" hidden>
-        <% located_events = @events.select(&:located?) %>
-        <% located_stays = @stays.select(&:located?) %>
-        <% if located_events.any? || located_stays.any? %>
-          <% markers = located_events.map { |e| event_map_marker(e) } + located_stays.map { |s| stay_map_marker(s) } %>
-          <%= render "maps/map", markers: markers, class: "h-[32rem]" %>
-          <p class="text-xs text-app-muted">🟢 Places · 🟠 Activities · 🔵 Stays</p>
-        <% else %>
-          <p class="text-app-muted">No locations pinned yet. Add a place, activity, or stay with a location and it'll show up here.</p>
-        <% end %>
-      </div>
-
-      <%# ---- Arrivals & departures panel ---- %>
-      <div data-tabs-target="panel" data-tab-name="travel" class="space-y-4" hidden>
-        <%= render "travel_plans/panel", vacation: @vacation, travel_plans: @travel_plans %>
-      </div>
-
-      <div data-tabs-target="panel" data-tab-name="finances" class="space-y-6" hidden>
-        <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
-      </div>
       <% end %>
-
-      <%# ---- Chat panel ---- %>
-      <div data-tabs-target="panel" data-tab-name="chat" class="space-y-4" hidden>
-        <div data-controller="dialog">
-          <% unless @vacation.finished? || @vacation.preplan? %>
-            <div class="flex justify-end mb-3">
-              <button type="button" data-action="dialog#open" class="btn btn-primary btn-sm">
-                <%= icon(:plus) %> New thread
-              </button>
-            </div>
-          <% end %>
-
-          <ul class="app-divide rounded-2xl border app-surface">
-            <li>
-              <%= link_to conversation_path(@general_conversation),
-                    class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>
-                <%= icon(:home, classes: "h-5 w-5 link-accent shrink-0") %>
-                <span class="font-medium">General</span>
-                <span class="text-xs text-app-muted">— everyone on the trip</span>
-                <span class="ml-auto"><%= unread_badge(@chat_unread[@general_conversation.id]) %></span>
-              <% end %>
-            </li>
-            <% @threads.each do |thread| %>
-              <li>
-                <%= link_to conversation_path(thread),
-                      class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>
-                  <%= icon(:chat, classes: "h-5 w-5 text-app-muted shrink-0") %>
-                  <span class="min-w-0">
-                    <span class="font-medium block truncate"><%= thread.title %></span>
-                    <span class="text-xs text-app-muted">by <%= thread.created_by&.display_name || "—" %></span>
-                  </span>
-                  <span class="ml-auto"><%= unread_badge(@chat_unread[thread.id]) %></span>
-                <% end %>
-              </li>
-            <% end %>
-          </ul>
-
-          <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
-            <div class="p-5 space-y-4">
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg font-semibold">New thread</h3>
-                <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
-                  <%= icon(:x, classes: "h-5 w-5") %>
-                </button>
-              </div>
-              <%= form_with model: [ @vacation, Conversation.new ], class: "space-y-3" do |f| %>
-                <%= f.text_field :title, placeholder: "e.g. Restaurants to try", required: true,
-                      class: "app-field w-full rounded-xl px-3 py-2" %>
-                <div class="flex justify-end">
-                  <%= f.submit "Create thread", class: "btn btn-primary btn-sm" %>
-                </div>
-              <% end %>
-            </div>
-          </dialog>
-        </div>
-      </div>
     </div>
 
-    <aside class="space-y-3" data-controller="dialog list-filter">
-      <div class="flex items-center justify-between">
-        <h2 class="text-xl font-semibold flex items-center gap-2"><%= icon(:users, classes: "h-5 w-5 text-app-muted") %> Members</h2>
-        <% if can_invite %>
-          <button type="button" data-action="dialog#open" class="btn btn-ghost btn-sm">
-            <%= icon(:plus) %> Add
-          </button>
-        <% end %>
-      </div>
+    <%# ---- Map panel ---- %>
+    <div data-tabs-target="panel" data-tab-name="map" class="space-y-4" hidden>
+      <% located_events = @events.select(&:located?) %>
+      <% located_stays = @stays.select(&:located?) %>
+      <% if located_events.any? || located_stays.any? %>
+        <% markers = located_events.map { |e| event_map_marker(e) } + located_stays.map { |s| stay_map_marker(s) } %>
+        <%= render "maps/map", markers: markers, class: "h-[32rem]" %>
+        <p class="text-xs text-app-muted">🟢 Places · 🟠 Activities · 🔵 Stays</p>
+      <% else %>
+        <p class="text-app-muted">No locations pinned yet. Add a place, activity, or stay with a location and it'll show up here.</p>
+      <% end %>
+    </div>
 
-      <ul class="space-y-2 text-sm">
-        <%# Author %>
-        <li class="flex items-center justify-between gap-2">
-          <%= link_to_profile(@vacation.author, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
-            <%= user_avatar(@vacation.author, classes: "h-8 w-8 text-xs") %>
-            <span class="truncate"><%= name_with_code(@vacation.author) %></span>
-          <% end %>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <% unless @vacation.author == current_user %>
-              <%= button_to direct_conversations_path, params: { with_user_id: @vacation.author_id },
-                    class: "btn btn-ghost btn-sm", title: "Message #{@vacation.author.display_name}" do %>
-                <%= icon(:chat, classes: "h-4 w-4") %>
-              <% end %>
-            <% end %>
-            <span class="rounded-full bg-indigo-100 text-indigo-800 px-2 py-0.5 text-xs">Author</span>
+    <%# ---- Arrivals & departures panel ---- %>
+    <div data-tabs-target="panel" data-tab-name="travel" class="space-y-4" hidden>
+      <h2 class="font-display text-xl font-bold">Arrivals &amp; departures</h2>
+      <%= render "travel_plans/panel", vacation: @vacation, travel_plans: @travel_plans %>
+    </div>
+
+    <%# ---- Finances panel ---- %>
+    <div data-tabs-target="panel" data-tab-name="finances" class="space-y-6" hidden>
+      <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
+    </div>
+    <% end %>
+
+    <%# ---- Chat panel ---- %>
+    <div data-tabs-target="panel" data-tab-name="chat" class="space-y-4" hidden>
+      <div data-controller="dialog">
+        <% unless @vacation.finished? || @vacation.preplan? %>
+          <div class="flex justify-end mb-3">
+            <button type="button" data-action="dialog#open" class="btn btn-primary btn-sm">
+              <%= icon(:plus) %> New thread
+            </button>
           </div>
-        </li>
-
-        <%# Accepted members, guides first %>
-        <% @vacation.accepted_memberships.includes(user: { avatar_attachment: :blob }).order(role: :desc).each do |membership| %>
-          <li class="flex flex-wrap items-center justify-between gap-2">
-            <%= link_to_profile(membership.user, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
-              <%= user_avatar(membership.user, classes: "h-8 w-8 text-xs") %>
-              <span class="truncate"><%= name_with_code(membership.user) %></span>
-            <% end %>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <% unless membership.user == current_user %>
-                <%= button_to direct_conversations_path, params: { with_user_id: membership.user_id },
-                      class: "btn btn-ghost btn-sm", title: "Message #{membership.user.display_name}" do %>
-                  <%= icon(:chat, classes: "h-4 w-4") %>
-                <% end %>
-              <% end %>
-              <span class="rounded-full px-2 py-0.5 text-xs <%= membership.guide? ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700" %>">
-                <%= membership.role_label %>
-              </span>
-              <%# Promote (tourist → guide) follows the appoint-guides policy;
-                  demote (guide → tourist) and removal stay author-only. %>
-              <% if membership.guide? ? is_author : can_appoint_guides %>
-                <% target_role = membership.guide? ? "tourist" : "guide" %>
-                <%= button_to membership_path(membership), method: :patch,
-                      params: { membership: { role: target_role } }, class: "btn btn-ghost btn-sm" do %>
-                  <%= membership.guide? ? "Demote" : "Promote" %>
-                <% end %>
-              <% end %>
-              <% if is_author %>
-                <%= button_to membership_path(membership), method: :delete, class: "btn btn-danger btn-sm",
-                      form: { "aria-label": "Remove #{membership.user.display_name}" } do %>
-                  <%= icon(:x) %>
-                <% end %>
-              <% end %>
-            </div>
-          </li>
         <% end %>
 
-        <%# Pending invitations, visible to those who can invite %>
-        <% if can_invite %>
-          <% @vacation.memberships.pending.includes(user: { avatar_attachment: :blob }).each do |invite| %>
-            <li class="flex flex-wrap items-center justify-between gap-2 opacity-70">
-              <span class="flex items-center gap-2 min-w-0">
-                <%= user_avatar(invite.user, classes: "h-8 w-8 text-xs") %>
-                <span class="truncate"><%= invite.user.display_name %></span>
-              </span>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-xs text-app-muted">invited · <%= invite.role_label.downcase %></span>
-                <% if is_author || invite.invited_by_id == current_user.id %>
-                  <%= button_to membership_path(invite), method: :delete, class: "btn btn-danger btn-sm",
-                        form: { "aria-label": "Cancel invitation to #{invite.user.display_name}" } do %>
-                    <%= icon(:x) %>
-                  <% end %>
-                <% end %>
-              </div>
+        <ul class="app-divide rounded-2xl border app-surface">
+          <li>
+            <%= link_to conversation_path(@general_conversation),
+                  class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>
+              <%= icon(:home, classes: "h-5 w-5 link-accent shrink-0") %>
+              <span class="font-medium">General</span>
+              <span class="text-xs text-app-muted">— everyone on the trip</span>
+              <span class="ml-auto"><%= unread_badge(@chat_unread[@general_conversation.id]) %></span>
+            <% end %>
+          </li>
+          <% @threads.each do |thread| %>
+            <li>
+              <%= link_to conversation_path(thread),
+                    class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>
+                <%= icon(:chat, classes: "h-5 w-5 text-app-muted shrink-0") %>
+                <span class="min-w-0">
+                  <span class="font-medium block truncate"><%= thread.title %></span>
+                  <span class="text-xs text-app-muted">by <%= thread.created_by&.display_name || "—" %></span>
+                </span>
+                <span class="ml-auto"><%= unread_badge(@chat_unread[thread.id]) %></span>
+              <% end %>
             </li>
           <% end %>
-        <% end %>
-      </ul>
+        </ul>
 
-      <% if can_invite %>
-        <% taken_ids = @vacation.memberships.pluck(:user_id) << @vacation.author_id %>
-        <% invitable_friends = current_user.friends.where.not(id: taken_ids).includes(avatar_attachment: :blob) %>
         <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
           <div class="p-5 space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-lg font-semibold">Invite members</h3>
+              <h3 class="text-lg font-semibold">New thread</h3>
               <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
                 <%= icon(:x, classes: "h-5 w-5") %>
               </button>
             </div>
-
-            <% if invitable_friends.any? %>
-              <input type="search" placeholder="Search friends…"
-                     data-list-filter-target="query" data-action="input->list-filter#filter"
-                     class="block w-full rounded-xl border px-3 py-2 text-sm app-field">
-              <ul class="space-y-1 max-h-72 overflow-y-auto">
-                <% invitable_friends.each do |friend| %>
-                  <li data-list-filter-target="item" data-name="<%= friend.display_name.downcase %>"
-                      class="flex flex-wrap items-center justify-between gap-2 rounded-xl p-2">
-                    <span class="flex items-center gap-2 min-w-0">
-                      <%= user_avatar(friend, classes: "h-9 w-9 text-sm") %>
-                      <span class="truncate text-sm"><%= friend.display_name %></span>
-                    </span>
-                    <%= form_with url: vacation_memberships_path(@vacation), method: :post,
-                          class: "flex items-center gap-2 shrink-0" do %>
-                      <%= hidden_field_tag :user_id, friend.id %>
-                      <% if can_appoint_guides %>
-                        <%= select_tag :role, options_for_select([["Tourist", "tourist"], ["Guide", "guide"]]),
-                              class: "rounded-lg border px-2 py-1 text-xs app-field" %>
-                      <% else %>
-                        <%= hidden_field_tag :role, "tourist" %>
-                      <% end %>
-                      <button type="submit" class="btn btn-primary btn-sm"><%= icon(:plus) %> Invite</button>
-                    <% end %>
-                  </li>
-                <% end %>
-                <li data-list-filter-target="empty" hidden class="p-2 text-sm text-app-muted">No friends match that search.</li>
-              </ul>
-            <% else %>
-              <p class="text-sm text-app-muted">No friends left to invite — everyone you're friends with is already a member or invited.</p>
+            <%= form_with model: [ @vacation, Conversation.new ], class: "space-y-3" do |f| %>
+              <%= f.text_field :title, placeholder: "e.g. Restaurants to try", required: true,
+                    class: "app-field w-full rounded-xl px-3 py-2" %>
+              <div class="flex justify-end">
+                <%= f.submit "Create thread", class: "btn btn-primary btn-sm" %>
+              </div>
             <% end %>
           </div>
         </dialog>
+      </div>
+    </div>
+
+    <%# ---- Members panel (mobile only; desktop shows the right rail) ---- %>
+    <div data-tabs-target="panel" data-tab-name="members" class="lg:hidden app-card p-4 space-y-3" hidden data-controller="dialog list-filter">
+      <%= render "vacations/members", **members_locals %>
+    </div>
+  </div>
+
+  <%# ---- Desktop members panel ---- %>
+  <aside class="hidden lg:block p-4 lg:sticky lg:top-14 lg:self-start border-l" style="border-color: var(--surface-border)">
+    <div class="app-card p-4 space-y-3 lg:max-h-[calc(100vh-6rem)] overflow-y-auto" data-controller="dialog list-filter">
+      <%= render "vacations/members", **members_locals %>
+    </div>
+  </aside>
+
+  <%# ---- Mobile bottom tab bar ---- %>
+  <nav class="lg:hidden fixed bottom-4 inset-x-3 z-40 bottom-bar rounded-3xl p-1.5">
+    <div class="grid grid-cols-5 gap-1">
+      <% btabs = @vacation.preplan? ?
+           [ ["dates", "Dates", :calendar], ["vision", "Vision", :bolt], ["finances", "Finances", :money], ["chat", "Chat", :chat] ] :
+           [ ["events", "Events", :calendar], ["stays", "Stays", :home], ["travel", "Travel", :plane], ["chat", "Chat", :chat] ] %>
+      <% btabs.each do |name, label, ic| %>
+        <button type="button" class="bottom-tab" data-tabs-target="tab" data-tab-name="<%= name %>" data-action="tabs#select">
+          <%= icon(ic, classes: "h-5 w-5") %><span><%= label %></span>
+        </button>
       <% end %>
-    </aside>
-  </section>
-</article>
+      <span data-controller="dialog">
+        <button type="button" class="bottom-tab w-full" data-action="dialog#open" aria-label="More">
+          <span class="text-lg leading-none tracking-widest">•••</span><span>More</span>
+        </button>
+        <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
+          <div class="p-4 space-y-1">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-lg font-semibold">More</h3>
+              <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close"><%= icon(:x, classes: "h-5 w-5") %></button>
+            </div>
+            <% more_items = [] %>
+            <% unless @vacation.preplan? %>
+              <% more_items << ["summary", "Summary", :check] if @vacation.finished? %>
+              <% more_items << ["now", "Now", :clock] if @vacation.on_course? %>
+              <% more_items += [ ["finances", "Finances", :money], ["map", "Map", :pin] ] %>
+            <% end %>
+            <% more_items.each do |name, label, ic| %>
+              <button type="button" class="section-link w-full" data-tabs-target="tab" data-tab-name="<%= name %>" data-action="tabs#select dialog#close">
+                <%= icon(ic, classes: "h-5 w-5 shrink-0") %> <span class="flex-1 text-left"><%= label %></span>
+              </button>
+            <% end %>
+            <button type="button" class="section-link w-full" data-tabs-target="tab" data-tab-name="members" data-action="tabs#select dialog#close">
+              <%= icon(:users, classes: "h-5 w-5 shrink-0") %> <span class="flex-1 text-left">Members</span>
+            </button>
+          </div>
+        </dialog>
+      </span>
+    </div>
+  </nav>
+</div>
