@@ -545,22 +545,6 @@ body { font-family: var(--font-body); }
   }
 }
 
-/* Events timeline: a continuous rail with day / noon dots. */
-.tl-line {
-  background-color: color-mix(in oklab, var(--text) 16%, transparent);
-}
-.tl-dot {
-  border-radius: 9999px;
-  /* Halo in the page background so the rail line reads as passing behind. */
-  box-shadow: 0 0 0 4px var(--bg-base);
-}
-.tl-dot-day {
-  background-color: var(--accent);
-}
-.tl-dot-noon {
-  background-color: color-mix(in oklab, var(--text) 45%, transparent);
-}
-
 /* Native <dialog> modal, themed. Centered by showModal(); the inner element
    supplies padding. */
 .app-modal {

@@ -310,8 +310,12 @@
       <%# Row 1: List/Map toggle + itinerary summary. %>
       <div class="flex items-center gap-3">
         <div class="segmented">
-          <button type="button" class="segmented-btn active" data-view-switch-target="btn" data-view-name="list" data-action="view-switch#select">List</button>
-          <button type="button" class="segmented-btn" data-view-switch-target="btn" data-view-name="map" data-action="view-switch#select">Map</button>
+          <button type="button" class="segmented-btn active inline-flex items-center gap-1.5" data-view-switch-target="btn" data-view-name="list" data-action="view-switch#select">
+            <%= icon(:list, classes: "h-4 w-4") %> List
+          </button>
+          <button type="button" class="segmented-btn inline-flex items-center gap-1.5" data-view-switch-target="btn" data-view-name="map" data-action="view-switch#select">
+            <%= icon(:pin, classes: "h-4 w-4") %> Map
+          </button>
         </div>
         <div class="flex-1"></div>
         <% if @events.any? %>
@@ -403,18 +407,31 @@
       <% if @stays.empty? %>
         <p class="text-app-muted">No places to stay yet<%= can_add_content ? (can_manage_events ? ". Use “Add stay” to add one." : ". Use “Suggest stay” to propose one.") : "." %></p>
       <% else %>
-        <div class="relative">
-          <% @stays.each do |stay| %>
-            <div class="flex gap-3" data-suggestion-filter-target="row" data-kind="event" data-suggested="<%= stay.suggested? %>">
-              <div class="w-14 shrink-0 pt-2 text-right leading-tight">
-                <span class="text-xs font-semibold"><%= stay.start_date.strftime("%b %-d") %></span>
+        <%# Grouped into collapsible check-in-date sections, same as the events
+            timeline — just without the left gutter/rail; cards go full-width. %>
+        <div class="space-y-6">
+          <% @stays.group_by(&:start_date).each do |day, stays| %>
+            <% day_key = "stay-#{day.iso8601}" %>
+            <div data-controller="disclosure" aria-expanded="true">
+              <div role="button" tabindex="0" aria-label="Show or hide this day"
+                   data-action="click->disclosure#toggle keydown.enter->disclosure#toggle"
+                   data-suggestion-filter-target="row" data-kind="divider" data-day="<%= day_key %>"
+                   class="flex items-center gap-2.5 cursor-pointer pb-3">
+                <span class="font-display text-base font-bold"><%= day.strftime("%b %-d") %></span>
+                <span class="text-xs font-semibold">· <%= day.strftime("%A") %></span>
+                <span class="h-px flex-1" style="background: var(--surface-border)"></span>
+                <span class="text-xs text-app-muted whitespace-nowrap"><%= pluralize(stays.size, "stay") %></span>
+                <span data-disclosure-target="chevron" class="block transition-transform rotate-90 text-app-muted">
+                  <%= icon(:chevron, classes: "h-4 w-4") %>
+                </span>
               </div>
-              <div class="relative w-3 shrink-0">
-                <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
-                <span class="tl-dot tl-dot-day absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
-              </div>
-              <div class="min-w-0 flex-1 pb-4">
-                <%= render "stays/stay", stay: stay, manageable: can_manage_events %>
+              <div data-disclosure-target="body" class="space-y-3">
+                <% stays.each do |stay| %>
+                  <div data-suggestion-filter-target="row" data-day="<%= day_key %>"
+                       data-kind="event" data-suggested="<%= stay.suggested? %>">
+                    <%= render "stays/stay", stay: stay, manageable: can_manage_events %>
+                  </div>
+                <% end %>
               </div>
             </div>
           <% end %>

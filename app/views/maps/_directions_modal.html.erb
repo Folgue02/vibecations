@@ -1,0 +1,48 @@
+<%# A located place shown as a button that opens a modal: a Leaflet map of the
+    point plus "Open in …" buttons for Google Maps, Apple Maps and Waze. Keeps the
+    per-app icons out of the card itself. Renders nothing without coordinates.
+    Locals:
+      lat, lng  – coordinates (required)
+      label     – the location text shown on the trigger and modal heading
+      markers   – marker hashes for the map (e.g. [event_map_marker(event)]) %>
+<% urls = directions_urls(lat, lng) %>
+<% if urls.any? %>
+  <div class="mt-1" data-controller="dialog">
+    <button type="button" data-action="dialog#open" title="View on map"
+            class="group flex items-center gap-1 max-w-full text-left text-sm text-app-muted hover:text-[color:var(--text)]">
+      <%= icon(:pin, classes: "h-4 w-4 shrink-0") %>
+      <span class="truncate group-hover:underline decoration-1 underline-offset-2"><%= label %></span>
+    </button>
+
+    <%# A touch wider than the default modal so the map has room and the three
+        direction buttons sit comfortably in a row on desktop (mobile is capped to
+        the viewport by the min(), so it's unaffected). %>
+    <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal"
+            style="width: min(34rem, calc(100vw - 2rem))">
+      <div class="p-4 sm:p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <h3 class="font-display font-bold text-base flex items-center gap-1.5 min-w-0">
+            <%= icon(:pin, classes: "h-5 w-5 shrink-0") %><span class="truncate"><%= label %></span>
+          </h3>
+          <button type="button" data-action="dialog#close" class="link-nav shrink-0" aria-label="Close">
+            <%= icon(:x, classes: "h-5 w-5") %>
+          </button>
+        </div>
+
+        <%= render "maps/map", markers: markers, class: "h-64" %>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <% MapsHelper::DIRECTIONS_APPS.each do |app| %>
+            <%= link_to urls[app[:key]], target: "_blank", rel: "noopener",
+                  class: "btn btn-muted w-full justify-center", title: "Directions in #{app[:name]}" do %>
+              <%= content_tag :svg, app[:path].html_safe, class: "h-4 w-4 shrink-0", viewBox: app[:box],
+                    fill: "currentColor", xmlns: "http://www.w3.org/2000/svg", "aria-hidden": "true" %>
+              <%# Drop the "Open in" prefix on desktop, where the buttons share a row. %>
+              <span class="truncate"><span class="sm:hidden">Open in </span><%= app[:name] %></span>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </dialog>
+  </div>
+<% end %>

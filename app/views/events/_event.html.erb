@@ -33,15 +33,19 @@
       <%= out_of_trip_badge(event) %>
     </div>
 
-    <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
-      <%= icon(:pin, classes: "h-4 w-4 shrink-0") %>
-      <% if event.location.present? %>
-        <span class="truncate"><%= event.location %></span>
-      <% else %>
-        <span class="truncate italic opacity-70">No location given</span>
-      <% end %>
-    </p>
-    <% if event.located? %><%= render "maps/directions", lat: event.latitude, lng: event.longitude %><% end %>
+    <% if event.located? %>
+      <%= render "maps/directions_modal", lat: event.latitude, lng: event.longitude,
+            label: event.location.presence || event.name, markers: [ event_map_marker(event) ] %>
+    <% else %>
+      <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
+        <%= icon(:pin, classes: "h-4 w-4 shrink-0") %>
+        <% if event.location.present? %>
+          <span class="truncate"><%= event.location %></span>
+        <% else %>
+          <span class="truncate italic opacity-70">No location given</span>
+        <% end %>
+      </p>
+    <% end %>
 
     <div class="flex flex-wrap items-center gap-2 mt-2 text-sm">
       <% if (schedule = event_schedule(event)) %>
@@ -55,8 +59,9 @@
       <% end %>
     </div>
 
+    <%# Description is desktop-only — keeps the mobile card compact. %>
     <% if event.description.present? %>
-      <p class="text-sm text-app-muted mt-2"><%= event.description %></p>
+      <p class="hidden lg:block text-sm text-app-muted mt-2"><%= event.description %></p>
     <% end %>
     <% if !event.suggested? && (by = added_by(event)) %>
       <p class="text-sm text-app-muted mt-1 flex items-center gap-1">

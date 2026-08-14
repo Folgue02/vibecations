@@ -23,10 +23,10 @@
            data-suggestion-filter-target="row" data-kind="divider" data-day="<%= day_key %>"
            class="flex items-center gap-2.5 cursor-pointer pb-3">
         <span class="font-display text-base font-bold <%= "text-app-muted" if unscheduled %>">
-          <%= unscheduled ? "Not scheduled" : section[:date].strftime("%A") %>
+          <%= unscheduled ? "Not scheduled" : section[:date].strftime("%b %-d") %>
         </span>
         <% unless unscheduled %>
-          <span class="text-xs font-semibold text-app-muted">· <%= section[:date].strftime("%b %-d") %></span>
+          <span class="text-xs font-semibold">· <%= section[:date].strftime("%A") %></span>
         <% end %>
         <span class="h-px flex-1" style="background: var(--surface-border)"></span>
         <span class="text-xs text-app-muted whitespace-nowrap"><%= pluralize(count, "item") %></span>

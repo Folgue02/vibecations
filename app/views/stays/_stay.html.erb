@@ -17,12 +17,14 @@
         <% end %>
         <%= out_of_trip_badge(stay) %>
       </div>
-      <% if stay.address.present? %>
+      <% if stay.located? %>
+        <%= render "maps/directions_modal", lat: stay.latitude, lng: stay.longitude,
+              label: stay.address.presence || stay.name, markers: [ stay_map_marker(stay) ] %>
+      <% elsif stay.address.present? %>
         <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
           <%= icon(:pin, classes: "h-4 w-4 shrink-0") %><span class="truncate"><%= stay.address %></span>
         </p>
       <% end %>
-      <% if stay.located? %><%= render "maps/directions", lat: stay.latitude, lng: stay.longitude %><% end %>
 
       <div class="flex flex-wrap items-center gap-2 mt-2 text-sm">
         <span class="chip">
@@ -36,8 +38,9 @@
         <% end %>
       </div>
 
+      <%# Description is desktop-only — keeps the mobile card compact. %>
       <% if stay.description.present? %>
-        <p class="text-sm text-app-muted mt-2"><%= stay.description %></p>
+        <p class="hidden lg:block text-sm text-app-muted mt-2"><%= stay.description %></p>
       <% end %>
       <% if !stay.suggested? && (by = added_by(stay)) %>
         <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
@@ -46,24 +49,26 @@
       <% end %>
       <%= render "reactions/summary", reactable: stay %>
     </div>
+    <%# Actions: icon-only row on phones to reclaim width; labelled column on sm+. %>
     <% if manageable && stay.suggested? %>
-      <div class="flex flex-col gap-1.5 shrink-0">
-        <%= button_to approve_stay_path(stay), method: :patch, class: "btn btn-primary btn-sm" do %>
-          <%= icon(:check) %> Approve
+      <div class="flex sm:flex-col gap-1.5 shrink-0">
+        <%= button_to approve_stay_path(stay), method: :patch, class: "btn btn-primary btn-sm", title: "Approve" do %>
+          <%= icon(:check) %><span class="hidden sm:inline">Approve</span>
         <% end %>
-        <%= button_to stay_path(stay), method: :delete, class: "btn btn-muted btn-sm",
+        <%= button_to stay_path(stay), method: :delete, class: "btn btn-muted btn-sm", title: "Reject",
               form: { data: { turbo_confirm: "Dismiss this suggestion?" } } do %>
-          <%= icon(:x) %> Reject
+          <%= icon(:x) %><span class="hidden sm:inline">Reject</span>
         <% end %>
       </div>
     <% elsif can_edit %>
-      <div class="flex flex-col gap-1.5 shrink-0">
-        <%= link_to edit_stay_path(stay), class: "btn btn-muted btn-sm" do %>
-          <%= icon(:pencil) %> Edit
+      <% remove_label = stay.suggested? ? "Withdraw" : "Remove" %>
+      <div class="flex sm:flex-col gap-1.5 shrink-0">
+        <%= link_to edit_stay_path(stay), class: "btn btn-muted btn-sm", title: "Edit" do %>
+          <%= icon(:pencil) %><span class="hidden sm:inline">Edit</span>
         <% end %>
-        <%= button_to stay_path(stay), method: :delete, class: "btn btn-danger btn-sm",
+        <%= button_to stay_path(stay), method: :delete, class: "btn btn-danger btn-sm", title: remove_label,
               form: { data: { turbo_confirm: stay.suggested? ? "Withdraw this suggestion?" : "Remove this stay?" } } do %>
-          <%= icon(:trash) %> <%= stay.suggested? ? "Withdraw" : "Remove" %>
+          <%= icon(:trash) %><span class="hidden sm:inline"><%= remove_label %></span>
         <% end %>
       </div>
     <% end %>
