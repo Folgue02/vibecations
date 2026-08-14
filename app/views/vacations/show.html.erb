@@ -6,8 +6,6 @@
 <% can_invite = @vacation.can_add_members?(current_user) %>
 <% can_manage_lifecycle = @vacation.can_manage_lifecycle?(current_user) %>
 <% can_appoint_guides = @vacation.can_appoint_guides?(current_user) %>
-<% breadcrumb "Vacations", vacations_path %>
-<% breadcrumb @vacation.name %>
 
 <%# Trip sections. Nav labels are short ("Travel"); order here also sets the
     default tab (first panel in DOM). %>
@@ -57,13 +55,10 @@
   </nav>
 
   <%# ---- Main column ---- %>
-  <div class="min-w-0 px-4 sm:px-6 py-6 pb-28 lg:pb-8 space-y-8">
-    <%= render "layouts/breadcrumbs" %>
-    <%= render "layouts/flash" %>
-
-    <%# ---- Immersive hero ---- %>
+  <div class="min-w-0 pb-28 lg:pb-8">
+    <%# ---- Immersive hero: full-bleed, stuck to the top, dissolves into the page ---- %>
     <header>
-      <div class="trip-hero rounded-2xl h-72 sm:h-80 lg:h-96">
+      <div class="trip-hero h-80 sm:h-96 lg:h-[28rem]">
         <% if @vacation.banner_photo.attached? %>
           <%= image_tag @vacation.banner_photo, class: "absolute inset-0 h-full w-full object-cover" %>
         <% else %>
@@ -73,8 +68,13 @@
         <% end %>
         <div class="trip-hero-scrim"></div>
 
+        <%# Back to the vacations list, glassy over the photo. %>
+        <%= link_to vacations_path, class: "hero-btn absolute top-3 left-3 sm:top-4 sm:left-4", title: "Back to vacations" do %>
+          <%= icon(:arrow_left) %><span class="hidden sm:inline">Vacations</span>
+        <% end %>
+
         <%# Top-right actions, glassy over the photo. %>
-        <div class="absolute top-3 right-3 flex items-center gap-2" data-controller="dialog">
+        <div class="absolute top-3 right-3 sm:top-4 sm:right-4 flex items-center gap-2" data-controller="dialog">
           <% if @warnings.any? %>
             <button type="button" data-action="dialog#open" class="hero-btn" title="Warnings">
               <%= icon(:warning) %> <%= @warnings.count %>
@@ -124,38 +124,46 @@
           <% end %>
         </div>
 
-        <%# Bottom overlay: status + dates, big title, member avatar-stack. %>
-        <div class="absolute inset-x-0 bottom-0 p-5 sm:p-6 flex flex-col gap-3 text-white">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span data-controller="dialog">
-              <button type="button" data-action="dialog#open" class="cursor-pointer hover:opacity-90 align-middle" title="What do the phases mean?">
-                <%= vacation_status_badge(@vacation) %>
-              </button>
-              <%= render "vacations/lifecycle" %>
-            </span>
-            <span class="hero-chip">
-              <% if @vacation.start_date %>
-                <%= @vacation.start_date.strftime("%b %-d") %><% if @vacation.end_date %> – <%= @vacation.end_date.strftime("%b %-d, %Y") %><% end %>
-              <% else %>Dates to be decided<% end %>
-            </span>
+        <%# Bottom overlay: status + dates + big title on the left; member avatar-
+            stack below on mobile, larger and to the right on desktop. %>
+        <div class="absolute inset-x-0 bottom-0 px-5 sm:px-6 pt-6 pb-8 sm:pb-10 text-white
+                    flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
+          <div class="flex flex-col gap-3 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span data-controller="dialog">
+                <button type="button" data-action="dialog#open" class="cursor-pointer hover:opacity-90 align-middle" title="What do the phases mean?">
+                  <%= vacation_status_hero_chip(@vacation) %>
+                </button>
+                <%= render "vacations/lifecycle" %>
+              </span>
+              <span class="hero-chip">
+                <% if @vacation.start_date %>
+                  <%= @vacation.start_date.strftime("%b %-d") %><% if @vacation.end_date %> – <%= @vacation.end_date.strftime("%b %-d, %Y") %><% end %>
+                <% else %>Dates to be decided<% end %>
+              </span>
+            </div>
+            <h1 class="font-display font-extrabold leading-[0.98] tracking-tight text-3xl sm:text-4xl lg:text-5xl" style="text-wrap: balance"><%= @vacation.name %></h1>
           </div>
-          <h1 class="font-display font-extrabold leading-[0.98] tracking-tight text-3xl sm:text-4xl lg:text-5xl" style="text-wrap: balance"><%= @vacation.name %></h1>
-          <button type="button" class="flex items-center gap-3 self-start lg:pointer-events-none"
+          <button type="button" class="flex items-center gap-3 self-start lg:self-end shrink-0 lg:pointer-events-none"
                   data-tabs-target="tab" data-tab-name="members" data-action="tabs#select" title="Members">
-            <span class="flex -space-x-2.5">
+            <span class="flex -space-x-2.5 lg:-space-x-3.5">
               <% @vacation.participants.limit(4).each do |p| %>
-                <%= user_avatar(p, classes: "h-8 w-8 text-xs ring-2 ring-black/30") %>
+                <%= user_avatar(p, classes: "h-9 w-9 lg:h-14 lg:w-14 text-xs lg:text-base ring-2 ring-black/30") %>
               <% end %>
             </span>
-            <span class="text-sm font-semibold" style="color: rgba(255,255,255,0.9)"><%= @vacation.participants.count %> going</span>
+            <span class="text-sm lg:text-base font-semibold" style="color: rgba(255,255,255,0.9)"><%= @vacation.participants.count %> going</span>
           </button>
         </div>
       </div>
-      <% if @vacation.description.present? %>
-        <p class="mt-4 whitespace-pre-line"><%= @vacation.description %></p>
-      <% end %>
+      <div class="px-4 sm:px-6">
+        <%= render "layouts/flash" %>
+        <% if @vacation.description.present? %>
+          <p class="mt-4 whitespace-pre-line"><%= @vacation.description %></p>
+        <% end %>
+      </div>
     </header>
 
+    <div class="px-4 sm:px-6 mt-8 space-y-8">
     <%# ---- Preplan readiness ---- %>
     <% if @vacation.preplan? %>
       <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
@@ -485,6 +493,7 @@
     <%# ---- Members panel (mobile only; desktop shows the right rail) ---- %>
     <div data-tabs-target="panel" data-tab-name="members" class="lg:hidden app-card p-4 space-y-3" hidden data-controller="dialog list-filter">
       <%= render "vacations/members", **members_locals %>
+    </div>
     </div>
   </div>
 

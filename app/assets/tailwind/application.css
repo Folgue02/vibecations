@@ -693,24 +693,31 @@ input:checked + .vibe-chip {
     overflow: hidden;
     isolation: isolate;
   }
-  /* Bottom-up scrim keeps title/meta legible over any photo. Deliberately a
-     fixed dark gradient (not a theme token): the hero chrome is theme-neutral —
-     light text over photography reads the same in every theme. */
+  /* Bottom-up scrim: keeps title/meta legible over any photo (dark band, theme-
+     neutral so light text reads the same everywhere) AND, in the last sliver,
+     dissolves the photo into the page background so the hero bleeds seamlessly
+     rather than ending on a hard card edge. */
   .trip-hero-scrim {
     position: absolute;
     inset: 0;
     background: linear-gradient(to top,
-      rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.55) 26%, rgba(0, 0, 0, 0.05) 66%, rgba(0, 0, 0, 0.15) 100%);
+      var(--bg-base) 0%,
+      rgba(0, 0, 0, 0.92) 15%,
+      rgba(0, 0, 0, 0.78) 32%,
+      rgba(0, 0, 0, 0.55) 48%,
+      rgba(0, 0, 0, 0.28) 66%,
+      rgba(0, 0, 0, 0.08) 84%,
+      rgba(0, 0, 0, 0.22) 100%);
   }
   /* Glassy, light-on-dark chrome that sits over the hero (theme-neutral). */
   .hero-chip {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.34rem 0.75rem;
+    padding: 0.36rem 0.8rem;
     border-radius: 9999px;
-    font-size: 0.78rem;
-    font-weight: 650;
+    font-size: 0.8rem;
+    font-weight: 700;
     color: #fff;
     background: rgba(255, 255, 255, 0.14);
     border: 1px solid rgba(255, 255, 255, 0.24);

@@ -63,4 +63,14 @@ module VacationsHelper
       safe_join([ dot, meta[:label] ])
     end
   end
+
+  # The same lifecycle pill styled for the immersive hero: a glassy `.hero-chip`
+  # (so it matches the date chip beside it exactly) with the phase's coloured dot.
+  def vacation_status_hero_chip(vacation)
+    meta = VACATION_STATUS_META.fetch(vacation.status)
+    content_tag :span, class: "hero-chip" do
+      dot = content_tag(:span, "", class: "h-2 w-2 rounded-full", style: "background-color: #{meta[:color]}")
+      safe_join([ dot, meta[:label] ])
+    end
+  end
 end
