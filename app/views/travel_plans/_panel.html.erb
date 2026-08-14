@@ -1,6 +1,6 @@
-<%# The Travel tab: when members arrive and head home. Your own is an inline
-    editable card; everyone else's are read-only boarding-pass tickets. Locals:
-    vacation, travel_plans (preloaded with users). %>
+<%# The Travel tab: when members arrive and head home. Everyone's shows as a
+    boarding-pass ticket; you edit yours in a modal. Locals: vacation,
+    travel_plans (preloaded with users). %>
 <% mine = travel_plans.find { |t| t.user_id == current_user.id } %>
 <% others = travel_plans.reject { |t| t.user_id == current_user.id } %>
 <% can_edit = vacation.travel_editable? && vacation.participant?(current_user) %>
@@ -8,10 +8,22 @@
 <section class="space-y-4">
   <p class="text-sm text-app-muted">When people are arriving and heading home — optional, set yours if you like.</p>
 
-  <% if can_edit %>
-    <%= render "travel_plans/form", vacation: vacation, travel_plan: (mine || vacation.travel_plans.build(user: current_user)) %>
-  <% elsif mine %>
+  <% if mine %>
     <%= render "travel_plans/ticket", plan: mine, you: true %>
+    <% if can_edit %>
+      <div>
+        <%= link_to new_vacation_travel_plan_path(vacation), class: "btn btn-muted btn-sm", data: { turbo_frame: "modal" } do %>
+          <%= icon(:pencil) %> Edit your travel
+        <% end %>
+      </div>
+    <% end %>
+  <% elsif can_edit %>
+    <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm text-app-muted">You haven't shared your travel yet.</p>
+      <%= link_to new_vacation_travel_plan_path(vacation), class: "btn btn-primary btn-sm", data: { turbo_frame: "modal" } do %>
+        <%= icon(:plus) %> Add your travel
+      <% end %>
+    </div>
   <% end %>
 
   <% if others.any? %>

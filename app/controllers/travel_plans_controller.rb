@@ -1,16 +1,20 @@
 class TravelPlansController < ApplicationController
-  before_action :set_vacation, only: :create
+  before_action :set_vacation, only: [ :new, :create ]
   before_action :set_travel_plan, only: [ :update, :destroy ]
   before_action :require_traveller
 
-  # Any participant states their own arrival/departure. One plan per person, so
-  # creating is an upsert on their own record.
+  # One plan per person, so "new" opens the current user's plan (existing or a
+  # fresh build) in the modal — add and edit are the same upsert.
+  def new
+    @travel_plan = @vacation.travel_plans.find_or_initialize_by(user: current_user)
+  end
+
   def create
-    plan = @vacation.travel_plans.find_or_initialize_by(user: current_user)
-    if plan.update(travel_params)
-      redirect_to travel_tab, notice: "Your travel was saved."
+    @travel_plan = @vacation.travel_plans.find_or_initialize_by(user: current_user)
+    if @travel_plan.update(travel_params)
+      respond_saved to: travel_tab, notice: "Your travel was saved."
     else
-      redirect_to travel_tab, alert: plan.errors.full_messages.to_sentence
+      render :new, status: :unprocessable_entity
     end
   end
 
@@ -18,9 +22,9 @@ class TravelPlansController < ApplicationController
     return head :forbidden unless @travel_plan.user_id == current_user.id
 
     if @travel_plan.update(travel_params)
-      redirect_to travel_tab, notice: "Your travel was updated."
+      respond_saved to: travel_tab, notice: "Your travel was updated."
     else
-      redirect_to travel_tab, alert: @travel_plan.errors.full_messages.to_sentence
+      render :new, status: :unprocessable_entity
     end
   end
 
@@ -28,7 +32,7 @@ class TravelPlansController < ApplicationController
     return head :forbidden unless @travel_plan.user_id == current_user.id
 
     @travel_plan.destroy
-    redirect_to travel_tab, notice: "Your travel was removed."
+    respond_saved to: travel_tab, notice: "Your travel was removed."
   end
 
   private

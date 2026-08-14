@@ -61,7 +61,7 @@ Rails.application.routes.draw do
     end
     resource :budget, only: [ :update ]
     resource :settings, only: [ :edit, :update ], controller: "vacation_settings"
-    resources :travel_plans, only: [ :create, :update, :destroy ], shallow: true
+    resources :travel_plans, only: [ :new, :create, :update, :destroy ], shallow: true
     resources :pledges, only: [ :create, :update, :destroy ], shallow: true
     resources :memberships, only: [ :create, :update, :destroy ], shallow: true do
       member do

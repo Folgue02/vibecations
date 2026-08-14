@@ -73,10 +73,15 @@ through** but a **full page on direct navigation** (keeps request specs green).
       `Edit`, segment add) target the frame; amber notice box de-hardcoded.
 - [x] **Stays** — new/edit open as modal/sheet (Add stay, card `Edit`, detail-page
       `Edit`); photo-crop flow still works (direct-nav edit stays a full page).
-- [ ] **Floating-label fields** — convert `events/_form` + `stays/_form` (and the
-      rest) from `app-field` inputs to `.float-field`/`.float-label`/`.float-input`.
-- [ ] Roll the modal treatment out to `vacations`, `travel_plans`,
-      `vacation_settings`, and invite/member + auth forms.
+- [x] **Edit vacation** — hero `Edit` opens the vacation form as a modal/sheet.
+- [x] **Travel plans** — the inline card became a **ticket + Add/Edit-your-travel
+      button** that opens a modal (new `new` action/route; upsert = add/edit in one).
+- [ ] **Floating-label fields** — convert the form partials (`events/_form`,
+      `stays/_form`, `vacations/_form`, `travel_plans/_form`) from `app-field`
+      inputs to `.float-field`/`.float-label`/`.float-input`.
+- Deferred by design: **vacation_settings** (big settings page) and **auth**
+  (sign-in/up are standalone pages) stay full pages — they get floating labels but
+  not modals. **New vacation** stays a page too (it redirects to the new trip).
 
 ### 2. Cross-theme sweep + retire legacy colours
 Verify every surface in **light, dark, sakura, dark_sakura, tropical, deep_sea**, and

@@ -84,7 +84,7 @@
             <%= link_to edit_vacation_settings_path(@vacation), class: "hero-btn", title: "Settings" do %>
               <%= icon(:cog) %><span class="hidden sm:inline">Settings</span>
             <% end %>
-            <%= link_to edit_vacation_path(@vacation), class: "hero-btn", title: "Edit" do %>
+            <%= link_to edit_vacation_path(@vacation), class: "hero-btn", title: "Edit", data: { turbo_frame: "modal" } do %>
               <%= icon(:pencil) %><span class="hidden sm:inline">Edit</span>
             <% end %>
             <%= button_to @vacation, method: :delete, class: "hero-btn", title: "Delete",

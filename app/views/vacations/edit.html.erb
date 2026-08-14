@@ -1,9 +1,16 @@
-<% content_for :title, "Edit vacation" %>
-<% breadcrumb "Vacations", vacations_path %>
-<% breadcrumb @vacation.name, vacation_path(@vacation) %>
-<% breadcrumb "Edit" %>
-
-<h1 class="text-2xl font-bold mb-6">Edit vacation</h1>
-<div class="max-w-xl">
+<% body = capture do %>
   <%= render "form", vacation: @vacation %>
-</div>
+<% end %>
+
+<% if turbo_frame_request? %>
+  <%= render layout: "shared/modal", locals: { title: "Edit vacation" } do %><%= body %><% end %>
+<% else %>
+  <% content_for :title, "Edit vacation" %>
+  <% breadcrumb "Vacations", vacations_path %>
+  <% breadcrumb @vacation.name, vacation_path(@vacation) %>
+  <% breadcrumb "Edit" %>
+  <h1 class="text-2xl font-bold mb-6">Edit vacation</h1>
+  <div class="max-w-xl">
+    <div class="app-surface rounded-2xl border p-6"><%= body %></div>
+  </div>
+<% end %>

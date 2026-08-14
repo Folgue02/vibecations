@@ -78,7 +78,7 @@ class VacationsController < ApplicationController
       if [ @vacation.start_date, @vacation.end_date ] != before_range
         SystemMessage.post(@vacation, current_user, "changed the trip dates to #{trip_date_range(@vacation)}")
       end
-      redirect_to @vacation, notice: "Vacation updated."
+      respond_saved to: @vacation, notice: "Vacation updated."
     else
       render :edit, status: :unprocessable_entity
     end

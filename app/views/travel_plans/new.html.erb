@@ -1,0 +1,16 @@
+<% body = capture do %>
+  <%= render "form", vacation: @vacation, travel_plan: @travel_plan %>
+<% end %>
+
+<% if turbo_frame_request? %>
+  <%= render layout: "shared/modal", locals: { title: "Your travel" } do %><%= body %><% end %>
+<% else %>
+  <% content_for :title, "Your travel" %>
+  <% breadcrumb "Vacations", vacations_path %>
+  <% breadcrumb @vacation.name, vacation_path(@vacation) %>
+  <% breadcrumb "Your travel" %>
+  <div class="max-w-xl">
+    <h1 class="text-2xl font-bold mb-6">Your travel</h1>
+    <div class="app-surface rounded-2xl border p-6"><%= body %></div>
+  </div>
+<% end %>
