@@ -17,7 +17,7 @@
      arr = []
      arr << ["summary", "Summary", :check] if @vacation.finished?
      arr << ["now", "Now", :clock] if @vacation.on_course?
-     arr + [ ["events", "Events", :calendar], ["stays", "Stays", :home], ["travel", "Travel", :plane], ["map", "Map", :pin], ["finances", "Finances", :money], ["chat", "Chat", :chat] ]
+     arr + [ ["events", "Events", :calendar], ["stays", "Stays", :home], ["travel", "Travel", :plane], ["finances", "Finances", :money], ["chat", "Chat", :chat] ]
    end %>
 <% members_locals = { vacation: @vacation, is_author: is_author, can_invite: can_invite, can_appoint_guides: can_appoint_guides } %>
 
@@ -298,8 +298,12 @@
 
     <% unless @vacation.preplan? %>
     <%# ---- Events panel ---- %>
-    <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" data-controller="suggestion-filter disclosure-group">
+    <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" data-controller="suggestion-filter disclosure-group view-switch">
       <div class="toolbar flex-wrap sm:flex-nowrap">
+        <div class="segmented">
+          <button type="button" class="segmented-btn active" data-view-switch-target="btn" data-view-name="list" data-action="view-switch#select">List</button>
+          <button type="button" class="segmented-btn" data-view-switch-target="btn" data-view-name="map" data-action="view-switch#select">Map</button>
+        </div>
         <% if @events.any? %>
           <button type="button" aria-label="Collapse all days" title="Collapse all days"
                   data-action="disclosure-group#collapseAll" class="icon-btn h-8 w-8">
@@ -323,17 +327,31 @@
         <% end %>
       </div>
 
-      <% if @events.empty? %>
-        <p class="text-app-muted">Nothing planned yet<%= can_add_content ? (can_manage_events ? ". Add a place (a segment of the trip) or an activity." : ". Suggest a place or activity for the guides to approve.") : "." %></p>
-      <% else %>
-        <%# One chronological timeline: places expand inline into segments,
-            loose activities sit among them as ordinary cards — no separate
-            "unplaced" bucket, since a loose activity is perfectly valid. %>
-        <% top_level = @events.reject(&:parent_id) %>
-        <% children_by_parent = @events.group_by(&:parent_id) %>
-        <%= render "vacations/timeline", events: top_level, manageable: can_manage_events,
-              segments: children_by_parent, vacation: @vacation, can_add: can_add_content %>
-      <% end %>
+      <%# List view: the day-by-day timeline. Places expand inline into segments;
+          loose activities sit among them as ordinary cards. %>
+      <div data-view-switch-target="view" data-view-name="list">
+        <% if @events.empty? %>
+          <p class="text-app-muted">Nothing planned yet<%= can_add_content ? (can_manage_events ? ". Add a place (a segment of the trip) or an activity." : ". Suggest a place or activity for the guides to approve.") : "." %></p>
+        <% else %>
+          <% top_level = @events.reject(&:parent_id) %>
+          <% children_by_parent = @events.group_by(&:parent_id) %>
+          <%= render "vacations/timeline", events: top_level, manageable: can_manage_events,
+                segments: children_by_parent, vacation: @vacation, can_add: can_add_content %>
+        <% end %>
+      </div>
+
+      <%# Map view: every located event + stay plotted (folded in from the old Map tab). %>
+      <div data-view-switch-target="view" data-view-name="map" hidden>
+        <% located_events = @events.select(&:located?) %>
+        <% located_stays = @stays.select(&:located?) %>
+        <% if located_events.any? || located_stays.any? %>
+          <% markers = located_events.map { |e| event_map_marker(e) } + located_stays.map { |s| stay_map_marker(s) } %>
+          <%= render "maps/map", markers: markers, class: "h-[32rem]" %>
+          <p class="text-xs text-app-muted">🟢 Places · 🟠 Activities · 🔵 Stays</p>
+        <% else %>
+          <p class="text-app-muted">No locations pinned yet. Add a place, activity, or stay with a location and it'll show up here.</p>
+        <% end %>
+      </div>
     </div><%# /events panel %>
 
     <%# ---- Stays panel ---- %>
@@ -367,19 +385,6 @@
             </div>
           <% end %>
         </div>
-      <% end %>
-    </div>
-
-    <%# ---- Map panel ---- %>
-    <div data-tabs-target="panel" data-tab-name="map" class="space-y-4" hidden>
-      <% located_events = @events.select(&:located?) %>
-      <% located_stays = @stays.select(&:located?) %>
-      <% if located_events.any? || located_stays.any? %>
-        <% markers = located_events.map { |e| event_map_marker(e) } + located_stays.map { |s| stay_map_marker(s) } %>
-        <%= render "maps/map", markers: markers, class: "h-[32rem]" %>
-        <p class="text-xs text-app-muted">🟢 Places · 🟠 Activities · 🔵 Stays</p>
-      <% else %>
-        <p class="text-app-muted">No locations pinned yet. Add a place, activity, or stay with a location and it'll show up here.</p>
       <% end %>
     </div>
 
@@ -489,7 +494,7 @@
             <% unless @vacation.preplan? %>
               <% more_items << ["summary", "Summary", :check] if @vacation.finished? %>
               <% more_items << ["now", "Now", :clock] if @vacation.on_course? %>
-              <% more_items += [ ["finances", "Finances", :money], ["map", "Map", :pin] ] %>
+              <% more_items += [ ["finances", "Finances", :money] ] %>
             <% end %>
             <% more_items.each do |name, label, ic| %>
               <button type="button" class="section-link w-full" data-tabs-target="tab" data-tab-name="<%= name %>" data-action="tabs#select dialog#close">
