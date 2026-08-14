@@ -29,12 +29,13 @@
           <span class="tl-line absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px"></span>
           <span class="tl-dot <%= unscheduled ? "tl-dot-noon" : "tl-dot-day" %> absolute left-1/2 -translate-x-1/2 top-2.5 h-3 w-3"></span>
         </div>
-        <div class="min-w-0 flex-1 pb-2 flex items-center gap-2">
-          <span class="pt-1.5 text-sm font-semibold <%= "text-app-muted" if unscheduled %>">
+        <div class="min-w-0 flex-1 pb-2 flex items-center gap-3">
+          <span class="pt-1 font-display text-base font-bold <%= "text-app-muted" if unscheduled %>">
             <%= unscheduled ? "Not scheduled" : section[:date].strftime("%A") %>
           </span>
-          <span class="text-xs text-app-muted"><%= pluralize(count, "item") %></span>
-          <span data-disclosure-target="chevron" class="ml-auto block transition-transform rotate-90 text-app-muted">
+          <span class="h-px flex-1 mt-1.5" style="background: var(--surface-border)"></span>
+          <span class="text-xs text-app-muted mt-1"><%= pluralize(count, "item") %></span>
+          <span data-disclosure-target="chevron" class="block transition-transform rotate-90 text-app-muted mt-0.5">
             <%= icon(:chevron, classes: "h-4 w-4") %>
           </span>
         </div>

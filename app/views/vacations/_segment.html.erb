@@ -5,7 +5,7 @@
 <%# Only confirmed items count toward the subtotal, matching the trip's Cost — a
     pending suggestion's price shouldn't inflate it. %>
 <% subtotal = ([ place ] + children).select(&:confirmed?).sum(&:cost_lines_total) %>
-<div id="place-<%= place.id %>" class="app-surface rounded-xl border overflow-hidden <%= "border-dashed" if place.suggested? %>"
+<div id="place-<%= place.id %>" class="app-card overflow-hidden <%= "border-dashed" if place.suggested? %>"
      data-controller="disclosure" aria-expanded="true">
   <div class="flex items-start">
     <div class="min-w-0 flex-1">
@@ -19,8 +19,8 @@
     </button>
   </div>
 
-  <div data-disclosure-target="body">
-    <div class="px-3 pb-1 -mt-1 flex flex-wrap items-center gap-x-3 text-xs text-app-muted">
+  <div data-disclosure-target="body" style="background: color-mix(in oklab, var(--text) 3%, transparent)">
+    <div class="px-3 pt-2 pb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-app-muted">
       <span><%= pluralize(children.size, "activity") %></span>
       <% if subtotal.positive? %>
         <span>· total <%= money(subtotal, vacation) %></span>

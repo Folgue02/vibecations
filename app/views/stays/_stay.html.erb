@@ -1,7 +1,7 @@
 <% manageable = local_assigns.fetch(:manageable, false) %>
 <% can_edit = manageable || (stay.suggested? && stay.suggested_by_id == current_user&.id) %>
 <div id="<%= dom_id(stay) %>" data-suggested="<%= stay.suggested? %>"
-     class="app-surface rounded-xl border overflow-hidden <%= "border-dashed" if stay.suggested? %>">
+     class="app-card overflow-hidden <%= "border-dashed" if stay.suggested? %>">
   <% if stay.main_photo %>
     <%= image_tag stay.main_photo, class: "aspect-[7/2] w-full object-cover" %>
   <% else %>
@@ -11,7 +11,7 @@
   <div class="p-3 flex items-start justify-between gap-2">
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-2">
-        <%= link_to stay.name, stay_path(stay), class: "font-medium hover:underline decoration-1 underline-offset-2" %>
+        <%= link_to stay.name, stay_path(stay), class: "font-display font-bold hover:underline decoration-1 underline-offset-2" %>
         <% if stay.suggested? %>
           <span class="suggestion-chip">Suggested<% if stay.suggested_by %> · <%= stay.suggested_by.display_name %><% end %></span>
         <% end %>
@@ -23,19 +23,21 @@
         </p>
       <% end %>
       <% if stay.located? %><%= render "maps/directions", lat: stay.latitude, lng: stay.longitude %><% end %>
-      <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
-        <%= icon(:clock, classes: "h-4 w-4 shrink-0") %>
-        <span><%= stay.start_date.strftime("%b %-d") %> → <%= stay.end_date.strftime("%b %-d, %Y") %> · <%= pluralize(stay.nights, "night") %></span>
-      </p>
-      <p class="text-sm text-app-muted mt-1">
+
+      <div class="flex flex-wrap items-center gap-2 mt-2 text-sm">
+        <span class="chip">
+          <%= icon(:clock, classes: "h-3.5 w-3.5") %>
+          <%= stay.start_date.strftime("%b %-d") %> → <%= stay.end_date.strftime("%b %-d, %Y") %> · <%= pluralize(stay.nights, "night") %>
+        </span>
         <% if stay.price.present? %>
-          <%= money(stay.total_cost, stay.vacation) %><% if stay.per_day? %> <span class="text-xs">(<%= money(stay.price, stay.vacation) %>/night)</span><% end %>
+          <span class="price-tag"><%= money(stay.total_cost, stay.vacation) %><% if stay.per_day? %> <span class="text-xs text-app-muted font-normal">(<%= money(stay.price, stay.vacation) %>/night)</span><% end %></span>
         <% else %>
-          No price set
+          <span class="text-app-muted">No price set</span>
         <% end %>
-      </p>
+      </div>
+
       <% if stay.description.present? %>
-        <p class="text-sm text-app-muted mt-1"><%= stay.description %></p>
+        <p class="text-sm text-app-muted mt-2"><%= stay.description %></p>
       <% end %>
       <% if !stay.suggested? && (by = added_by(stay)) %>
         <p class="text-sm text-app-muted mt-1 flex items-center gap-1">

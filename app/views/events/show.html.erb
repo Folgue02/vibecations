@@ -7,7 +7,7 @@
 <% can_edit = @event.editable_by?(current_user) %>
 
 <div class="max-w-2xl">
-  <div class="app-surface rounded-2xl border p-6 relative overflow-hidden">
+  <div class="app-card p-6 relative overflow-hidden">
     <div class="pointer-events-none absolute top-1/2 -right-6 -translate-y-1/2 opacity-[0.06] <%= @event.place? ? "text-emerald-600" : "text-amber-600" %>"
          role="img" aria-label="<%= @event.place? ? "Place to visit" : "Activity" %>">
       <%= icon(@event.place? ? :flag : :bolt, classes: "h-40 w-40") %>
@@ -16,7 +16,7 @@
     <div class="relative">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-2xl leading-none"><%= @event.display_emoji %></span>
-        <h1 class="text-2xl font-bold"><%= @event.name %></h1>
+        <h1 class="text-2xl font-bold font-display"><%= @event.name %></h1>
         <span class="suggestion-chip"><%= @event.place? ? "Place" : "Activity" %></span>
         <% if @event.suggested? %>
           <span class="suggestion-chip">Suggested<% if @event.suggested_by %> · <%= @event.suggested_by.display_name %><% end %></span>

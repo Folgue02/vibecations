@@ -299,33 +299,28 @@
     <% unless @vacation.preplan? %>
     <%# ---- Events panel ---- %>
     <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" data-controller="suggestion-filter disclosure-group">
-      <div class="flex items-center justify-between gap-3 flex-wrap">
-        <div class="flex items-center gap-1">
-          <% if @events.any? %>
-            <span class="flex items-center text-app-muted">
-              <button type="button" aria-label="Collapse all days" title="Collapse all days"
-                      data-action="disclosure-group#collapseAll" class="p-1 rounded hover:text-[color:var(--text)]">
-                <%= icon(:chevron, classes: "h-4 w-4 -rotate-90") %>
-              </button>
-              <button type="button" aria-label="Expand all days" title="Expand all days"
-                      data-action="disclosure-group#expandAll" class="p-1 rounded hover:text-[color:var(--text)]">
-                <%= icon(:chevron, classes: "h-4 w-4 rotate-90") %>
-              </button>
-            </span>
+      <div class="toolbar flex-wrap sm:flex-nowrap">
+        <% if @events.any? %>
+          <button type="button" aria-label="Collapse all days" title="Collapse all days"
+                  data-action="disclosure-group#collapseAll" class="icon-btn h-8 w-8">
+            <%= icon(:chevron, classes: "h-4 w-4 -rotate-90") %>
+          </button>
+          <button type="button" aria-label="Expand all days" title="Expand all days"
+                  data-action="disclosure-group#expandAll" class="icon-btn h-8 w-8">
+            <%= icon(:chevron, classes: "h-4 w-4 rotate-90") %>
+          </button>
+        <% end %>
+        <div class="toolbar-spacer"></div>
+        <% if @events.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
+        <% if can_add_content %>
+          <% verb = can_manage_events ? "Add" : "Suggest" %>
+          <%= link_to new_vacation_event_path(@vacation, kind: "place"), class: "btn btn-muted btn-sm" do %>
+            <%= icon(:flag) %> <%= verb %> place
           <% end %>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <% if @events.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
-          <% if can_add_content %>
-            <% verb = can_manage_events ? "Add" : "Suggest" %>
-            <%= link_to new_vacation_event_path(@vacation, kind: "place"), class: "btn btn-muted btn-sm" do %>
-              <%= icon(:flag) %> <%= verb %> place
-            <% end %>
-            <%= link_to new_vacation_event_path(@vacation, kind: "activity"), class: "btn btn-primary btn-sm" do %>
-              <%= icon(:plus) %> <%= verb %> activity
-            <% end %>
+          <%= link_to new_vacation_event_path(@vacation, kind: "activity"), class: "btn btn-primary btn-sm" do %>
+            <%= icon(:plus) %> <%= verb %> activity
           <% end %>
-        </div>
+        <% end %>
       </div>
 
       <% if @events.empty? %>
@@ -343,7 +338,8 @@
 
     <%# ---- Stays panel ---- %>
     <div data-tabs-target="panel" data-tab-name="stays" class="space-y-4" hidden data-controller="suggestion-filter">
-      <div class="flex justify-end items-center gap-2 flex-wrap">
+      <div class="toolbar flex-wrap sm:flex-nowrap">
+        <div class="toolbar-spacer"></div>
         <% if @stays.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
         <% if can_add_content %>
           <%= link_to new_vacation_stay_path(@vacation), class: "btn btn-primary btn-sm" do %>

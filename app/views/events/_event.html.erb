@@ -1,19 +1,15 @@
 <% manageable = local_assigns.fetch(:manageable, false) %>
 <% can_edit = manageable || (event.suggested? && event.suggested_by_id == current_user&.id) %>
-<%# nested: render without the card chrome (border/surface) so it can live inside
-    another container — the place header and the activities within a place card. %>
+<%# nested: render without the card chrome so it can live inside a place segment. %>
 <% nested = local_assigns.fetch(:nested, false) %>
-<% chrome = nested ? "" : "app-surface rounded-xl border #{'border-dashed' if event.suggested?}" %>
+<% chrome = nested ? "" : "app-card #{'border-dashed' if event.suggested?}" %>
 <div id="<%= dom_id(event) %>" data-suggested="<%= event.suggested? %>"
-     class="<%= chrome %> p-3 flex items-start justify-between gap-2 relative overflow-hidden">
-  <div class="pointer-events-none absolute top-1/2 -right-4 -translate-y-1/2 opacity-[0.07] <%= event.place? ? "text-emerald-600" : "text-amber-600" %>"
-       role="img" aria-label="<%= event.place? ? "Place to visit" : "Activity" %>">
-    <%= icon(event.place? ? :flag : :bolt, classes: "h-28 w-28") %>
-  </div>
-  <div class="min-w-0 relative">
+     class="<%= chrome %> p-3 flex items-start gap-3">
+  <div class="act-tile h-11 w-11 shrink-0 text-xl leading-none" role="img"
+       aria-label="<%= event.place? ? "Place to visit" : "Activity" %>"><%= event.display_emoji %></div>
+  <div class="min-w-0 flex-1">
     <div class="flex flex-wrap items-center gap-2">
-      <span class="text-base leading-none"><%= event.display_emoji %></span>
-      <%= link_to event.name, event_path(event), class: "font-medium hover:underline decoration-1 underline-offset-2" %>
+      <%= link_to event.name, event_path(event), class: "font-display font-bold hover:underline decoration-1 underline-offset-2" %>
       <% if event.suggested? %>
         <span class="suggestion-chip">Suggested<% if event.suggested_by %> · <%= event.suggested_by.display_name %><% end %></span>
       <% end %>
@@ -25,6 +21,7 @@
       <% end %>
       <%= out_of_trip_badge(event) %>
     </div>
+
     <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
       <%= icon(:pin, classes: "h-4 w-4 shrink-0") %>
       <% if event.location.present? %>
@@ -34,17 +31,21 @@
       <% end %>
     </p>
     <% if event.located? %><%= render "maps/directions", lat: event.latitude, lng: event.longitude %><% end %>
-    <% if (schedule = event_schedule(event)) %>
-      <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
-        <%= icon(:clock, classes: "h-4 w-4 shrink-0") %><span><%= schedule %></span>
-      </p>
-    <% end %>
-    <% total = event.cost_lines_total %>
-    <p class="text-sm text-app-muted mt-1">
-      <%= total.positive? ? money(total, event.vacation) : "No cost set" %>
-    </p>
+
+    <div class="flex flex-wrap items-center gap-2 mt-2 text-sm">
+      <% if (schedule = event_schedule(event)) %>
+        <span class="chip"><%= icon(:clock, classes: "h-3.5 w-3.5") %> <%= schedule %></span>
+      <% end %>
+      <% total = event.cost_lines_total %>
+      <% if total.positive? %>
+        <span class="price-tag"><%= money(total, event.vacation) %></span>
+      <% else %>
+        <span class="text-app-muted">No cost set</span>
+      <% end %>
+    </div>
+
     <% if event.description.present? %>
-      <p class="text-sm text-app-muted mt-1"><%= event.description %></p>
+      <p class="text-sm text-app-muted mt-2"><%= event.description %></p>
     <% end %>
     <% if !event.suggested? && (by = added_by(event)) %>
       <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
@@ -55,7 +56,7 @@
     <%= render "reactions/summary", reactable: event %>
   </div>
   <% if manageable && event.suggested? %>
-    <div class="flex flex-col gap-1.5 shrink-0 relative">
+    <div class="flex flex-col gap-1.5 shrink-0">
       <%= button_to approve_event_path(event), method: :patch, class: "btn btn-primary btn-sm" do %>
         <%= icon(:check) %> Approve
       <% end %>
@@ -65,7 +66,7 @@
       <% end %>
     </div>
   <% elsif can_edit %>
-    <div class="flex flex-col gap-1.5 shrink-0 relative">
+    <div class="flex flex-col gap-1.5 shrink-0">
       <%= link_to edit_event_path(event), class: "btn btn-muted btn-sm" do %>
         <%= icon(:pencil) %> Edit
       <% end %>
