@@ -1053,5 +1053,24 @@ input:checked + .vibe-chip {
     color: var(--muted);
     opacity: 0.7;
   }
+  textarea.float-input {
+    resize: vertical;
+    min-height: 3rem;
+    line-height: 1.45;
+  }
+  select.float-input {
+    cursor: pointer;
+    /* Native <option> lists render on the OS surface, not ours — keep them legible
+       regardless of theme by pinning the popup colours. */
+    background-color: transparent;
+  }
+  select.float-input option {
+    color: #111;
+    background-color: #fff;
+  }
+  .float-input::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.55;
+  }
 }
 

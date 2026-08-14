@@ -76,9 +76,10 @@ through** but a **full page on direct navigation** (keeps request specs green).
 - [x] **Edit vacation** — hero `Edit` opens the vacation form as a modal/sheet.
 - [x] **Travel plans** — the inline card became a **ticket + Add/Edit-your-travel
       button** that opens a modal (new `new` action/route; upsert = add/edit in one).
-- [ ] **Floating-label fields** — convert the form partials (`events/_form`,
-      `stays/_form`, `vacations/_form`, `travel_plans/_form`) from `app-field`
-      inputs to `.float-field`/`.float-label`/`.float-input`.
+- [x] **Floating-label fields** — all four form partials (`events`, `stays`,
+      `vacations`, `travel_plans`) now use `.float-field` via a `float_field`
+      helper; selects/dates/textarea handled in CSS. Emoji picker + cost-line rows
+      keep their own widget styling. (Auth/settings forms still to get the same.)
 - Deferred by design: **vacation_settings** (big settings page) and **auth**
   (sign-in/up are standalone pages) stay full pages — they get floating labels but
   not modals. **New vacation** stays a page too (it redirects to the new trip).

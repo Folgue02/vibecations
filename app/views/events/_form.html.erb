@@ -1,4 +1,3 @@
-<% field = "mt-1 block w-full rounded-xl border px-3 py-2 app-field" %>
 <% form_url = event.persisted? ? event_path(event) : vacation_events_path(vacation) %>
 <% is_place = event.place? %>
 <%# A place is a date-ranged segment (no timing machinery), so it doesn't need
@@ -33,19 +32,16 @@
     </div>
   </div>
 
-  <div>
-    <%= f.label :name, class: "block text-sm text-app-muted" %>
-    <%= f.text_field :name, class: field, placeholder: (is_place ? "e.g. Rome" : "e.g. Snorkeling") %>
-  </div>
+  <%= float_field f, :name, "Name", placeholder: (is_place ? "e.g. Rome" : "e.g. Snorkeling") %>
 
-  <div class="relative" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
-    <%= f.label :location, "Location (optional)", class: "block text-sm text-app-muted" %>
-    <%= f.text_field :location, placeholder: "e.g. Coral Bay", class: field, autocomplete: "off",
+  <div class="float-field" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
+    <%= f.label :location, "Location (optional)", class: "float-label" %>
+    <%= f.text_field :location, placeholder: "e.g. Coral Bay", class: "float-input", autocomplete: "off",
           data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
     <%= f.hidden_field :latitude, data: { "location-autocomplete-target": "latitude" } %>
     <%= f.hidden_field :longitude, data: { "location-autocomplete-target": "longitude" } %>
     <ul data-location-autocomplete-target="results" hidden
-        class="menu-panel absolute z-20 left-0 right-0 mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
+        class="menu-panel absolute z-20 left-0 right-0 top-full mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
   </div>
 
   <%# Costs: itemised, typed expenses for this item. Any number of lines, each a
@@ -72,33 +68,23 @@
     <%= f.hidden_field :all_day, value: true %>
     <%= f.hidden_field :end_mode, value: "end" %>
     <div class="grid gap-3 sm:grid-cols-2">
-      <div>
-        <%= f.label :start_on, "From", class: "block text-sm text-app-muted" %>
-        <%= f.date_field :start_on, class: field, min: vacation.start_date, max: vacation.end_date,
-              data: { "date-range-target": "start", action: "date-range#sync" } %>
-      </div>
-      <div>
-        <%= f.label :end_on, "To (optional)", class: "block text-sm text-app-muted" %>
-        <%= f.date_field :end_on, class: field, min: vacation.start_date, max: vacation.end_date,
-              data: { "date-range-target": "end", action: "date-range#sync" } %>
-      </div>
+      <%= float_field f, :start_on, "From", :date_field, min: vacation.start_date, max: vacation.end_date,
+            data: { "date-range-target": "start", action: "date-range#sync" } %>
+      <%= float_field f, :end_on, "To (optional)", :date_field, min: vacation.start_date, max: vacation.end_date,
+            data: { "date-range-target": "end", action: "date-range#sync" } %>
     </div>
   <% else %>
     <%# Activity: can be grouped under a place, with flexible timing. %>
     <% places = vacation.events.where(kind: :place, parent_id: nil).where.not(id: event.id).order(:starts_at, :name) %>
     <% if places.any? %>
-      <div>
-        <%= f.label :parent_id, "Part of a place (optional)", class: "block text-sm text-app-muted" %>
-        <%# Each option carries the place's date range so the scheduling inputs can
-            clamp to it (falling back to the trip's range when not in a place). %>
-        <% place_options = places.map { |p|
-             [ p.name, p.id, { "data-start" => p.starts_at&.to_date&.iso8601,
-                               "data-end" => (p.ends_at || p.starts_at)&.to_date&.iso8601 } ] } %>
-        <%= f.select :parent_id,
-              options_for_select(place_options, event.parent_id),
+      <% place_options = places.map { |p|
+           [ p.name, p.id, { "data-start" => p.starts_at&.to_date&.iso8601,
+                             "data-end" => (p.ends_at || p.starts_at)&.to_date&.iso8601 } ] } %>
+      <%= float_field f, :parent_id, "Part of a place (optional)" do %>
+        <%= f.select :parent_id, options_for_select(place_options, event.parent_id),
               { include_blank: "— Not in a place —" },
-              class: field, data: { "event-form-target": "parent", action: "event-form#applyBounds" } %>
-      </div>
+              class: "float-input", data: { "event-form-target": "parent", action: "event-form#applyBounds" } %>
+      <% end %>
     <% end %>
 
     <div class="rounded-xl border app-surface p-3 space-y-3">
@@ -110,50 +96,42 @@
 
       <div class="grid gap-3 sm:grid-cols-2">
         <div>
-          <label class="block text-sm text-app-muted">Starts (optional)</label>
           <div data-event-form-target="timedStart">
-            <%= f.datetime_field :start_at_local, class: field,
+            <%= float_field f, :start_at_local, "Starts (optional)", :datetime_field,
                   data: { "event-form-target": "startTime", action: "event-form#applyBounds" } %>
           </div>
           <div data-event-form-target="dateStart" hidden>
-            <%= f.date_field :start_on, class: field,
+            <%= float_field f, :start_on, "Starts (optional)", :date_field,
                   data: { "event-form-target": "startDate", action: "event-form#applyBounds" } %>
           </div>
         </div>
 
-        <div>
-          <label class="block text-sm text-app-muted">Ends</label>
+        <%= float_field f, :end_mode, "Ends" do %>
           <%= f.select :end_mode,
                 [["No end", "none"], ["Duration", "duration"], ["End time", "end"]],
-                {}, class: field,
+                {}, class: "float-input",
                 data: { "event-form-target": "endMode", action: "event-form#refresh" } %>
-        </div>
+        <% end %>
       </div>
 
       <div data-event-form-target="durationField" hidden>
-        <label class="block text-sm text-app-muted">Duration</label>
-        <div class="flex items-center gap-2">
-          <%= f.number_field :duration_amount, step: "any", min: 0, class: "#{field} max-w-32" %>
-          <span class="text-sm text-app-muted" data-event-form-target="unit">hours</span>
+        <div class="flex items-end gap-2">
+          <%= float_field f, :duration_amount, "Duration", :number_field, step: "any", min: 0, wrapper: "max-w-40" %>
+          <span class="text-sm text-app-muted pb-3" data-event-form-target="unit">hours</span>
         </div>
       </div>
       <div data-event-form-target="timedEnd" hidden>
-        <label class="block text-sm text-app-muted">End time</label>
-        <%= f.datetime_field :end_at_local, class: field,
+        <%= float_field f, :end_at_local, "End time", :datetime_field,
               data: { "event-form-target": "endTime", action: "event-form#applyBounds" } %>
       </div>
       <div data-event-form-target="dateEnd" hidden>
-        <label class="block text-sm text-app-muted">End date</label>
-        <%= f.date_field :end_on, class: field,
+        <%= float_field f, :end_on, "End date", :date_field,
               data: { "event-form-target": "endDate", action: "event-form#applyBounds" } %>
       </div>
     </div>
   <% end %>
 
-  <div>
-    <%= f.label :description, "Notes (optional)", class: "block text-sm text-app-muted" %>
-    <%= f.text_area :description, rows: 2, class: field %>
-  </div>
+  <%= float_field f, :description, "Notes (optional)", :text_area, rows: 2 %>
 
   <% noun = is_place ? "place" : "activity" %>
   <% suggesting = !vacation.manages_events?(current_user) || params[:suggest].present? %>

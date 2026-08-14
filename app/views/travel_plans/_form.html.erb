@@ -2,7 +2,6 @@
     leg) + optional time + geocoded place. Rendered inside the travel modal (which
     supplies the card chrome + heading). Local: vacation, travel_plan. %>
 <% plan = travel_plan %>
-<% field = "block w-full rounded-xl border px-3 py-2 app-field text-sm" %>
 <% if plan.errors.any? %>
   <div class="rounded-xl border p-3 text-sm mb-4 flash-alert"><%= plan.errors.full_messages.to_sentence %></div>
 <% end %>
@@ -15,16 +14,17 @@
         <%= icon(:plane, classes: "h-4 w-4 #{'rotate-90' if leg == :arrival}") %> <%= label %>
       </p>
       <div class="grid grid-cols-2 gap-2">
-        <%= f.date_field "#{leg}_on", class: field %>
-        <%= f.time_field "#{leg}_time", class: field %>
+        <%= float_field f, :"#{leg}_on", "Date", :date_field %>
+        <%= float_field f, :"#{leg}_time", "Time", :time_field %>
       </div>
-      <div class="relative" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
-        <%= f.text_field "#{leg}_place", placeholder: "Place (optional)", autocomplete: "off", class: field,
+      <div class="float-field" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
+        <%= f.label "#{leg}_place", "Place (optional)", class: "float-label" %>
+        <%= f.text_field "#{leg}_place", class: "float-input", autocomplete: "off",
               data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
         <%= f.hidden_field "#{leg}_latitude", data: { "location-autocomplete-target": "latitude" } %>
         <%= f.hidden_field "#{leg}_longitude", data: { "location-autocomplete-target": "longitude" } %>
         <ul data-location-autocomplete-target="results" hidden
-            class="menu-panel absolute z-20 left-0 right-0 mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
+            class="menu-panel absolute z-20 left-0 right-0 top-full mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
       </div>
     </div>
   <% end %>
