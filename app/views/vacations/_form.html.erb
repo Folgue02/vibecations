@@ -1,5 +1,5 @@
 <% preplan = local_assigns.fetch(:preplan, false) %>
-<%= form_with model: vacation, class: "space-y-4" do |f| %>
+<%= form_with model: vacation, id: "vacation-form", class: "space-y-4" do |f| %>
   <%= hidden_field_tag :mode, "preplan" if preplan %>
   <% if vacation.errors.any? %>
     <div class="rounded-xl border p-4 text-sm flash-alert">
@@ -49,12 +49,27 @@
     </fieldset>
   <% end %>
 
-  <div class="flex items-center gap-2 pt-1">
-    <%= f.button class: "btn btn-primary" do %>
-      <%= icon(vacation.persisted? ? :save : :check) %> <%= vacation.persisted? ? "Save vacation" : (preplan ? "Create idea" : "Create vacation") %>
+<% end %>
+
+<%# Actions live outside the form: button_to renders its own <form>, which can't
+    nest inside another. The submit button reaches back via form="vacation-form".
+    On an existing trip the secondary action is Delete (the modal's own ✕ closes
+    it, so a Cancel button would be redundant); on a new one it's Cancel. %>
+<div class="flex items-center gap-2 pt-4">
+  <button type="submit" form="vacation-form" class="btn btn-primary">
+    <%= icon(vacation.persisted? ? :save : :check) %> <%= vacation.persisted? ? "Save vacation" : (preplan ? "Create idea" : "Create vacation") %>
+  </button>
+  <% if vacation.persisted? %>
+    <%# turbo_frame: "_top" — deleting redirects to the vacations list, so it must
+        break out of the #modal frame instead of rendering inside it. %>
+    <%= button_to vacation, method: :delete, class: "btn btn-danger",
+          form: { data: { turbo_frame: "_top",
+                          turbo_confirm: "Delete “#{vacation.name}” and all its events, stays and travel? This can't be undone." } } do %>
+      <%= icon(:trash) %> Delete vacation
     <% end %>
-    <%= link_to (vacation.persisted? ? vacation : vacations_path), class: "btn btn-ghost" do %>
+  <% else %>
+    <%= link_to vacations_path, class: "btn btn-ghost" do %>
       <%= icon(:x) %> Cancel
     <% end %>
-  </div>
-<% end %>
+  <% end %>
+</div>

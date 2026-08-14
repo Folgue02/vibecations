@@ -87,10 +87,6 @@
             <%= link_to edit_vacation_path(@vacation), class: "hero-btn", title: "Edit", data: { turbo_frame: "modal" } do %>
               <%= icon(:pencil) %><span class="hidden sm:inline">Edit</span>
             <% end %>
-            <%= button_to @vacation, method: :delete, class: "hero-btn", title: "Delete",
-                  form: { data: { turbo_confirm: "Delete this vacation and all its events?" } } do %>
-              <%= icon(:trash) %>
-            <% end %>
           <% end %>
           <% if @warnings.any? %>
             <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
