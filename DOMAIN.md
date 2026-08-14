@@ -159,6 +159,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - **Lock the itinerary when the trip starts** (`lock_itinerary_when_started`,
   default **off**) — events and stays become read-only once on course (via
   `itinerary_editable?`).
+- **Lock travel when the trip starts** (`lock_travel_when_started`, default
+  **off**) — members' arrival/departure plans become read-only once on course
+  (via `travel_editable?`).
 - **Allow suggestions** (`allow_suggestions`, default **on**) — when off, only
   managers add content; tourists can't propose (gates `can_add_content?` for
   non-managers).
@@ -384,6 +387,22 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - The **only** phase difference is the cost breakdown: in **preplan** a dateless
   idea trip has no itinerary, so Cost is $0 and the donut, budget bar, and
   per-person split don't render — leaving Budget + Funds + pledges.
+
+## Arrivals & departures
+
+- A **Travel** tab lets members share when (and optionally where) they arrive and
+  head home. A **`TravelPlan`** (one per user per trip) holds an optional
+  **arrival** and **departure** leg; each leg needs a **day**, with an optional
+  **time** and an optional **geocoded place** (same location autocomplete as
+  events). It's entirely optional.
+- Only the **owner** sets/edits/clears their own plan (`create` is an upsert on
+  your own record). Editing follows `travel_editable?` — available planning
+  onward (not preplan, which has no dates), until finished, and — if the trip
+  locks travel on start — not while on course.
+- The tab shows **your own as an inline editable card** and everyone else's as
+  read-only **boarding-pass tickets** (avatar + name, Arrival — ✈ — Departure).
+  Members who set nothing simply don't appear. Dates are **soft** — no range
+  validation, no warnings.
 
 ## Chat
 

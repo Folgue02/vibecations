@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_13_205910) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_13_215822) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -222,6 +222,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_205910) do
     t.index ["vacation_id"], name: "index_stays_on_vacation_id"
   end
 
+  create_table "travel_plans", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.decimal "arrival_latitude", precision: 10, scale: 6
+    t.decimal "arrival_longitude", precision: 10, scale: 6
+    t.date "arrival_on"
+    t.string "arrival_place"
+    t.time "arrival_time"
+    t.datetime "created_at", null: false
+    t.decimal "departure_latitude", precision: 10, scale: 6
+    t.decimal "departure_longitude", precision: 10, scale: 6
+    t.date "departure_on"
+    t.string "departure_place"
+    t.time "departure_time"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.bigint "vacation_id", null: false
+    t.index ["user_id"], name: "index_travel_plans_on_user_id"
+    t.index ["vacation_id", "user_id"], name: "index_travel_plans_on_vacation_id_and_user_id", unique: true
+    t.index ["vacation_id"], name: "index_travel_plans_on_vacation_id"
+  end
+
   create_table "users", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.boolean "accepts_friend_requests", default: true, null: false
     t.string "bio", limit: 300
@@ -255,6 +275,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_205910) do
     t.integer "invite_policy", default: 1, null: false
     t.boolean "lock_finances_when_started", default: true, null: false
     t.boolean "lock_itinerary_when_started", default: false, null: false
+    t.boolean "lock_travel_when_started", default: false, null: false
     t.string "name", null: false
     t.boolean "reactions_enabled", default: true, null: false
     t.date "start_date"
@@ -317,6 +338,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_13_205910) do
   add_foreign_key "stays", "users", column: "created_by_id"
   add_foreign_key "stays", "users", column: "suggested_by_id", on_delete: :nullify
   add_foreign_key "stays", "vacations"
+  add_foreign_key "travel_plans", "users"
+  add_foreign_key "travel_plans", "vacations"
   add_foreign_key "vacations", "users", column: "author_id"
   add_foreign_key "visions", "users", column: "proposed_by_id"
   add_foreign_key "visions", "vacations"

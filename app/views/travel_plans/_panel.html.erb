@@ -1,0 +1,24 @@
+<%# The Travel tab: when members arrive and head home. Your own is an inline
+    editable card; everyone else's are read-only boarding-pass tickets. Locals:
+    vacation, travel_plans (preloaded with users). %>
+<% mine = travel_plans.find { |t| t.user_id == current_user.id } %>
+<% others = travel_plans.reject { |t| t.user_id == current_user.id } %>
+<% can_edit = vacation.travel_editable? && vacation.participant?(current_user) %>
+
+<section class="space-y-4">
+  <p class="text-sm text-app-muted">When people are arriving and heading home — optional, set yours if you like.</p>
+
+  <% if can_edit %>
+    <%= render "travel_plans/form", vacation: vacation, travel_plan: (mine || vacation.travel_plans.build(user: current_user)) %>
+  <% elsif mine %>
+    <%= render "travel_plans/ticket", plan: mine, you: true %>
+  <% end %>
+
+  <% if others.any? %>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <%= render partial: "travel_plans/ticket", collection: others, as: :plan %>
+    </div>
+  <% elsif mine.nil? && !can_edit %>
+    <p class="text-app-muted text-sm">No travel shared yet.</p>
+  <% end %>
+</section>

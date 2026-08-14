@@ -31,6 +31,7 @@ class VacationsController < ApplicationController
     @stays = @vacation.stays
                       .includes(:suggested_by, { photos_attachments: :blob }, reactions: { user: { avatar_attachment: :blob } })
                       .order(:start_date)
+    @travel_plans = @vacation.travel_plans.includes(user: { avatar_attachment: :blob }).order(:arrival_on)
   end
 
   def new

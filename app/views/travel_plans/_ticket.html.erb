@@ -1,0 +1,37 @@
+<%# A member's travel as a read-only boarding pass: passenger header, then
+    Arrival — ✈ — Departure. Locals: plan, you (optional bool). %>
+<% you = local_assigns.fetch(:you, false) %>
+<div class="app-surface rounded-xl border overflow-hidden">
+  <div class="flex items-center gap-2 px-4 py-2 border-b" style="border-color: var(--surface-border)">
+    <%= user_avatar(plan.user, classes: "h-7 w-7 text-xs") %>
+    <span class="font-medium truncate"><%= plan.user.display_name %></span>
+    <% if you %><span class="suggestion-chip">You</span><% end %>
+  </div>
+
+  <div class="flex items-stretch">
+    <% [ [ :arrival, "Arrival" ], [ :departure, "Departure" ] ].each_with_index do |(leg, label), i| %>
+      <% if i == 1 %>
+        <div class="flex items-center px-1 text-app-muted border-l border-dashed" style="border-color: var(--surface-border)">
+          <%= icon(:plane, classes: "h-5 w-5 rotate-90") %>
+        </div>
+      <% end %>
+      <% on = plan.public_send("#{leg}_on") %>
+      <% at = plan.public_send("#{leg}_time") %>
+      <% place = plan.public_send("#{leg}_place") %>
+      <div class="flex-1 min-w-0 p-4 <%= "text-right" if i == 1 %>">
+        <p class="text-xs text-app-muted mb-1"><%= label %></p>
+        <% if on %>
+          <p class="font-semibold"><%= on.strftime("%a, %b %-d") %></p>
+          <% if at %><p class="text-sm text-app-muted"><%= at.strftime("%H:%M") %></p><% end %>
+          <% if place.present? %>
+            <p class="text-sm text-app-muted flex items-center gap-1 <%= "justify-end" if i == 1 %>">
+              <%= icon(:pin, classes: "h-3.5 w-3.5 shrink-0") %> <span class="truncate"><%= place %></span>
+            </p>
+          <% end %>
+        <% else %>
+          <p class="text-sm italic text-app-muted">Not set</p>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

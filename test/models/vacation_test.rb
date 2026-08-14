@@ -105,6 +105,23 @@ class VacationTest < ActiveSupport::TestCase
     assert_not @vacation.itinerary_editable?
   end
 
+  test "travel_editable? follows the phase and the lock setting" do
+    @vacation.save!
+    assert @vacation.travel_editable? # planning
+
+    @vacation.update!(status: :preplan)
+    assert_not @vacation.travel_editable? # no dates yet
+
+    @vacation.update!(status: :on_course, lock_travel_when_started: false)
+    assert @vacation.travel_editable?
+
+    @vacation.update!(lock_travel_when_started: true)
+    assert_not @vacation.travel_editable? # locked on course
+
+    @vacation.update!(status: :finished)
+    assert_not @vacation.travel_editable? # finished is read-only
+  end
+
   test "can_add_content? needs suggestions enabled for non-managers" do
     @vacation.save!
     carol = users(:carol)

@@ -13,6 +13,8 @@ class Vacation < ApplicationRecord
   has_many :cost_lines, as: :costable, dependent: :destroy
   # What each member pledges toward the trip (the shared pot); one per user.
   has_many :pledges, dependent: :destroy
+  # Members' arrival/departure plans; one per user.
+  has_many :travel_plans, dependent: :destroy
   has_many :conversations, dependent: :destroy
   # Preplan proposals: candidate date ranges and trip "visions" the group votes on.
   has_many :date_proposals, dependent: :destroy
@@ -101,6 +103,13 @@ class Vacation < ApplicationRecord
   # lock_finances_when_started.
   def finances_editable?
     editable? && !(on_course? && lock_finances_when_started?)
+  end
+
+  # Members set their arrival/departure once the trip has dates (planning
+  # onward), until it's finished — and, if the trip locks travel on start, not
+  # while on course. (Trip setting: lock_travel_when_started.)
+  def travel_editable?
+    editable? && !preplan? && !(on_course? && lock_travel_when_started?)
   end
 
   # Calendar days the trip spans. Uses end_date when present; otherwise falls

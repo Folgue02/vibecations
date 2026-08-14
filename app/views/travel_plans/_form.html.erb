@@ -1,0 +1,46 @@
+<%# Your own travel: an inline editable card with an Arrival and a Departure leg,
+    each a day (required for the leg) + optional time + geocoded place. Local:
+    vacation, travel_plan. %>
+<% plan = travel_plan %>
+<% field = "block w-full rounded-xl border px-3 py-2 app-field text-sm" %>
+<div class="rounded-2xl border-2 p-4" style="border-color: var(--accent)">
+  <div class="flex items-center gap-2 mb-4">
+    <%= user_avatar(current_user, classes: "h-6 w-6 text-xs") %>
+    <h4 class="font-semibold text-sm">Your travel</h4>
+  </div>
+
+  <%= form_with(**(plan.persisted? ? { model: plan } : { url: vacation_travel_plans_path(vacation), scope: :travel_plan }),
+        id: "your-travel", class: "grid gap-5 sm:grid-cols-2") do |f| %>
+    <% [ [ :arrival, "Arrival" ], [ :departure, "Departure" ] ].each do |leg, label| %>
+      <div class="space-y-2">
+        <p class="text-xs font-semibold text-app-muted flex items-center gap-1.5">
+          <%= icon(:plane, classes: "h-4 w-4 #{'rotate-90' if leg == :arrival}") %> <%= label %>
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <%= f.date_field "#{leg}_on", class: field %>
+          <%= f.time_field "#{leg}_time", class: field %>
+        </div>
+        <div class="relative" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
+          <%= f.text_field "#{leg}_place", placeholder: "Place (optional)", autocomplete: "off", class: field,
+                data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
+          <%= f.hidden_field "#{leg}_latitude", data: { "location-autocomplete-target": "latitude" } %>
+          <%= f.hidden_field "#{leg}_longitude", data: { "location-autocomplete-target": "longitude" } %>
+          <ul data-location-autocomplete-target="results" hidden
+              class="menu-panel absolute z-20 left-0 right-0 mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+
+  <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
+    <button type="submit" form="your-travel" class="btn btn-primary btn-sm">
+      <%= icon(:save) %> Save travel
+    </button>
+    <% if plan.persisted? %>
+      <%= button_to travel_plan_path(plan), method: :delete, class: "btn btn-ghost btn-sm",
+            form: { data: { turbo_confirm: "Clear your travel?" } } do %>
+        <%= icon(:trash, classes: "h-4 w-4") %> Clear
+      <% end %>
+    <% end %>
+  </div>
+</div>

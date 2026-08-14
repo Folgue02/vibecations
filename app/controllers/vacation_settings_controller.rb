@@ -26,7 +26,7 @@ class VacationSettingsController < ApplicationController
 
   def settings_params
     params.require(:vacation).permit(
-      :lock_finances_when_started, :lock_itinerary_when_started,
+      :lock_finances_when_started, :lock_itinerary_when_started, :lock_travel_when_started,
       :allow_suggestions, :reactions_enabled, :anonymous_pledges, :currency,
       :invite_policy, :guides_manage_lifecycle, :guides_appoint_guides
     )
