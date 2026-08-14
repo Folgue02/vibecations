@@ -2,6 +2,9 @@
 <% can_edit = manageable || (event.suggested? && event.suggested_by_id == current_user&.id) %>
 <%# nested: render without the card chrome so it can live inside a place segment. %>
 <% nested = local_assigns.fetch(:nested, false) %>
+<%# disclosure_toggle: render an inline chevron after the name that toggles an
+    ancestor `disclosure` controller (used by place segments instead of a column). %>
+<% disclosure_toggle = local_assigns.fetch(:disclosure_toggle, false) %>
 <% chrome = nested ? "" : "app-card #{'border-dashed' if event.suggested?}" %>
 <div id="<%= dom_id(event) %>" data-suggested="<%= event.suggested? %>"
      class="<%= chrome %> p-3 flex items-start gap-3">
@@ -10,6 +13,14 @@
   <div class="min-w-0 flex-1">
     <div class="flex flex-wrap items-center gap-2">
       <%= link_to event.name, event_path(event), class: "font-display font-bold hover:underline decoration-1 underline-offset-2" %>
+      <% if disclosure_toggle %>
+        <button type="button" data-action="disclosure#toggle" aria-label="Show or hide activities"
+                class="shrink-0 -my-1 p-1 text-app-muted hover:text-[color:var(--text)]">
+          <span data-disclosure-target="chevron" class="block transition-transform rotate-90">
+            <%= icon(:chevron, classes: "h-4 w-4") %>
+          </span>
+        </button>
+      <% end %>
       <% if event.suggested? %>
         <span class="suggestion-chip">Suggested<% if event.suggested_by %> · <%= event.suggested_by.display_name %><% end %></span>
       <% end %>
@@ -55,24 +66,26 @@
 
     <%= render "reactions/summary", reactable: event %>
   </div>
+  <%# Actions: icon-only row on phones to reclaim width; labelled column on sm+. %>
   <% if manageable && event.suggested? %>
-    <div class="flex flex-col gap-1.5 shrink-0">
-      <%= button_to approve_event_path(event), method: :patch, class: "btn btn-primary btn-sm" do %>
-        <%= icon(:check) %> Approve
+    <div class="flex sm:flex-col gap-1.5 shrink-0">
+      <%= button_to approve_event_path(event), method: :patch, class: "btn btn-primary btn-sm", title: "Approve" do %>
+        <%= icon(:check) %><span class="hidden sm:inline">Approve</span>
       <% end %>
-      <%= button_to event_path(event), method: :delete, class: "btn btn-muted btn-sm",
+      <%= button_to event_path(event), method: :delete, class: "btn btn-muted btn-sm", title: "Reject",
             form: { data: { turbo_confirm: "Dismiss this suggestion?" } } do %>
-        <%= icon(:x) %> Reject
+        <%= icon(:x) %><span class="hidden sm:inline">Reject</span>
       <% end %>
     </div>
   <% elsif can_edit %>
-    <div class="flex flex-col gap-1.5 shrink-0">
-      <%= link_to edit_event_path(event), class: "btn btn-muted btn-sm" do %>
-        <%= icon(:pencil) %> Edit
+    <% remove_label = event.suggested? ? "Withdraw" : "Remove" %>
+    <div class="flex sm:flex-col gap-1.5 shrink-0">
+      <%= link_to edit_event_path(event), class: "btn btn-muted btn-sm", title: "Edit" do %>
+        <%= icon(:pencil) %><span class="hidden sm:inline">Edit</span>
       <% end %>
-      <%= button_to event_path(event), method: :delete, class: "btn btn-danger btn-sm",
+      <%= button_to event_path(event), method: :delete, class: "btn btn-danger btn-sm", title: remove_label,
             form: { data: { turbo_confirm: event_delete_confirm(event) } } do %>
-        <%= icon(:trash) %> <%= event.suggested? ? "Withdraw" : "Remove" %>
+        <%= icon(:trash) %><span class="hidden sm:inline"><%= remove_label %></span>
       <% end %>
     </div>
   <% end %>
