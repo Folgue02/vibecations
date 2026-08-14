@@ -71,6 +71,11 @@ being underway, to finished.
   optional banner photo, a start date (required except in **preplan**), and an
   optional end date (open-ended trips are allowed). End date, if set, must be ≥
   start date.
+- The trip page opens with a full-bleed **hero banner** (banner photo or an
+  accent gradient) holding the status/date pills, title, description and member
+  avatar-stack. On desktop the description sits permanently under the title; on
+  mobile it's hidden until you **tap the title**, which unfurls it inside the
+  banner (scrollable) and tucks the avatars away.
 - **Two ways to create one** (buttons on the vacations index): **"New vacation"**
   (dates + description now → starts in *planning*, the normal flow) or **"Start an
   idea"** (dateless → starts in *preplan*, where the group decides dates and a

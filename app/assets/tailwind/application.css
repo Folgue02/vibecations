@@ -739,6 +739,61 @@ input:checked + .vibe-chip {
       linear-gradient(150deg, var(--accent), var(--accent-hover));
   }
 
+  /* Disco-Elysium-style title reveal. On mobile the hero overlay is a grid whose
+     rows animate: collapsed, the top spacer (row 1) fills and the description (row
+     3) is 0fr, so pills+title+avatars sit at the bottom; open, the spacer
+     collapses (title rises to just under the top buttons), the description fills
+     (row 3 → 1fr) and the avatars collapse away. On desktop the overlay is a flex
+     row and the description shows permanently under the title. */
+  .hero-overlay {
+    min-height: 0;
+  }
+  .hero-reveal {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 0.25rem;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .hero-chevron {
+    transform: rotate(90deg);
+    transition: transform 0.3s ease;
+  }
+  .hero-avatars {
+    max-height: 6rem;
+    transition: max-height 0.35s ease, opacity 0.3s ease, margin 0.35s ease;
+  }
+  @media (max-width: 1023.98px) {
+    .hero-overlay {
+      grid-template-rows: 1fr auto 0fr auto;
+      transition: grid-template-rows 0.4s ease;
+    }
+    [data-hero-open="true"] .hero-overlay {
+      grid-template-rows: 0fr auto 1fr auto;
+    }
+    [data-hero-open="true"] .hero-reveal {
+      margin-top: 0.5rem;
+      opacity: 1;
+    }
+    [data-hero-open="true"] .hero-chevron {
+      transform: rotate(-90deg);
+    }
+    [data-hero-open="true"] .hero-avatars {
+      max-height: 0;
+      margin-top: -0.75rem;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+  }
+  @media (min-width: 1024px) {
+    .hero-reveal {
+      opacity: 1;
+      max-height: 9rem;
+    }
+  }
+
   /* ---- Cards + tiles --------------------------------------------------- */
   .app-card {
     background-color: var(--surface);
