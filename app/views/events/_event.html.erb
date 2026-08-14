@@ -33,6 +33,7 @@
         <span class="truncate italic opacity-70">No location given</span>
       <% end %>
     </p>
+    <% if event.located? %><%= render "maps/directions", lat: event.latitude, lng: event.longitude %><% end %>
     <% if (schedule = event_schedule(event)) %>
       <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
         <%= icon(:clock, classes: "h-4 w-4 shrink-0") %><span><%= schedule %></span>

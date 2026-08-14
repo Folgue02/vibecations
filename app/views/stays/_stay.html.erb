@@ -22,6 +22,7 @@
           <%= icon(:pin, classes: "h-4 w-4 shrink-0") %><span class="truncate"><%= stay.address %></span>
         </p>
       <% end %>
+      <% if stay.located? %><%= render "maps/directions", lat: stay.latitude, lng: stay.longitude %><% end %>
       <p class="text-sm text-app-muted mt-1 flex items-center gap-1">
         <%= icon(:clock, classes: "h-4 w-4 shrink-0") %>
         <span><%= stay.start_date.strftime("%b %-d") %> → <%= stay.end_date.strftime("%b %-d, %Y") %> · <%= pluralize(stay.nights, "night") %></span>

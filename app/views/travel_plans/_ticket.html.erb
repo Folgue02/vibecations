@@ -28,6 +28,10 @@
               <%= icon(:pin, classes: "h-3.5 w-3.5 shrink-0") %> <span class="truncate"><%= place %></span>
             </p>
           <% end %>
+          <% if plan.public_send("#{leg}_located?") %>
+            <%= render "maps/directions", lat: plan.public_send("#{leg}_latitude"),
+                  lng: plan.public_send("#{leg}_longitude"), align: (i == 1 ? "end" : "start") %>
+          <% end %>
         <% else %>
           <p class="text-sm italic text-app-muted">Not set</p>
         <% end %>

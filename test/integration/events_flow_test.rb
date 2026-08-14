@@ -8,6 +8,17 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     @beach = vacations(:beach) # author: alice, member: bob
   end
 
+  test "a located event's page offers external directions links" do
+    event = @beach.events.create!(name: "Colosseum", kind: :activity,
+                                  location: "Rome", latitude: 41.89, longitude: 12.49)
+    sign_in @bob
+    get event_path(event)
+    assert_response :success
+    assert_select "a[target=?][href=?]", "_blank",
+      "https://www.google.com/maps/dir/?api=1&destination=41.89,12.49"
+    assert_select "a[title=?]", "Directions in Waze"
+  end
+
   test "the new event page renders for a participant" do
     sign_in @bob
     get new_vacation_event_path(@beach)

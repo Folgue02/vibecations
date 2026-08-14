@@ -1,0 +1,17 @@
+<%# Turn-by-turn directions to a set of coordinates, as compact per-app icon chips
+    (Google Maps / Apple Maps / Waze). Renders nothing without coordinates.
+    Locals: lat, lng; optional align ("end" to right-align). %>
+<% urls = directions_urls(lat, lng) %>
+<% if urls.any? %>
+  <div class="mt-1 flex items-center gap-1.5 <%= "justify-end" if local_assigns[:align] == "end" %>">
+    <% MapsHelper::DIRECTIONS_APPS.each do |app| %>
+      <%= link_to urls[app[:key]], target: "_blank", rel: "noopener",
+            title: "Directions in #{app[:name]}", aria: { label: "Directions in #{app[:name]}" },
+            class: "inline-flex items-center justify-center h-6 w-6 rounded-md border link-accent hover:opacity-80",
+            style: "border-color: var(--surface-border)" do %>
+        <%= content_tag :svg, app[:path].html_safe, class: "h-3.5 w-3.5", viewBox: app[:box],
+              fill: "currentColor", xmlns: "http://www.w3.org/2000/svg", "aria-hidden": "true" %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
