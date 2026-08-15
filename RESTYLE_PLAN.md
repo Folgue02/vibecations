@@ -104,7 +104,11 @@ Verified: zero `app-card` / `font-display` usage in each of these.
   grid, and a proper empty state. `Vacation#participant_list` + index preloads keep
   the avatars N+1-free.
 - **Friends** — `friendships/index`.
-- **DM inbox** — `conversations/index`; **chat bubbles** — `messages/_message`.
+- [x] ~~**DM inbox** + **chat bubbles**~~ — DONE: real bubbles (`.bubble`,
+  `.msg.is-own` applied client-side via the `own-message` controller + a
+  `current-user-id` meta tag, since broadcasts render identical HTML for
+  everyone), centred `.system-line` pills, and a restyled inbox with avatars,
+  previews and an empty state.
 - **Profiles** — `users/*`.
 - **Auth** — `devise/sessions|registrations|passwords`, plus `pages` (landing).
 - **Settings** — `settings/*`, `vacation_settings/edit`.

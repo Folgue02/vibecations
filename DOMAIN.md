@@ -434,6 +434,11 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   shell** (sidebar, hero and member rail stay put) via a Turbo frame, with a
   **Threads** button to step back to the list. Opening a channel URL directly —
   and every direct message — still renders the standalone conversation page.
+- Messages render as **chat bubbles**: yours sit right in the accent colour (no
+  avatar or name — you know who you are), everyone else's sit left with their
+  avatar and name; **system lines** are centred muted pills. Since a message is
+  rendered once and broadcast to everyone (outside any request), "is this mine?"
+  is decided **client-side** from a `current-user-id` meta tag.
 - **Direct messages** are private 1:1 conversations on a separate **Messages**
   page (navbar icon). You can start one with a **friend** or **anyone you share
   a trip with** (buttons on the Friends page and a trip's member list); the same

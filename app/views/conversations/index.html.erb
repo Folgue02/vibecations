@@ -1,36 +1,50 @@
 <% content_for :title, "Messages" %>
 <% breadcrumb "Messages" %>
 
-<h1 class="text-2xl font-bold mb-6 flex items-center gap-2">
-  <%= icon(:chat, classes: "h-6 w-6") %> Messages
-</h1>
+<div class="mb-6">
+  <h1 class="font-display text-3xl font-extrabold tracking-tight">Messages</h1>
+  <p class="text-app-muted text-sm mt-1">Your private conversations with friends and travel companions.</p>
+</div>
 
 <div class="max-w-2xl">
   <% if @conversations.empty? %>
-    <p class="text-app-muted">No direct messages yet. Start one from a friend on your
-      <%= link_to "Friends", friendships_path, class: "link-accent" %> page or from a trip's members.</p>
+    <div class="app-card p-10 text-center">
+      <div class="act-tile mx-auto h-14 w-14 text-2xl leading-none" aria-hidden="true">💬</div>
+      <h2 class="font-display text-xl font-bold mt-4">No messages yet</h2>
+      <p class="text-app-muted text-sm mt-1 max-w-sm mx-auto">
+        Start one from a friend on your Friends page, or from a trip's member list.
+      </p>
+      <div class="mt-5">
+        <%= link_to friendships_path, class: "btn btn-primary" do %>
+          <%= icon(:users) %> Go to Friends
+        <% end %>
+      </div>
+    </div>
   <% else %>
-    <ul class="app-divide rounded-2xl border app-surface">
+    <ul class="app-card app-divide overflow-hidden">
       <% @conversations.each do |conversation| %>
         <% other = conversation.other_participant(current_user) %>
         <% last = @last_messages[conversation.id] %>
         <li>
-          <%= link_to conversation_path(conversation), class: "flex items-center gap-3 p-4 hover:opacity-80" do %>
-            <%= user_avatar(other, classes: "h-9 w-9 text-sm shrink-0") if other %>
+          <%= link_to conversation_path(conversation), class: "flex items-center gap-3 p-4 transition hover:bg-[color-mix(in_oklab,var(--text)_5%,transparent)]" do %>
+            <%= user_avatar(other, classes: "h-11 w-11 text-sm shrink-0") if other %>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="font-medium truncate"><%= other ? name_with_code(other) : "Direct message" %></span>
+                <span class="font-display font-bold truncate"><%= other ? name_with_code(other) : "Direct message" %></span>
                 <% if conversation.locked? %>
-                  <span class="text-xs text-app-muted shrink-0">· locked</span>
+                  <span class="chip shrink-0">Locked</span>
                 <% end %>
-                <span class="ml-auto"><%= unread_badge(@unread[conversation.id]) %></span>
+                <span class="ml-auto shrink-0"><%= unread_badge(@unread[conversation.id]) %></span>
               </div>
               <% if last %>
-                <p class="text-xs text-app-muted truncate">
+                <p class="text-sm text-app-muted truncate mt-0.5">
                   <% if last.user_id == current_user.id %>You: <% end %><%= message_body_html(last) %>
                 </p>
+              <% else %>
+                <p class="text-sm text-app-muted italic mt-0.5">No messages yet</p>
               <% end %>
             </div>
+            <%= icon(:chevron, classes: "h-4 w-4 shrink-0 text-app-muted") %>
           <% end %>
         </li>
       <% end %>

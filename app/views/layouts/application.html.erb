@@ -12,6 +12,9 @@
         updates the page smoothly in place instead of a hard reload. %>
     <meta name="turbo-refresh-method" content="morph">
     <meta name="turbo-refresh-scroll" content="preserve">
+    <%# Chat messages are broadcast to everyone with identical HTML, so "is this
+        mine?" can only be decided client-side (see the own-message controller). %>
+    <% if user_signed_in? %><meta name="current-user-id" content="<%= current_user.id %>"><% end %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 

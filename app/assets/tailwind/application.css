@@ -321,6 +321,63 @@ body { font-family: var(--font-body); }
     background-color: var(--surface-border);
   }
 
+  /* Chat bubbles. Your own sit right in the accent colour; everyone else's sit
+     left on a surface. The tail corner is squared off toward the speaker. */
+  .bubble {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0.5rem 0.8rem;
+    border-radius: 1.1rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .bubble-other {
+    background-color: color-mix(in oklab, var(--text) 8%, transparent);
+    border: 1px solid var(--surface-border);
+    border-top-left-radius: 0.35rem;
+    color: var(--text);
+  }
+  .bubble {
+    text-align: left;
+  }
+  /* Your own messages: flipped to the right, avatar and name dropped (you know
+     who you are), bubble in the accent colour. .is-own is added client-side. */
+  .msg.is-own {
+    flex-direction: row-reverse;
+  }
+  .msg.is-own .msg-avatar,
+  .msg.is-own .msg-author {
+    display: none;
+  }
+  .msg.is-own .msg-body {
+    text-align: right;
+  }
+  .msg.is-own .bubble {
+    background-color: var(--accent);
+    color: var(--on-accent);
+    border-color: transparent;
+    border-top-left-radius: 1.1rem;
+    border-top-right-radius: 0.35rem;
+  }
+  /* Mentions default to the accent colour, which would vanish inside an accent
+     bubble — carry the bubble's own colour there instead. */
+  .msg.is-own .bubble .mention {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  /* A muted, centred log line ("Alice added the stay …"). */
+  .system-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 9999px;
+    background-color: color-mix(in oklab, var(--text) 5%, transparent);
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
   /* @mention chips inside chat messages. */
   .mention {
     color: var(--accent);
