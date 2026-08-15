@@ -9,7 +9,7 @@ class TravelPlansTest < ApplicationSystemTestCase
   test "a member sets their arrival via the modal and it persists" do
     visit vacation_path(@beach)
     click_button "Travel"
-    click_link "Add your travel"
+    click_link "Add your arrival & departure"
     assert_selector "dialog[open]"
 
     # Native date/time inputs are locale-sensitive to typed keys, so set the ISO
@@ -27,7 +27,7 @@ class TravelPlansTest < ApplicationSystemTestCase
 
     # Persisted: reopening the modal shows what was saved, and it can be cleared.
     click_button "Travel"
-    click_link "Edit your travel"
+    click_link "Edit your arrival & departure"
     assert_field "travel_plan[arrival_on]", with: "2026-08-02"
     assert_button "Clear"
   end

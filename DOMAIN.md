@@ -351,14 +351,14 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - Any location with coordinates (events, stays, and both travel-plan legs) offers
   turn-by-turn **directions** to the coordinates in **Google Maps / Apple Maps /
   Waze** (`MapsHelper#directions_urls`). These surface two ways:
-  - On **event and stay itinerary cards**, the location is a button that opens a
-    **modal** (`maps/directions_modal`) with a Leaflet map of the point and
-    full-width "Open in …" buttons for each app — keeping the app icons off the card.
-  - Elsewhere (travel tickets, event/stay detail pages, and **Leaflet marker
-    popups**) the same links render inline as compact **directions chips**
-    (`maps/directions`). The icons are monochrome (`currentColor`, so they theme
-    correctly): Google Maps & Waze from Simple Icons (CC0), Apple Maps a neutral
-    map glyph.
+  - **Every location in the app is clickable** — itinerary cards, stay and event
+    detail pages, and both travel-ticket legs. Clicking opens a **modal**
+    (`maps/directions_modal`) with a Leaflet map of the point and full-width
+    "Open in …" buttons for each app.
+  - **Leaflet marker popups** still render the links inline as compact
+    **directions chips** (`maps/directions`). The icons are monochrome
+    (`currentColor`, so they theme correctly): Google Maps & Waze from Simple
+    Icons (CC0), Apple Maps a neutral map glyph.
   Free-typed places with no coordinates show neither.
 
 ## Expenses & finances

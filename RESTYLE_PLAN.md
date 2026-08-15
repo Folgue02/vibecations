@@ -97,8 +97,9 @@ but a **full page on direct navigation**.
 - [x] **New `sunset` theme** — coral `#F1866A` accent on a dark dusk sky.
 - [x] Swept all themes on the trip page.
 
-### 3. Screens still on the old language (none of the restyle applied)
-Verified: zero `app-card` / `font-display` usage in each of these.
+### 3. Screens still on the old language — DONE except the landing page
+Every page now uses the display face for headings and `.app-card` surfaces; the
+only non-display heading left in the app is on the parked landing page.
 - [x] ~~**Dashboard**~~ — DONE: Sora heading, immersive trip cards (`.trip-card`,
   `.trip-card-scrim`, status pill, dates, avatar stack via `.avatar-ring`), 3-up
   grid, and a proper empty state. `Vacation#participant_list` + index preloads keep
@@ -114,8 +115,8 @@ Verified: zero `app-card` / `font-display` usage in each of these.
 - [x] ~~**Profiles**~~ — DONE: accent `.profile-cover` with an overlapping avatar,
   Sora name, vibe tags as accent chips, `.stat-tile` figures and status badges on
   shared trips.
-- **Landing page** — `pages` (parked by request; auth forms themselves already have
-  floating labels and `.app-card`).
+- **Landing page** — `pages/home` (parked for the future; the auth forms
+  themselves already have floating labels and `.app-card`).
 - [x] ~~**Settings**~~ — DONE: Sora page headers with subtitles, `.app-card`
   sections, display-size friend code, sticky settings nav; trip settings likewise.
 - [x] ~~**Trip sub-panels**~~ — DONE: dates/vision/lifecycle/preplan card and the

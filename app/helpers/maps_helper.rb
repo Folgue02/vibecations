@@ -22,6 +22,15 @@ module MapsHelper
       directions: marker_directions(event.latitude, event.longitude) }
   end
 
+  # A travel plan's arrival or departure leg (+leg+ is :arrival or :departure).
+  def travel_map_marker(plan, leg)
+    lat = plan.public_send("#{leg}_latitude")
+    lng = plan.public_send("#{leg}_longitude")
+    { lat: lat, lng: lng, color: "#0ea5e9", emoji: leg == :arrival ? "🛬" : "🛫",
+      label: plan.public_send("#{leg}_place").presence || leg.to_s.capitalize,
+      directions: marker_directions(lat, lng) }
+  end
+
   def stay_map_marker(stay)
     { lat: stay.latitude, lng: stay.longitude, label: stay.name, url: stay_path(stay),
       color: "#4f46e5", emoji: "🛏️", directions: marker_directions(stay.latitude, stay.longitude) }

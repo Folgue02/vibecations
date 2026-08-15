@@ -92,7 +92,7 @@
             <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
               <div class="p-5 space-y-4">
                 <div class="flex items-center justify-between">
-                  <h3 class="text-lg font-semibold flex items-center gap-2">
+                  <h3 class="font-display text-lg font-bold flex items-center gap-2">
                     <%= icon(:warning, classes: "h-5 w-5") %> Warnings
                   </h3>
                   <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
@@ -504,7 +504,7 @@
         <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
           <div class="p-5 space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-lg font-semibold">New thread</h3>
+              <h3 class="font-display text-lg font-bold">New thread</h3>
               <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close">
                 <%= icon(:x, classes: "h-5 w-5") %>
               </button>
@@ -553,7 +553,7 @@
         <dialog data-dialog-target="dialog" data-action="click->dialog#clickOutside" class="app-modal">
           <div class="p-4 space-y-1">
             <div class="flex items-center justify-between mb-2">
-              <h3 class="text-lg font-semibold">More</h3>
+              <h3 class="font-display text-lg font-bold">More</h3>
               <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close"><%= icon(:x, classes: "h-5 w-5") %></button>
             </div>
             <% more_items = [] %>

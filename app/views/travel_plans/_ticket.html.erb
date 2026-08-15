@@ -8,29 +8,35 @@
     <% if you %><span class="suggestion-chip">You</span><% end %>
   </div>
 
-  <div class="flex items-stretch">
+  <%# The two legs split the card exactly in half; the dashed divider sits on that
+      midpoint with the plane centred on it. The line is drawn as two segments
+      (above and below) so the icon sits in a real gap — no background masking,
+      which would break on translucent surfaces. %>
+  <div class="relative flex items-stretch">
+    <div class="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 flex flex-col items-center">
+      <span class="w-px flex-1 border-l border-dashed" style="border-color: var(--surface-border)"></span>
+      <span class="py-1.5 text-app-muted"><%= icon(:plane, classes: "h-5 w-5 rotate-90") %></span>
+      <span class="w-px flex-1 border-l border-dashed" style="border-color: var(--surface-border)"></span>
+    </div>
     <% [ [ :arrival, "Arrival" ], [ :departure, "Departure" ] ].each_with_index do |(leg, label), i| %>
-      <% if i == 1 %>
-        <div class="flex items-center px-1 text-app-muted border-l border-dashed" style="border-color: var(--surface-border)">
-          <%= icon(:plane, classes: "h-5 w-5 rotate-90") %>
-        </div>
-      <% end %>
       <% on = plan.public_send("#{leg}_on") %>
       <% at = plan.public_send("#{leg}_time") %>
       <% place = plan.public_send("#{leg}_place") %>
-      <div class="flex-1 min-w-0 p-4 <%= "text-right" if i == 1 %>">
+      <div class="flex-1 min-w-0 p-4 <%= i == 1 ? "text-right pl-7" : "pr-7" %>">
         <p class="text-xs text-app-muted mb-1"><%= label %></p>
         <% if on %>
           <p class="font-semibold"><%= on.strftime("%a, %b %-d") %></p>
           <% if at %><p class="text-sm text-app-muted"><%= at.strftime("%H:%M") %></p><% end %>
-          <% if place.present? %>
+          <%# A located leg opens the map modal; otherwise it's just the text. %>
+          <% if plan.public_send("#{leg}_located?") %>
+            <%= render "maps/directions_modal", lat: plan.public_send("#{leg}_latitude"),
+                  lng: plan.public_send("#{leg}_longitude"),
+                  label: place.presence || label, markers: [ travel_map_marker(plan, leg) ],
+                  align: (i == 1 ? "end" : "start") %>
+          <% elsif place.present? %>
             <p class="text-sm text-app-muted flex items-center gap-1 <%= "justify-end" if i == 1 %>">
               <%= icon(:pin, classes: "h-3.5 w-3.5 shrink-0") %> <span class="truncate"><%= place %></span>
             </p>
-          <% end %>
-          <% if plan.public_send("#{leg}_located?") %>
-            <%= render "maps/directions", lat: plan.public_send("#{leg}_latitude"),
-                  lng: plan.public_send("#{leg}_longitude"), align: (i == 1 ? "end" : "start") %>
           <% end %>
         <% else %>
           <p class="text-sm italic text-app-muted">Not set</p>

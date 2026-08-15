@@ -7,10 +7,14 @@
       markers   – marker hashes for the map (e.g. [event_map_marker(event)]) %>
 <% urls = directions_urls(lat, lng) %>
 <% if urls.any? %>
-  <div class="mt-1" data-controller="dialog">
+  <% align_end = local_assigns[:align] == "end" %>
+  <%# icon: false where the surrounding layout already shows a pin (the detail
+      pages' definition lists), so it isn't doubled. %>
+  <% show_icon = local_assigns.fetch(:icon, true) %>
+  <div class="<%= "mt-1" if show_icon %> <%= "flex justify-end" if align_end %>" data-controller="dialog">
     <button type="button" data-action="dialog#open" title="View on map"
             class="group flex items-center gap-1 max-w-full text-left text-sm text-app-muted hover:text-[color:var(--text)]">
-      <%= icon(:pin, classes: "h-4 w-4 shrink-0") %>
+      <% if show_icon %><%= icon(:pin, classes: "h-4 w-4 shrink-0") %><% end %>
       <span class="truncate group-hover:underline decoration-1 underline-offset-2"><%= label %></span>
     </button>
 

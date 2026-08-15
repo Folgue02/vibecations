@@ -98,6 +98,7 @@
         <div>
           <div data-event-form-target="timedStart">
             <%= float_field f, :start_at_local, "Starts (optional)", :datetime_field,
+                  include_seconds: false, step: 60,
                   data: { "event-form-target": "startTime", action: "event-form#applyBounds" } %>
           </div>
           <div data-event-form-target="dateStart" hidden>
@@ -122,6 +123,7 @@
       </div>
       <div data-event-form-target="timedEnd" hidden>
         <%= float_field f, :end_at_local, "End time", :datetime_field,
+              include_seconds: false, step: 60,
               data: { "event-form-target": "endTime", action: "event-form#applyBounds" } %>
       </div>
       <div data-event-form-target="dateEnd" hidden>

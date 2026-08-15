@@ -29,8 +29,12 @@
         <div class="flex items-start gap-2">
           <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
           <dd>
-            <%= @event.location.presence || content_tag(:span, "No location given", class: "italic text-app-muted") %>
-            <% if @event.located? %><%= render "maps/directions", lat: @event.latitude, lng: @event.longitude %><% end %>
+            <% if @event.located? %>
+              <%= render "maps/directions_modal", lat: @event.latitude, lng: @event.longitude,
+                    label: @event.location.presence || @event.name, markers: [ event_map_marker(@event) ], icon: false %>
+            <% else %>
+              <%= @event.location.presence || content_tag(:span, "No location given", class: "italic text-app-muted") %>
+            <% end %>
           </dd>
         </div>
         <% if (schedule = event_schedule(@event)) %>

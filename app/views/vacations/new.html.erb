@@ -3,7 +3,7 @@
 <% breadcrumb "Vacations", vacations_path %>
 <% breadcrumb preplan ? "New idea" : "New vacation" %>
 
-<h1 class="text-2xl font-bold mb-2"><%= preplan ? "Start a trip idea" : "New vacation" %></h1>
+<h1 class="font-display text-2xl font-extrabold mb-2"><%= preplan ? "Start a trip idea" : "New vacation" %></h1>
 <% if preplan %>
   <p class="text-app-muted mb-6 text-sm max-w-xl">No dates or description yet — just name it and invite people. You'll all propose and vote on the dates and the trip's vision, then lock them in to start planning.</p>
 <% else %>

@@ -35,7 +35,7 @@
       <section class="app-card overflow-hidden">
         <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color: var(--surface-border)">
           <%= icon(section[:icon], classes: "h-4 w-4 text-app-muted") %>
-          <h2 class="font-semibold text-sm"><%= section[:title] %></h2>
+          <h2 class="font-display font-bold text-sm"><%= section[:title] %></h2>
         </div>
         <div class="app-divide">
           <% if section[:title] == "Finances" %>
@@ -62,7 +62,7 @@
     <section class="app-card overflow-hidden">
       <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color: var(--surface-border)">
         <%= icon(:users, classes: "h-4 w-4 text-app-muted") %>
-        <h2 class="font-semibold text-sm">Members &amp; roles</h2>
+        <h2 class="font-display font-bold text-sm">Members &amp; roles</h2>
       </div>
       <div class="app-divide">
         <div class="p-4">

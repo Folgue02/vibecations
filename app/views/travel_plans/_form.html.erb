@@ -7,7 +7,7 @@
 <% end %>
 
 <%= form_with(**(plan.persisted? ? { model: plan } : { url: vacation_travel_plans_path(vacation), scope: :travel_plan }),
-      id: "your-travel", class: "grid gap-5 sm:grid-cols-2") do |f| %>
+      id: "your-travel", class: "grid gap-5") do |f| %>
   <% [ [ :arrival, "Arrival" ], [ :departure, "Departure" ] ].each do |leg, label| %>
     <div class="space-y-2">
       <p class="text-xs font-semibold text-app-muted flex items-center gap-1.5">
@@ -15,7 +15,7 @@
       </p>
       <div class="grid grid-cols-2 gap-2">
         <%= float_field f, :"#{leg}_on", "Date", :date_field %>
-        <%= float_field f, :"#{leg}_time", "Time", :time_field %>
+        <%= float_field f, :"#{leg}_time", "Time", :time_field, include_seconds: false, step: 60 %>
       </div>
       <div class="float-field" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
         <%= f.label "#{leg}_place", "Place (optional)", class: "float-label" %>
