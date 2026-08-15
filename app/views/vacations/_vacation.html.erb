@@ -1,21 +1,47 @@
-<%= link_to vacation, class: "block rounded-2xl border app-surface overflow-hidden hover:shadow-lg transition" do %>
-  <% if vacation.banner_photo.attached? %>
-    <%= image_tag vacation.banner_photo, class: "h-32 w-full object-cover" %>
-  <% else %>
-    <div class="h-32 w-full banner-gradient"></div>
-  <% end %>
-  <div class="p-4">
-    <div class="flex items-center gap-2 flex-wrap">
-      <h3 class="font-semibold"><%= vacation.name %></h3>
-      <% if vacation.preplan? %><%= vacation_status_badge(vacation) %><% end %>
+<%# A trip card for the dashboard: banner (or accent gradient) with the title and
+    status over it, then the dates and who's going. %>
+<% participants = vacation.participant_list %>
+<%= link_to vacation, class: "trip-card group" do %>
+  <div class="trip-card-media">
+    <% if vacation.banner_photo.attached? %>
+      <%= image_tag vacation.banner_photo, class: "trip-card-photo absolute inset-0 h-full w-full object-cover" %>
+    <% else %>
+      <div class="absolute inset-0 trip-hero-fallback"></div>
+      <div class="absolute -right-2 -top-10 font-display font-extrabold leading-none pointer-events-none select-none"
+           style="font-size: 8rem; color: rgba(255,255,255,0.14)" aria-hidden="true"><%= vacation.name.first.upcase %></div>
+    <% end %>
+    <div class="trip-card-scrim"></div>
+
+    <div class="absolute top-3 left-3">
+      <%= vacation_status_hero_chip(vacation) %>
     </div>
-    <p class="text-sm text-app-muted">
-      <% if vacation.start_date %>
-        <%= vacation.start_date.strftime("%b %-d, %Y") %>
-        <% if vacation.end_date %> – <%= vacation.end_date.strftime("%b %-d, %Y") %><% end %>
-      <% else %>
-        Dates to be decided
+
+    <div class="absolute inset-x-0 bottom-0 p-4 text-white">
+      <h3 class="font-display font-extrabold text-xl leading-tight line-clamp-2" style="text-wrap: balance"><%= vacation.name %></h3>
+    </div>
+  </div>
+
+  <div class="p-3.5 flex items-center justify-between gap-3">
+    <span class="text-sm text-app-muted flex items-center gap-1.5 min-w-0">
+      <%= icon(:calendar, classes: "h-4 w-4 shrink-0") %>
+      <span class="truncate">
+        <% if vacation.start_date %>
+          <%= vacation.start_date.strftime("%b %-d") %><% if vacation.end_date %> – <%= vacation.end_date.strftime("%b %-d, %Y") %><% else %>, <%= vacation.start_date.year %><% end %>
+        <% else %>
+          Dates to be decided
+        <% end %>
+      </span>
+    </span>
+
+    <span class="flex items-center gap-2 shrink-0" title="<%= pluralize(participants.size, "person") %> going">
+      <span class="flex -space-x-2">
+        <% participants.first(3).each do |p| %>
+          <%= user_avatar(p, classes: "avatar-ring h-6 w-6 text-[10px]") %>
+        <% end %>
+      </span>
+      <% if participants.size > 3 %>
+        <span class="text-xs text-app-muted">+<%= participants.size - 3 %></span>
       <% end %>
-    </p>
+    </span>
   </div>
 <% end %>

@@ -1,9 +1,12 @@
 <% content_for :title, "Vacations" %>
 
-<div class="flex items-center justify-between mb-6">
-  <h1 class="text-2xl font-bold">Your vacations</h1>
+<div class="flex flex-wrap items-end justify-between gap-3 mb-7">
+  <div>
+    <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">Your trips</h1>
+    <p class="text-app-muted text-sm mt-1">Plan them together, from the first idea to the last day.</p>
+  </div>
   <div class="flex items-center gap-2">
-    <%= link_to new_vacation_path(mode: "preplan"), class: "btn btn-ghost" do %>
+    <%= link_to new_vacation_path(mode: "preplan"), class: "btn btn-muted" do %>
       <%= icon(:bolt) %> Start an idea
     <% end %>
     <%= link_to new_vacation_path, class: "btn btn-primary" do %>
@@ -13,7 +16,7 @@
 </div>
 
 <% if @invitations.any? %>
-  <div class="mb-8 rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+  <div class="mb-8 app-card p-4 flex flex-wrap items-center justify-between gap-3">
     <span class="flex items-center gap-2">
       <%= icon(:mail, classes: "h-5 w-5 link-accent") %>
       You've been invited to <%= pluralize(@invitations.size, "vacation") %>.
@@ -24,17 +27,33 @@
   </div>
 <% end %>
 
-<% if @vacations.empty? %>
-  <p class="text-app-muted">You haven't created any vacations yet.</p>
+<% if @vacations.empty? && @joined_vacations.empty? %>
+  <div class="app-card p-10 text-center">
+    <div class="act-tile mx-auto h-14 w-14 text-2xl leading-none" aria-hidden="true">🧳</div>
+    <h2 class="font-display text-xl font-bold mt-4">No trips yet</h2>
+    <p class="text-app-muted text-sm mt-1 max-w-sm mx-auto">
+      Start a vacation when you know the dates, or kick off an idea and let the group vote on when to go.
+    </p>
+    <div class="flex flex-wrap items-center justify-center gap-2 mt-5">
+      <%= link_to new_vacation_path, class: "btn btn-primary" do %>
+        <%= icon(:plus) %> New vacation
+      <% end %>
+      <%= link_to new_vacation_path(mode: "preplan"), class: "btn btn-muted" do %>
+        <%= icon(:bolt) %> Start an idea
+      <% end %>
+    </div>
+  </div>
 <% else %>
-  <div class="grid gap-4 sm:grid-cols-2">
-    <%= render @vacations %>
-  </div>
-<% end %>
+  <% if @vacations.any? %>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <%= render @vacations %>
+    </div>
+  <% end %>
 
-<% if @joined_vacations.any? %>
-  <h2 class="text-xl font-semibold mt-10 mb-4">Trips you're a member of</h2>
-  <div class="grid gap-4 sm:grid-cols-2">
-    <%= render @joined_vacations %>
-  </div>
+  <% if @joined_vacations.any? %>
+    <h2 class="font-display text-xl font-bold mt-10 mb-4">Trips you're a member of</h2>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <%= render @joined_vacations %>
+    </div>
+  <% end %>
 <% end %>

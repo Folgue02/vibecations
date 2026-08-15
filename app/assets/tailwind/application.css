@@ -998,6 +998,62 @@ input:checked + .vibe-chip {
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }
+  /* Card scrim: like the hero's, but without its dissolve-into-the-page stop —
+     a card ends on its own edge, so that stop would show as a pale band. */
+  .trip-card-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top,
+      rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.55) 34%, rgba(0, 0, 0, 0.12) 68%, rgba(0, 0, 0, 0.22) 100%);
+  }
+
+  /* Overlapping avatar stack: a halo in the card colour so the discs separate. */
+  .avatar-ring {
+    box-shadow: 0 0 0 2px var(--bg-base);
+  }
+
+  /* Dashboard trip card: a photo (or accent gradient) with the title over it,
+     lifting slightly on hover. Shares the hero's scrim/fallback classes. */
+  .trip-card {
+    display: block;
+    border-radius: 1.15rem;
+    border: 1px solid var(--surface-border);
+    background-color: var(--surface);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    overflow: hidden;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .trip-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--accent) 45%, var(--surface-border));
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+  }
+  .trip-card-media {
+    position: relative;
+    isolation: isolate;
+    height: 11rem;
+    overflow: hidden;
+  }
+  .trip-card:hover .trip-card-photo {
+    transform: scale(1.04);
+  }
+  .trip-card-photo {
+    transition: transform 0.35s ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .trip-card,
+    .trip-card-photo {
+      transition: none;
+    }
+    .trip-card:hover {
+      transform: none;
+    }
+    .trip-card:hover .trip-card-photo {
+      transform: none;
+    }
+  }
+
   /* Gradient emoji tile for an activity/place (no photos on events). */
   .act-tile {
     display: flex;

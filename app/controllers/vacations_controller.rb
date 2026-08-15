@@ -5,8 +5,12 @@ class VacationsController < ApplicationController
   before_action :require_lifecycle_manager, only: [ :start, :finish, :revert_to_planning, :reopen ]
 
   def index
-    @vacations = current_user.vacations.order(start_date: :desc)
+    # Preloaded so each card can show its banner and member avatars without an
+    # N+1 (see Vacation#participant_list).
+    preloads = [ :author, { memberships: :user }, { banner_photo_attachment: :blob } ]
+    @vacations = current_user.vacations.includes(*preloads).order(start_date: :desc)
     @joined_vacations = current_user.joined_vacations
+                                    .includes(*preloads)
                                     .where.not(author_id: current_user.id)
                                     .order(start_date: :desc)
     @invitations = current_user.pending_vacation_invitations

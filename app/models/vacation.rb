@@ -205,6 +205,13 @@ class Vacation < ApplicationRecord
     User.where(id: [ author_id, *member_ids ]).distinct
   end
 
+  # Same set as +participants+, but built from the already-loaded associations so
+  # a list of vacations can render member avatars without a query per row (the
+  # index preloads :author and memberships: :user).
+  def participant_list
+    ([ author ] + memberships.select(&:accepted?).map(&:user)).compact.uniq
+  end
+
   # The always-present General channel, created on first use.
   def general_conversation
     conversations.find_or_create_by!(kind: :general)

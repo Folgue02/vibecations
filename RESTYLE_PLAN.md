@@ -99,7 +99,10 @@ but a **full page on direct navigation**.
 
 ### 3. Screens still on the old language (none of the restyle applied)
 Verified: zero `app-card` / `font-display` usage in each of these.
-- **Dashboard** — `vacations/index` + `_vacation` card (the app's front door).
+- [x] ~~**Dashboard**~~ — DONE: Sora heading, immersive trip cards (`.trip-card`,
+  `.trip-card-scrim`, status pill, dates, avatar stack via `.avatar-ring`), 3-up
+  grid, and a proper empty state. `Vacation#participant_list` + index preloads keep
+  the avatars N+1-free.
 - **Friends** — `friendships/index`.
 - **DM inbox** — `conversations/index`; **chat bubbles** — `messages/_message`.
 - **Profiles** — `users/*`.
