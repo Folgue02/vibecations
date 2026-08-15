@@ -1,4 +1,6 @@
 class VacationsController < ApplicationController
+  include TripPage
+
   before_action :set_vacation, only: [ :show, :edit, :update, :destroy, :start, :finish, :revert_to_planning, :reopen, :begin_planning ]
   before_action :require_participant, only: :show
   before_action :require_author, only: [ :edit, :update, :destroy, :begin_planning ]
@@ -17,25 +19,7 @@ class VacationsController < ApplicationController
   end
 
   def show
-    @general_conversation = @vacation.general_conversation
-    @threads = @vacation.threads.includes(:created_by)
-    @chat_unread = ConversationRead.unread_counts(current_user, [ @general_conversation.id, *@threads.map(&:id) ])
-    @warnings = VacationWarnings.new(@vacation)
-    @pledges = @vacation.pledges.includes(user: { avatar_attachment: :blob })
-
-    if @vacation.preplan?
-      @date_proposals = @vacation.date_proposals.includes(:proposed_by, votes: :user).order(:start_date)
-      @visions = @vacation.visions.includes(:proposed_by, votes: :user).order(:created_at)
-      return
-    end
-
-    @events = @vacation.events
-                       .includes(:suggested_by, :children, :parent, :cost_lines, reactions: { user: { avatar_attachment: :blob } })
-                       .order(Arel.sql("starts_at IS NULL, starts_at ASC"))
-    @stays = @vacation.stays
-                      .includes(:suggested_by, { photos_attachments: :blob }, reactions: { user: { avatar_attachment: :blob } })
-                      .order(:start_date)
-    @travel_plans = @vacation.travel_plans.includes(user: { avatar_attachment: :blob }).order(:arrival_on)
+    load_trip_page(@vacation)
   end
 
   def new

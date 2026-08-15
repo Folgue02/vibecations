@@ -20,6 +20,7 @@ when an operation isn't naturally *one* record's responsibility.
 
 **Concerns (`app/models/concerns/`) own behaviour shared by unrelated models.**
 Two models needing the same capability is the trigger; one model isn't.
+`app/controllers/concerns/` does the same for controllers — see below.
 
 **Permission questions belong on `Vacation`.** It exposes the vocabulary the rest
 of the app asks in — `participant?`, `manages_events?`, `can_add_content?`,
@@ -48,6 +49,24 @@ changing the file — and keep it true afterwards.
 | `Reactable` | reactions; the model supplies a `REACTIONS` catalog + its own `reactable?(user)` timing rule | Event, Stay |
 | `Votable` | single-choice voting (one vote per user per kind per trip) | DateProposal, Vision |
 | `ImageValidatable` | server-side type/size checks — the client cropper is UX only, a request can bypass it | User, Vacation, Stay |
+
+## Controller concerns
+
+| Concern | Gives | Used by |
+|---|---|---|
+| `TripPage` | `load_trip_page(vacation)` — every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads). Lets another controller answer with the **trip page itself** — `load_trip_page(@event.vacation)` + `render template: "vacations/show"` — instead of a standalone page. | `VacationsController#show` |
+
+**Opening a dialog server-side: `@modal`.** The layout's `#modal` turbo-frame
+renders an overlay when a controller sets
+
+```ruby
+@modal = { partial: "events/detail", locals: { event: @event }, title: @event.title }
+```
+
+and an empty frame otherwise. The partial goes through `shared/_modal`, so there
+is exactly one dialog implementation for both the Turbo-loaded and the
+server-rendered case. It **must** be an ivar: with `render template: "…"`, a
+`content_for :modal` set inside that template is silently dropped.
 
 ## The model graph's non-obvious bits
 

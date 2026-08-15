@@ -165,6 +165,11 @@ Marker popups keep the inline `maps/_directions` chips.
 
 ### Rails
 
+- **`content_for` is dead across `render template:`.** When controller A answers
+  with another controller's template (`render template: "vacations/show"`), a
+  `content_for :modal` set inside that template never reaches the layout — no
+  dialog, no error. Drive the layout slot from an ivar instead (`@modal`, see
+  CODE_MAP).
 - **`time_field` / `datetime_field` emit seconds** (`09:30:00.000`), which makes
   browsers show a seconds spinner. Pass `include_seconds: false, step: 60`.
 - **Preloading for rosters**: `Vacation#participants` queries per call. Use
