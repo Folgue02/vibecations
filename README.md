@@ -33,7 +33,7 @@ The app runs at **http://localhost:3000**. With the seed data, sign in as
 > starts the Tailwind watcher, so new CSS classes compile as you save.
 
 **Port 3306 already in use?** A local (Homebrew) MariaDB clashes with the Docker
-one — stop it, or remap `DB_PORT` in `.env`. See [SETUP.md](SETUP.md) for database
+one — stop it, or remap `DB_PORT` in `.env`. See [docs/SETUP.md](docs/SETUP.md) for database
 management and troubleshooting.
 
 ## Everyday commands
@@ -47,12 +47,19 @@ bin/brakeman             # security scan
 
 ## Documentation
 
-- **[DOMAIN.md](DOMAIN.md)** — the living spec: what each module of the app does
-  now, module by module. **Start here** to understand the product.
-- **[PRACTICES.md](PRACTICES.md)** — development conventions and workflow.
-- **[SETUP.md](SETUP.md)** — detailed environment setup, database management, and
+Everything lives in [`docs/`](docs); [`CLAUDE.md`](CLAUDE.md) is the entry point
+for AI agents (conventions, verification workflow, doc index).
+
+- **[docs/DOMAIN.md](docs/DOMAIN.md)** — the living spec: what each module of the
+  app does now. **Start here** to understand the product.
+- **[docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)** — the design vision, theme
+  tokens and component classes. Read before touching a view.
+- **[docs/UI_PATTERNS.md](docs/UI_PATTERNS.md)** — how the front end is wired
+  (Turbo modals, form helpers, chat) and the gotchas that already bit us.
+- **[docs/VACATION_LIFECYCLE.md](docs/VACATION_LIFECYCLE.md)** — the trip
+  lifecycle (Preplan → Planning → On course → Finished) in depth.
+- **[docs/PRACTICES.md](docs/PRACTICES.md)** — development conventions.
+- **[docs/SETUP.md](docs/SETUP.md)** — environment setup, database management,
   troubleshooting.
-- **[VACATION_LIFECYCLE.md](VACATION_LIFECYCLE.md)** — the trip lifecycle
-  (Preplan → Planning → On course → Finished) in depth.
-- **[PROJECT.md](PROJECT.md)** — the original founding vision (kept as history;
-  prefer `DOMAIN.md` where the two disagree).
+- **[docs/history/](docs/history)** — finished plans and the founding spec, kept
+  for context. **Not current truth** — prefer `docs/DOMAIN.md`.

@@ -1,5 +1,8 @@
 # Vacation Planner
 
+> **History.** The original founding spec, kept for context. Superseded by
+> [`../DOMAIN.md`](../DOMAIN.md) — prefer that where the two disagree.
+
 ## Vision
 A platform where users create groups for vacations and plan their ideas together: places to visit, activities, and expenses, organized into separate trips with defined members.
 

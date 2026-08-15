@@ -1,5 +1,7 @@
 # Vacation settings — tracking doc
 
+> **History.** Shipped. The permanent spec is in [`../DOMAIN.md`](../DOMAIN.md).
+
 > Working plan for the trip-level settings feature on this branch. **Temporary** —
 > delete when it lands. Permanent spec goes in `DOMAIN.md`.
 

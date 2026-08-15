@@ -1,0 +1,97 @@
+# Design system
+
+How Vibecations looks and why. Read this before touching any view or stylesheet.
+The behaviour spec lives in [DOMAIN.md](DOMAIN.md); the implementation patterns
+in [UI_PATTERNS.md](UI_PATTERNS.md).
+
+## The vision
+
+**Bold, immersive, travel-magazine** (Airbnb-ish), **phone-first**. The app is a
+quiet guide: *"you gather, I guide"*. Content is the hero — chrome recedes.
+
+Decisions already made. Don't relitigate them without a reason:
+
+- **Type** — self-hosted **Sora** (display) + **Plus Jakarta Sans** (body), in
+  `public/fonts/`, exposed as `--font-display` / `--font-body`. Headings use
+  `.font-display`; body text inherits.
+- **Nav** — desktop **top bar** (global) + **left section sidebar** (per-trip) +
+  **right members rail**; mobile a **contextual bottom bar**
+  (Events · Stays · Travel · Chat · More).
+- **Trip page** — a full-bleed **hero** with the photo bleeding to the edges and
+  dissolving into the page; sections are a sidebar, not tabs.
+- **Imagery** is reserved for the **hero**, **stays** and **dashboard cards**.
+  Everywhere else is type + tokens.
+- **Forms** are **floating-label** fields inside **modals / bottom-sheets**.
+- **Map** is a List/Map toggle inside Events, not its own section.
+
+## The styling contract
+
+**Never hardcode a colour.** Every theme (`light`, `dark`, `sakura`,
+`dark_sakura`, `tropical`, `deep_sea`, `sunset`) defines the same token set in
+`app/assets/tailwind/application.css`, selected by `[data-theme]` on `<html>`:
+
+```
+--bg-base --app-bg --text --muted --surface --surface-border
+--field --field-border --accent --accent-hover --on-accent
+--success --warning --danger
+```
+
+Views style themselves through **semantic component classes**, not raw utilities:
+
+| Class | Use |
+|---|---|
+| `app-card` | the standard frosted surface (border + blur + radius) |
+| `app-field`, `float-field` / `float-label` / `float-input` | inputs |
+| `app-check` | checkboxes |
+| `btn` + `btn-primary` / `btn-ghost` / `btn-muted` / `btn-danger` | buttons |
+| `chip`, `chip-accent`, `price-tag`, `suggestion-chip`, `role-badge`, `nav-count` | small labels |
+| `trip-card`, `trip-card-scrim` | dashboard trip cards |
+| `trip-hero`, `trip-hero-scrim`, `trip-hero-fallback`, `hero-chip`, `hero-btn` | the trip hero |
+| `bubble`, `bubble-other`, `msg.is-own`, `system-line` | chat |
+| `profile-cover`, `stat-tile`, `avatar-ring` | profiles + avatar stacks |
+| `toolbar`, `toolbar-divider`, `segmented`, `section-link`, `bottom-tab` | chrome |
+| `text-app-muted` / `text-app-success` / `text-app-warning` | text colour |
+
+If you need a colour, use a token. If you need a new visual, add a component
+class — don't inline hex.
+
+### The only sanctioned exceptions
+
+1. **Hero chrome** (`.trip-hero-scrim`, `.hero-chip`, `.hero-btn`) is
+   deliberately theme-neutral: it's light text over photography, and reads the
+   same in every theme.
+2. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
+   theme-neutral because they must match the Leaflet pins. They're defined once
+   in `:root` and **kept in sync with `MapsHelper`**, which needs the raw values
+   server-side to build marker payloads.
+
+Anything else with a hex in it is a bug. To check:
+
+```bash
+grep -rn "#[0-9a-fA-F]\{6\}" app/views | grep -v "rgba\|hero\|_theme_icon"
+grep -rn "text-emerald\|bg-red-[0-9]\|text-amber" app/views   # literal Tailwind colours
+```
+
+## Deliberate inconsistencies
+
+These look like misses but are choices — leave them alone unless asked:
+
+- The **chat composer**, **cost-line rows**, the **pledge calculator** and the
+  **member search box** keep plain `app-field` styling. They're dense repeating
+  or single-purpose controls, not labelled form fields; floating labels would
+  make them tall and cramped.
+- **`vacation_settings/edit`** uses a settings-row pattern (bold title +
+  description + control). A floating label would duplicate the title.
+- **Nested cards** (travel tickets, preplan proposal/vision cards) use
+  `rounded-xl` rather than `.app-card`'s larger radius, so nesting reads clearly.
+- The **landing page** (`app/views/pages/home`) is intentionally *not* restyled
+  yet — it's parked for a future pass.
+
+## Adding a theme
+
+1. Add a `[data-theme="name"]` block in `application.css` defining **every**
+   token (copy an existing block; a missing token silently inherits and breaks).
+2. Add the name to `User::THEMES` and `ApplicationHelper::THEME_META`.
+3. Add a branch to `app/views/settings/_theme_icon.html.erb`.
+4. Screenshot the trip page in it — the hero, a form modal, and a checked
+   `.app-check` (dark `--on-accent` themes are where things break).

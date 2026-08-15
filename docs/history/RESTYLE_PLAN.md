@@ -1,5 +1,8 @@
 # Restyle plan — "bold & immersive"
 
+> **History.** This restyle is complete. The decisions live on in
+> [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md); this is the roadmap that got us there.
+
 The living roadmap for the UI restyle. `DOMAIN.md` stays the behaviour spec; this
 file tracks the *visual* redesign — what's decided, what's shipped, what's left.
 Delete a checklist item when it's done (or move it under **Shipped**).
