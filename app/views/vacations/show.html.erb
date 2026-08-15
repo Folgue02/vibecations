@@ -465,6 +465,8 @@
 
     <%# ---- Chat panel ---- %>
     <div data-tabs-target="panel" data-tab-name="chat" class="space-y-4" hidden>
+      <%# Opening a channel swaps this frame in place, so the trip shell stays. %>
+      <%= turbo_frame_tag "chat" do %>
       <div data-controller="dialog">
         <% unless @vacation.finished? || @vacation.preplan? %>
           <div class="flex justify-end mb-3">
@@ -476,7 +478,7 @@
 
         <ul class="app-divide rounded-2xl border app-surface">
           <li>
-            <%= link_to conversation_path(@general_conversation),
+            <%= link_to conversation_path(@general_conversation), data: { turbo_frame: "chat" },
                   class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>
               <%= icon(:home, classes: "h-5 w-5 link-accent shrink-0") %>
               <span class="font-medium">General</span>
@@ -486,7 +488,7 @@
           </li>
           <% @threads.each do |thread| %>
             <li>
-              <%= link_to conversation_path(thread),
+              <%= link_to conversation_path(thread), data: { turbo_frame: "chat" },
                     class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>
                 <%= icon(:chat, classes: "h-5 w-5 text-app-muted shrink-0") %>
                 <span class="min-w-0">
@@ -517,6 +519,7 @@
           </div>
         </dialog>
       </div>
+      <% end %>
     </div>
 
     <%# ---- Members panel (mobile only; desktop shows the right rail) ---- %>

@@ -68,13 +68,29 @@ class ChatTest < ApplicationSystemTestCase
     assert_selector "#messages .mention", text: "@Alice"
   end
 
-  test "the Chat tab lists the General channel and opens it" do
+  test "the Chat tab lists the General channel and opens it inside the trip shell" do
     visit vacation_path(@beach)
     click_button "Chat"
     within "[data-tab-name='chat'][data-tabs-target='panel']" do
       click_link "General"
     end
     assert_selector "h1", text: "General"
+
+    # The channel renders inside the trip page's #chat frame, so the shell stays.
+    assert_selector "turbo-frame#chat h1", text: "General"
+    assert_selector ".trip-hero"                                   # hero still there
+    assert_selector "nav .section-link", text: "Chat"              # sidebar still there
+
+    # Posting works while embedded, and the message lands in the frame.
+    fill_in "message[body]", with: "Embedded hello"
+    click_button "Send"
+    assert_selector "turbo-frame#chat", text: "Embedded hello"
+
+    # "Threads" steps back to the channel list without leaving the trip page.
+    click_link "Threads"
+    assert_selector "turbo-frame#chat", text: "General"
+    assert_no_selector "turbo-frame#chat h1", text: "General"
+    assert_selector ".trip-hero"
   end
 
   test "a message seen live while viewing is marked read" do

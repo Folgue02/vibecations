@@ -1,0 +1,82 @@
+<%# The conversation UI (header, message list, composer), shared by the standalone
+    conversation page and the trip page's Chat panel.
+    Locals: conversation, vacation (nil for DMs), messages, older_exist, message,
+            embedded (true when rendered inside the trip shell's #chat frame). %>
+<%= turbo_stream_from conversation %>
+
+<div class="flex flex-col rounded-2xl border app-surface overflow-hidden
+            <%= embedded ? "h-[70vh] lg:h-[calc(100vh-13rem)]" : "h-[calc(100vh-9rem)] max-w-2xl mx-auto" %>">
+  <header class="flex items-center justify-between gap-3 border-b p-4" style="border-color: var(--surface-border)">
+    <div class="flex items-center gap-2 min-w-0">
+      <% if conversation.direct? %>
+        <% other = conversation.other_participant(current_user) %>
+        <% if other %>
+          <%= link_to_profile(other, class: "shrink-0 hover:opacity-80") { user_avatar(other, classes: "h-8 w-8 text-xs") } %>
+        <% end %>
+        <div class="min-w-0">
+          <h1 class="font-semibold truncate">
+            <% if other %><%= link_to_profile(other, class: "hover:underline") { name_with_code(other) } %><% else %><%= conversation.title_for(current_user) %><% end %>
+          </h1>
+          <p class="text-xs text-app-muted">Direct message</p>
+        </div>
+      <% else %>
+        <div class="min-w-0">
+          <h1 class="font-display font-bold flex items-center gap-2">
+            <%= icon(conversation.general? ? :home : :chat, classes: "h-4 w-4 link-accent") %>
+            <span class="truncate"><%= conversation.display_title %></span>
+          </h1>
+          <% unless embedded %>
+            <p class="text-xs text-app-muted truncate"><%= vacation.name %></p>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+    <%# Embedded: step back to the thread list inside the same frame, so the trip
+        shell (sidebar, hero, bottom bar) never unloads. %>
+    <% if embedded %>
+      <%= link_to vacation_path(vacation, anchor: "chat"), class: "btn btn-ghost btn-sm shrink-0",
+            data: { turbo_frame: "chat" } do %>
+        <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %> Threads
+      <% end %>
+    <% else %>
+      <%= link_to (conversation.direct? ? conversations_path : vacation_path(vacation, anchor: "chat")),
+            class: "btn btn-ghost btn-sm shrink-0" do %>
+        <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %> Back
+      <% end %>
+    <% end %>
+  </header>
+
+  <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-1"
+       data-controller="chat-scroll" data-chat-scroll-read-url-value="<%= read_conversation_path(conversation) %>">
+    <%= render "conversations/load_older", conversation: conversation,
+          oldest: messages.first, more: older_exist %>
+    <%# Hidden as soon as any message follows it (including a live-appended one). %>
+    <p id="empty_state" class="text-app-muted text-sm text-center py-8 [&:not(:last-child)]:hidden">
+      No messages yet. Say hi!
+    </p>
+    <%= render messages %>
+  </div>
+
+  <div class="border-t p-3" style="border-color: var(--surface-border)">
+    <% if conversation.locked? %>
+      <% if conversation.direct? %>
+        <% other = conversation.other_participant(current_user) %>
+        <% friendship = other && current_user.friendship_with(other) %>
+        <div class="text-center space-y-2">
+          <p class="text-sm text-app-muted">You can't message each other right now — you're no longer friends or on a trip together.</p>
+          <% if other && friendship.nil? %>
+            <%= button_to friendships_path, params: { code: other.friend_code }, class: "btn btn-primary btn-sm" do %>
+              <%= icon(:send) %> Send friend request
+            <% end %>
+          <% elsif friendship&.pending? %>
+            <p class="text-xs text-app-muted">Friend request pending.</p>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-sm text-app-muted text-center">This thread is read-only — the trip has finished.</p>
+      <% end %>
+    <% else %>
+      <%= render "conversations/composer", conversation: conversation, message: message %>
+    <% end %>
+  </div>
+</div>

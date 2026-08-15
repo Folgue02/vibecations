@@ -430,6 +430,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   always-present **General** channel pinned on top, then **threads** below (each
   showing its creator). Any participant can create a thread (a titled topic
   channel); no new threads once the trip is finished.
+- Opening a channel from the Chat tab renders it **in place, inside the trip
+  shell** (sidebar, hero and member rail stay put) via a Turbo frame, with a
+  **Threads** button to step back to the list. Opening a channel URL directly —
+  and every direct message — still renders the standalone conversation page.
 - **Direct messages** are private 1:1 conversations on a separate **Messages**
   page (navbar icon). You can start one with a **friend** or **anyone you share
   a trip with** (buttons on the Friends page and a trip's member list); the same
