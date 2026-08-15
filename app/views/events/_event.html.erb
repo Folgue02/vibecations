@@ -12,7 +12,8 @@
        aria-label="<%= event.place? ? "Place to visit" : "Activity" %>"><%= event.display_emoji %></div>
   <div class="min-w-0 flex-1">
     <div class="flex flex-wrap items-center gap-2">
-      <%= link_to event.name, event_path(event), class: "font-display font-bold hover:underline decoration-1 underline-offset-2" %>
+      <%= link_to event.name, event_path(event), data: { turbo_frame: "modal" },
+            class: "font-display font-bold hover:underline decoration-1 underline-offset-2" %>
       <% if disclosure_toggle %>
         <button type="button" data-action="disclosure#toggle" aria-label="Show or hide activities"
                 class="shrink-0 -my-1 p-1 text-app-muted hover:text-[color:var(--text)]">

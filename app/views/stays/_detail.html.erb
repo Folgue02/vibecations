@@ -1,0 +1,145 @@
+<%# The stay detail body, shared by the full page (stays/show) and the sheet that
+    opens over the trip page.
+    Locals: stay, compact (true inside the modal/sheet).
+
+    Compact drops everything that would open a *second* dialog on top of the
+    sheet — the photo lightbox, the Leaflet map and the directions/reaction
+    pickers — and offers a "View full page" link instead. Nesting dialogs is
+    deliberately not a pattern here. %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<% vacation = stay.vacation %>
+<% manageable = vacation.manages_events?(current_user) %>
+<% can_edit = stay.editable_by?(current_user) %>
+
+<div class="<%= "app-card" unless compact %> overflow-hidden">
+  <% if stay.main_photo %>
+    <%= image_tag stay.main_photo, class: "aspect-[7/2] w-full object-cover #{"rounded-lg" if compact}" %>
+  <% else %>
+    <div class="aspect-[7/2] w-full banner-gradient <%= "rounded-lg" if compact %>"></div>
+  <% end %>
+  <% if stay.extra_photos.any? && !compact %>
+    <div data-controller="lightbox">
+      <div class="flex gap-3 overflow-x-auto p-3">
+        <% stay.extra_photos.each do |photo| %>
+          <%= image_tag photo, class: "h-40 w-auto shrink-0 rounded-lg cursor-pointer",
+                data: { "lightbox-target": "thumb", action: "click->lightbox#open" } %>
+        <% end %>
+      </div>
+
+      <dialog data-lightbox-target="dialog"
+              data-action="click->lightbox#backdrop keydown->lightbox#key"
+              class="m-auto max-w-none border-0 bg-transparent p-0 backdrop:bg-black/80">
+        <div class="relative flex items-center justify-center">
+          <%= tag.img data: { "lightbox-target": "image" }, alt: stay.name,
+                class: "max-h-[85vh] max-w-[90vw] rounded-lg" %>
+          <button type="button" data-action="lightbox#close" title="Close"
+                  class="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80">
+            <%= icon(:x, classes: "h-5 w-5") %>
+          </button>
+          <% if stay.extra_photos.size > 1 %>
+            <button type="button" data-action="lightbox#prev" title="Previous"
+                    class="absolute left-2 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80">
+              <%= icon(:chevron, classes: "h-6 w-6 rotate-180") %>
+            </button>
+            <button type="button" data-action="lightbox#next" title="Next"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80">
+              <%= icon(:chevron, classes: "h-6 w-6") %>
+            </button>
+          <% end %>
+        </div>
+      </dialog>
+    </div>
+  <% end %>
+
+  <div class="<%= compact ? "pt-4" : "p-6" %>">
+    <%# The sheet's own header already carries the name. %>
+    <div class="flex flex-wrap items-center gap-2">
+      <% unless compact %>
+        <h1 class="font-display text-2xl font-extrabold"><%= stay.name %></h1>
+      <% end %>
+      <% if stay.suggested? %>
+        <span class="suggestion-chip">Suggested<% if stay.suggested_by %> · <%= stay.suggested_by.display_name %><% end %></span>
+      <% end %>
+      <%= out_of_trip_badge(stay) %>
+    </div>
+
+    <dl class="<%= compact ? "mt-3" : "mt-5" %> space-y-3 text-sm">
+      <% if stay.address.present? %>
+        <div class="flex items-start gap-2">
+          <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+          <dd>
+            <% if stay.located? && !compact %>
+              <%= render "maps/directions_modal", lat: stay.latitude, lng: stay.longitude,
+                    label: stay.address.presence || stay.name, markers: [ stay_map_marker(stay) ], icon: false %>
+            <% else %>
+              <%= stay.address %>
+            <% end %>
+          </dd>
+        </div>
+      <% end %>
+      <div class="flex items-start gap-2">
+        <%= icon(:clock, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+        <dd><%= stay.start_date.strftime("%b %-d") %> → <%= stay.end_date.strftime("%b %-d, %Y") %> · <%= pluralize(stay.nights, "night") %></dd>
+      </div>
+      <div class="flex items-start gap-2">
+        <%= icon(:money, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+        <dd>
+          <% if stay.price.present? %>
+            <%= money(stay.total_cost) %><% if stay.per_day? %> <span class="text-app-muted">(<%= money(stay.price) %>/night)</span><% end %>
+          <% else %>
+            <span class="italic text-app-muted">No price set</span>
+          <% end %>
+        </dd>
+      </div>
+      <% if !stay.suggested? && (by = added_by(stay)) %>
+        <dd class="flex items-center gap-1.5 text-app-muted"><%= by %></dd>
+      <% end %>
+    </dl>
+
+    <% if stay.description.present? %>
+      <p class="mt-4 whitespace-pre-line"><%= stay.description %></p>
+    <% end %>
+
+    <% if stay.located? && !compact %>
+      <div class="mt-5"><%= render "maps/map", markers: [ stay_map_marker(stay) ], class: "h-56" %></div>
+    <% end %>
+
+    <%= render "reactions/breakdown", reactable: stay, interactive: !compact %>
+
+    <% if (manageable && stay.suggested?) || can_edit %>
+      <div class="mt-6 flex flex-wrap gap-2 border-t pt-4" style="border-color: var(--surface-border);">
+        <% if manageable && stay.suggested? %>
+          <%= button_to approve_stay_path(stay), method: :patch, class: "btn btn-primary btn-sm",
+                form: { data: { turbo_frame: ("_top" if compact) } } do %>
+            <%= icon(:check) %> Approve
+          <% end %>
+          <%= link_to edit_stay_path(stay), class: "btn btn-muted btn-sm", data: { turbo_frame: "modal" } do %>
+            <%= icon(:pencil) %> Edit
+          <% end %>
+          <%= button_to stay_path(stay), method: :delete, class: "btn btn-muted btn-sm",
+                form: { data: { turbo_confirm: "Dismiss this suggestion?", turbo_frame: ("_top" if compact) } } do %>
+            <%= icon(:x) %> Reject
+          <% end %>
+        <% elsif can_edit %>
+          <%= link_to edit_stay_path(stay), class: "btn btn-muted btn-sm", data: { turbo_frame: "modal" } do %>
+            <%= icon(:pencil) %> Edit
+          <% end %>
+          <%= button_to stay_path(stay), method: :delete, class: "btn btn-danger btn-sm",
+                form: { data: { turbo_confirm: stay.suggested? ? "Withdraw this suggestion?" : "Remove this stay?",
+                                turbo_frame: ("_top" if compact) } } do %>
+            <%= icon(:trash) %> <%= stay.suggested? ? "Withdraw" : "Remove" %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if compact %>
+      <div class="mt-4 border-t pt-4" style="border-color: var(--surface-border);">
+        <%= link_to stay_path(stay), class: "link-nav text-sm inline-flex items-center gap-1",
+              data: { turbo_frame: "_top" } do %>
+          <%= icon(:chevron, classes: "h-4 w-4") %> View full page
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

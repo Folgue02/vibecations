@@ -71,10 +71,17 @@ navigates, screenshots, and then **read the image**:
 
 ```ruby
 # test/system/tmp_shot_test.rb — delete when done
-page.driver.browser.manage.window.resize_to(1250, 950)   # and 390x850 for mobile
+page.driver.browser.manage.window.resize_to(1250, 950)
 visit vacation_path(vacations(:beach))
 sleep 0.4
 page.save_screenshot("tmp/shot.png")
+```
+For **mobile**, `resize_to` silently bottoms out at ~500px wide in headless
+Chrome — asking for 390 gives you 500. Below `sm` (640) so breakpoint logic is
+still exercised, but real narrow-width crowding is not. For a true phone width:
+```ruby
+page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+  width: 390, height: 850, deviceScaleFactor: 2, mobile: true)
 ```
 Check **mobile and desktop**, and a second theme when colour is involved. Delete
 the temp test and the PNGs afterwards.

@@ -41,10 +41,19 @@ module MessagesHelper
     target = refs[[ TYPE_BY_KEY[key], id ]]&.referenceable
     return tag.span("#{sigil}unknown", class: "mention mention-broken") if target.nil?
 
+    # Messages render inside the trip page's #chat frame, so these links need an
+    # explicit target or Turbo tries to load the destination *into the chat frame*
+    # and renders "Content missing". Events and stays open as the detail sheet
+    # (they're only mentionable in trip conversations, so the reader is always a
+    # participant); a profile is a full page, so it breaks out to the top.
     case key
-    when "user"  then link_to("@#{target.display_name}", user_path(target), class: "mention", title: "#{target.display_name} ##{target.friend_code}")
-    when "event" then link_to("##{target.name}", event_path(target), class: "mention")
-    when "stay"  then link_to("$#{target.name}", stay_path(target), class: "mention")
+    when "user"  then link_to("@#{target.display_name}", user_path(target), class: "mention",
+                              title: "#{target.display_name} ##{target.friend_code}",
+                              data: { turbo_frame: "_top" })
+    when "event" then link_to("##{target.name}", event_path(target), class: "mention",
+                              data: { turbo_frame: "modal" })
+    when "stay"  then link_to("$#{target.name}", stay_path(target), class: "mention",
+                              data: { turbo_frame: "modal" })
     end
   end
 end

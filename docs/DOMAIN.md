@@ -268,6 +268,15 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   **Approve/Reject** on a pending suggestion — appear only for those allowed,
   mirroring the card. Editing/removing is available from **both** the card and
   the detail page.
+- **Clicking the card title opens the detail as a sheet over the trip page**
+  (bottom sheet on mobile, centred modal on desktop) — the trip shell (hero,
+  sidebar, bottom bar) stays put. **Edit** inside the sheet replaces its content
+  with the form in place; saving closes it and refreshes the itinerary. The
+  sheet is a condensed view: it drops the mini-map, the stay photo gallery and
+  the reaction picker (each would open a second dialog on top of it) and offers
+  a **View full page** link instead. Opening `/events/:id` or `/stays/:id`
+  directly — from a map marker popup or a pasted link — still renders the full
+  page with everything.
 
 ### Suggestions (events & stays)
 
@@ -304,11 +313,12 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - The card shows positive/negative **counts + reactor avatars** (up to 4, then a
   `+N` tile). The picker lives in a modal opened from the card, offering that
   item's catalog.
-- The **detail page** shows the full **breakdown**, split into **Positive** and
+- The **detail view** shows the full **breakdown**, split into **Positive** and
   **Negative** groups: within each, every specific reaction that was left (emoji
   + label) with the reactors' avatars **and names**, plus the overall 👍/👎
   totals — so you can see not just how many liked it but which reaction each
-  person gave.
+  person gave. In the detail *sheet* the breakdown is read-only — react from the
+  card or the full page.
 - **When you can react** (`reactable?`): never once the trip is finished; during
   planning on anything; while on course only on things that haven't happened yet
   — for an event, one that hasn't started (unscheduled counts as not-yet); for a
@@ -488,8 +498,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   it's unambiguous (otherwise it stays plain text — use the picker to choose).
   Posted mentions render as highlighted chips: an `@user` is a plain chip
   (hovering shows their friend code) that notifies the person, while a
-  `#event`/`$stay` chip deep-links to that item's **detail page**. A
-  reference whose target no longer exists shows as a muted broken chip.
+  `#event`/`$stay` chip **opens that item's detail sheet** over the page you're
+  on (they're only mentionable inside a trip's conversations, so the reader is
+  always a participant). A reference whose target no longer exists shows as a
+  muted broken chip.
 
 ## Notifications
 

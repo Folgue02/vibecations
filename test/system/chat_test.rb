@@ -51,6 +51,24 @@ class ChatTest < ApplicationSystemTestCase
     assert_match %r{/events/#{events(:snorkeling).id}\z}, chip[:href]
   end
 
+  test "an event mention opens the detail sheet from the trip page's chat" do
+    # Messages render inside the trip page's #chat frame; without an explicit
+    # frame target the link would load into that frame and render "Content
+    # missing" (see UI_PATTERNS Gotchas).
+    event = events(:snorkeling)
+    @general.messages.create!(user: users(:alice), body: "let's do ##{event.name}")
+
+    visit vacation_path(@beach)
+    click_button "Chat"
+    within("[data-tab-name='chat'][data-tabs-target='panel']") { click_link "General" }
+
+    find("#messages a.mention", text: "##{event.name}").click
+
+    assert_selector "dialog[open]", text: event.name   # the detail sheet, not a broken frame
+    assert_no_text "Content missing"
+    assert_selector ".trip-hero"                        # still on the trip page
+  end
+
   test "Enter selects the suggestion instead of submitting when the menu is open" do
     users(:alice).update!(nickname: "Alice")
     visit conversation_path(@general)

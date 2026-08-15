@@ -49,6 +49,28 @@ Reach for this whenever "this shouldn't have navigated away" — extract the sha
 body into a partial, branch on the frame request, and give the in-frame version a
 "back" link that targets the same frame.
 
+### Detail views use the same frame
+
+Event and stay **detail** views ride the same `#modal` frame: the card title
+carries `data-turbo-frame="modal"`, `show` branches on `turbo_frame_request?`,
+and the body lives in a shared partial (`events/_detail`, `stays/_detail`) with a
+`compact:` local — full page vs sheet.
+
+Two things follow from having exactly **one** frame:
+
+- **Edit inside the sheet replaces it, it doesn't stack.** The edit link targets
+  the same `#modal` frame, so Turbo swaps the whole dialog out; removing an open
+  `<dialog>` from the DOM pops it off the top layer, and the incoming controller
+  `showModal()`s the new one. There is always exactly one `<dialog open>` — and
+  no navigation stack, so closing the edit form closes the sheet outright rather
+  than stepping back to the detail.
+- **The sheet never nests a dialog.** `compact` drops the Leaflet mini-map, the
+  stay photo lightbox, the directions modal and the reaction picker
+  (`reactions/_breakdown` takes `interactive: false`), and adds a *View full
+  page* link with `data-turbo-frame="_top"`. Same reason, `button_to`s inside a
+  sheet (Approve/Reject/Remove) need `turbo_frame: "_top"` on the form — their
+  redirect would otherwise render the trip page inside the modal.
+
 ## Flash is a toast
 
 Flash renders **once, globally**, in the layout as a fixed toast that slides in
@@ -93,6 +115,12 @@ Marker popups keep the inline `maps/_directions` chips.
 - **`button_to` renders its own `<form>`**, so it can't sit inside `form_with`.
   Put the action row outside the form and point the submit button back with
   `form="the-form-id"`.
+- **Every link inside a frame needs an explicit target.** A link with no
+  `data-turbo-frame` navigates *within its frame*, so the destination must answer
+  with a matching frame or Turbo renders "Content missing". This bit the chat
+  mentions: they worked as plain links until the conversation moved inside the
+  trip page's `#chat` frame, and then silently broke. When you put an existing
+  view inside a frame, audit every link it contains.
 - **Frame-scoped redirects**: a destroy that redirects elsewhere (e.g. deleting a
   trip → the vacations list) needs `data-turbo-frame="_top"`, or the response is
   rendered *inside* the modal frame.
@@ -125,6 +153,15 @@ Marker popups keep the inline `maps/_directions` chips.
 - **Leaflet can't size a hidden container.** The map controller re-fits via a
   `ResizeObserver`; if you reveal a map, you don't need to do anything, but don't
   assume dimensions at connect time.
+
+### Testing
+
+- **`window.resize_to` can't go narrower than ~500px** in headless Chrome. Asking
+  for 390 silently gives you 500, so "I checked mobile" can be false. That's still
+  under `sm` (640), so breakpoint logic is genuinely exercised — but crowding at a
+  real phone width is not. Use
+  `execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, …)` when width
+  actually matters.
 
 ### Rails
 

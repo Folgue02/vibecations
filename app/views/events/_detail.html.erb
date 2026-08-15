@@ -1,0 +1,126 @@
+<%# The event detail body, shared by the full page (events/show) and the sheet
+    that opens over the trip page.
+    Locals: event, compact (true inside the modal/sheet).
+
+    Compact drops everything that would open a *second* dialog on top of the
+    sheet — the Leaflet map and the directions/reaction pickers — and offers a
+    "View full page" link instead. Nesting dialogs is deliberately not a pattern
+    here. %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<% vacation = event.vacation %>
+<% manageable = vacation.manages_events?(current_user) %>
+<% can_edit = event.editable_by?(current_user) %>
+
+<div class="<%= "app-card p-6" unless compact %> relative overflow-hidden">
+  <% unless compact %>
+    <div class="pointer-events-none absolute top-1/2 -right-6 -translate-y-1/2 opacity-[0.06]"
+         style="color: <%= event.place? ? "var(--kind-place)" : "var(--kind-activity)" %>"
+         role="img" aria-label="<%= event.place? ? "Place to visit" : "Activity" %>">
+      <%= icon(event.place? ? :flag : :bolt, classes: "h-40 w-40") %>
+    </div>
+  <% end %>
+
+  <div class="relative">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-2xl leading-none"><%= event.display_emoji %></span>
+      <%# The sheet's own header already carries the name. %>
+      <% unless compact %>
+        <h1 class="text-2xl font-bold font-display"><%= event.name %></h1>
+      <% end %>
+      <span class="suggestion-chip"><%= event.place? ? "Place" : "Activity" %></span>
+      <% if event.suggested? %>
+        <span class="suggestion-chip">Suggested<% if event.suggested_by %> · <%= event.suggested_by.display_name %><% end %></span>
+      <% end %>
+      <%= out_of_trip_badge(event) %>
+    </div>
+
+    <dl class="mt-5 space-y-3 text-sm">
+      <div class="flex items-start gap-2">
+        <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+        <dd>
+          <% if event.located? && !compact %>
+            <%= render "maps/directions_modal", lat: event.latitude, lng: event.longitude,
+                  label: event.location.presence || event.name, markers: [ event_map_marker(event) ], icon: false %>
+          <% else %>
+            <%= event.location.presence || content_tag(:span, "No location given", class: "italic text-app-muted") %>
+          <% end %>
+        </dd>
+      </div>
+      <% if (schedule = event_schedule(event)) %>
+        <div class="flex items-start gap-2">
+          <%= icon(:clock, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+          <dd><%= schedule %></dd>
+        </div>
+      <% end %>
+      <div class="flex items-start gap-2">
+        <%= icon(:money, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+        <dd>
+          <% if event.cost_lines.any? %>
+            <ul class="space-y-0.5">
+              <% event.cost_lines.each do |line| %>
+                <li class="flex justify-between gap-4">
+                  <span><%= line.label.presence || cost_category_label(line.category) %>
+                    <span class="text-xs text-app-muted">· <%= cost_category_label(line.category) %></span></span>
+                  <span class="text-app-muted"><%= money(line.amount) %></span>
+                </li>
+              <% end %>
+              <li class="flex justify-between gap-4 border-t pt-0.5 font-medium" style="border-color: var(--surface-border);">
+                <span>Total</span><span><%= money(event.cost_lines_total) %></span>
+              </li>
+            </ul>
+          <% else %>
+            <span class="italic text-app-muted">No cost set</span>
+          <% end %>
+        </dd>
+      </div>
+      <% if !event.suggested? && (by = added_by(event)) %>
+        <dd class="flex items-center gap-1.5 text-app-muted"><%= by %></dd>
+      <% end %>
+    </dl>
+
+    <% if event.description.present? %>
+      <p class="mt-4 whitespace-pre-line"><%= event.description %></p>
+    <% end %>
+
+    <% if event.located? && !compact %>
+      <div class="mt-5"><%= render "maps/map", markers: [ event_map_marker(event) ], class: "h-56" %></div>
+    <% end %>
+
+    <%= render "reactions/breakdown", reactable: event, interactive: !compact %>
+
+    <% if (manageable && event.suggested?) || can_edit %>
+      <div class="mt-6 flex flex-wrap gap-2 border-t pt-4" style="border-color: var(--surface-border);">
+        <% if manageable && event.suggested? %>
+          <%= button_to approve_event_path(event), method: :patch, class: "btn btn-primary btn-sm",
+                form: { data: { turbo_frame: ("_top" if compact) } } do %>
+            <%= icon(:check) %> Approve
+          <% end %>
+          <%= link_to edit_event_path(event), class: "btn btn-muted btn-sm", data: { turbo_frame: ("modal" if compact) } do %>
+            <%= icon(:pencil) %> Edit
+          <% end %>
+          <%= button_to event_path(event), method: :delete, class: "btn btn-muted btn-sm",
+                form: { data: { turbo_confirm: "Dismiss this suggestion?", turbo_frame: ("_top" if compact) } } do %>
+            <%= icon(:x) %> Reject
+          <% end %>
+        <% elsif can_edit %>
+          <%= link_to edit_event_path(event), class: "btn btn-muted btn-sm", data: { turbo_frame: ("modal" if compact) } do %>
+            <%= icon(:pencil) %> Edit
+          <% end %>
+          <%= button_to event_path(event), method: :delete, class: "btn btn-danger btn-sm",
+                form: { data: { turbo_confirm: event_delete_confirm(event), turbo_frame: ("_top" if compact) } } do %>
+            <%= icon(:trash) %> <%= event.suggested? ? "Withdraw" : "Remove" %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if compact %>
+      <div class="mt-4 border-t pt-4" style="border-color: var(--surface-border);">
+        <%= link_to event_path(event), class: "link-nav text-sm inline-flex items-center gap-1",
+              data: { turbo_frame: "_top" } do %>
+          <%= icon(:chevron, classes: "h-4 w-4") %> View full page
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>
