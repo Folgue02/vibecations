@@ -14,6 +14,12 @@
 @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 800; font-display: swap; src: url("/fonts/jakarta-800.woff2") format("woff2"); }
 
 :root {
+  /* Map/itinerary kind colours. Deliberately theme-neutral: these must match the
+     Leaflet pin colours (MapsHelper) in every theme, so the legend, the pins and
+     the detail-page watermark all read as the same thing. */
+  --kind-place: #059669;
+  --kind-activity: #d97706;
+  --kind-stay: #4f46e5;
   --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-display: "Sora", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
@@ -51,6 +57,8 @@ body { font-family: var(--font-body); }
     --accent: #4f46e5;
     --accent-hover: #6366f1;
     --on-accent: #ffffff;
+    --success: #047857;
+    --warning: #b45309;
     --danger: #dc2626;
   }
 
@@ -73,6 +81,8 @@ body { font-family: var(--font-body); }
     --accent: #6366f1;
     --accent-hover: #818cf8;
     --on-accent: #ffffff;
+    --success: #34d399;
+    --warning: #fbbf24;
     --danger: #f87171;
   }
 
@@ -98,6 +108,8 @@ body { font-family: var(--font-body); }
       --accent: #6366f1;
       --accent-hover: #818cf8;
       --on-accent: #ffffff;
+      --success: #34d399;
+      --warning: #fbbf24;
       --danger: #f87171;
     }
   }
@@ -123,6 +135,8 @@ body { font-family: var(--font-body); }
     --accent: #ec4899;
     --accent-hover: #f472b6;
     --on-accent: #ffffff;
+    --success: #0f766e;
+    --warning: #b45309;
     --danger: #e11d48;
   }
 
@@ -147,6 +161,8 @@ body { font-family: var(--font-body); }
     --accent: #f472b6;
     --accent-hover: #f9a8d4;
     --on-accent: #43132b;
+    --success: #5eead4;
+    --warning: #fcd34d;
     --danger: #fb7185;
   }
 
@@ -169,10 +185,36 @@ body { font-family: var(--font-body); }
     --accent: #10b981;
     --accent-hover: #34d399;
     --on-accent: #04231f;
+    --success: #6ee7b7;
+    --warning: #fcd34d;
     --danger: #fb7185;
   }
 
   /* Deep Sea — dark ocean blues */
+  /* Sunset — a warm coral sun sinking into a dark dusk sky */
+  [data-theme="sunset"] {
+    color-scheme: dark;
+    --bg-base: #16101a;
+    /* The sun going down: coral low on the horizon, dusk purple above. */
+    --app-bg:
+      radial-gradient(46rem 26rem at 50% 112%, #f1866a 0%, transparent 60%),
+      radial-gradient(34rem 26rem at 82% 88%, #c2410c 0%, transparent 58%),
+      radial-gradient(38rem 30rem at 12% -6%, #4c1d95 0%, transparent 58%),
+      linear-gradient(180deg, #1b1024 20%, #241522 62%, #2e1a20);
+    --text: #fdece5;
+    --muted: #c4a196;
+    --surface: rgba(58, 34, 43, 0.58);
+    --surface-border: rgba(241, 134, 106, 0.18);
+    --field: rgba(32, 19, 26, 0.55);
+    --field-border: rgba(241, 134, 106, 0.24);
+    --accent: #f1866a;
+    --accent-hover: #f7a58d;
+    --on-accent: #2b1109;
+    --success: #6ee7b7;
+    --warning: #fcd34d;
+    --danger: #fb7185;
+  }
+
   [data-theme="deep_sea"] {
     color-scheme: dark;
     --bg-base: #04121f;
@@ -191,6 +233,8 @@ body { font-family: var(--font-body); }
     --accent: #0ea5e9;
     --accent-hover: #38bdf8;
     --on-accent: #ffffff;
+    --success: #5eead4;
+    --warning: #fbbf24;
     --danger: #fb7185;
   }
 
@@ -332,6 +376,20 @@ body { font-family: var(--font-body); }
 
   .text-app-muted {
     color: var(--muted);
+  }
+  .text-app-success {
+    color: var(--success);
+  }
+  .text-app-warning {
+    color: var(--warning);
+  }
+  /* Small circular destructive badge (e.g. the "remove this photo" marker). */
+  .badge-danger {
+    background-color: var(--danger);
+    color: var(--on-accent);
+  }
+  .badge-danger:hover {
+    filter: brightness(1.1);
   }
 
   /* Button system: `.btn` sets the shape + icon layout, variants set colour.

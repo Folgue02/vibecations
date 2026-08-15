@@ -50,7 +50,7 @@
           <label class="relative block cursor-pointer" title="Remove this photo">
             <%= check_box_tag "stay[remove_photo_ids][]", photo.id, false, class: "peer sr-only" %>
             <%= image_tag photo, class: "h-20 w-20 rounded-lg object-cover transition peer-checked:opacity-40 peer-checked:grayscale" %>
-            <span class="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow transition hover:bg-red-700 peer-checked:bg-red-700">
+            <span class="badge-danger absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full shadow transition">
               <%= icon(:x, classes: "h-4 w-4") %>
             </span>
           </label>

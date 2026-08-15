@@ -24,7 +24,8 @@ module ApplicationHelper
     "sakura" => { label: "Sakura", description: "Soft pink blossoms" },
     "dark_sakura" => { label: "Dark Sakura", description: "Blossoms at midnight" },
     "tropical" => { label: "Tropical", description: "Deep jungle greens" },
-    "deep_sea" => { label: "Deep Sea", description: "Calm ocean blues" }
+    "deep_sea" => { label: "Deep Sea", description: "Calm ocean blues" },
+    "sunset" => { label: "Sunset", description: "Coral dusk over dark skies" }
   }.freeze
 
   def theme_label(theme)

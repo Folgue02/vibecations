@@ -84,16 +84,18 @@ but a **full page on direct navigation**.
 - Deferred by design (stay full pages): **vacation_settings**, **auth**,
   **new vacation** (it redirects to the created trip).
 
-### 2. Cross-theme sweep + retire legacy colours
-Add **`--warning`** / **`--success`** tokens to every `[data-theme]` block, then
-convert the last hardcoded colours (verified present today):
-- `#b45309` warning glyph — `vacations/show.html.erb:111`
-- `#10b981` under-budget — `vacations/show.html.erb:297`
-- `#10b981` funded bar — `finances/_pledges.html.erb:30`
-- `#f59e0b` over-budget bar — `finances/_dashboard.html.erb:74`
-- `text-emerald-600` — `vacations/show.html.erb:184,188` (preplan readiness)
-- `bg-red-600/700` — `stays/_form.html.erb:53` (photo remove badge)
-Then eyeball every surface in light, dark, sakura, dark_sakura, tropical, deep_sea.
+### 2. Cross-theme sweep + retire legacy colours — DONE
+- [x] **`--success` / `--warning` tokens** added to all 8 theme blocks (incl. the
+      signed-out `prefers-color-scheme` fallback), plus `.text-app-success`,
+      `.text-app-warning` and `.badge-danger` utilities.
+- [x] **Every hardcoded colour retired from the views** — warning glyph,
+      under-budget/funded/over-budget bars, preplan readiness ticks, the stay
+      photo-remove badge.
+- [x] **Map kind colours centralised** as `--kind-place`/`--kind-activity`/
+      `--kind-stay` (sanctioned theme-neutral; kept in sync with `MapsHelper`),
+      used by the legend and the event-detail watermark.
+- [x] **New `sunset` theme** — coral `#F1866A` accent on a dark dusk sky.
+- [x] Swept all themes on the trip page.
 
 ### 3. Screens still on the old language (none of the restyle applied)
 Verified: zero `app-card` / `font-display` usage in each of these.

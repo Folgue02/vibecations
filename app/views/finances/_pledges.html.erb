@@ -27,7 +27,7 @@
       </div>
       <% pct = [ (vacation.funds / cap * 100).to_f, 100 ].min %>
       <div class="h-2.5 w-full rounded-full" style="background: color-mix(in oklab, var(--text) 12%, transparent)">
-        <div class="h-2.5 rounded-full" style="width: <%= pct.round(1) %>%; background: <%= funded ? "#10b981" : "var(--accent)" %>"></div>
+        <div class="h-2.5 rounded-full" style="width: <%= pct.round(1) %>%; background: <%= funded ? "var(--success)" : "var(--accent)" %>"></div>
       </div>
       <p class="text-xs text-app-muted">
         <%= funded ? "Fully funded." : "#{money(cap - vacation.funds)} to go." %>

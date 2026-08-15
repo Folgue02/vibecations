@@ -8,7 +8,8 @@
 
 <div class="max-w-2xl">
   <div class="app-card p-6 relative overflow-hidden">
-    <div class="pointer-events-none absolute top-1/2 -right-6 -translate-y-1/2 opacity-[0.06] <%= @event.place? ? "text-emerald-600" : "text-amber-600" %>"
+    <div class="pointer-events-none absolute top-1/2 -right-6 -translate-y-1/2 opacity-[0.06]"
+         style="color: <%= @event.place? ? "var(--kind-place)" : "var(--kind-activity)" %>"
          role="img" aria-label="<%= @event.place? ? "Place to visit" : "Activity" %>">
       <%= icon(@event.place? ? :flag : :bolt, classes: "h-40 w-40") %>
     </div>

@@ -71,7 +71,7 @@
         </div>
         <% pct = vacation.budget.positive? ? [ (vacation.cost / vacation.budget * 100).to_f, 100 ].min : 0 %>
         <div class="h-2.5 w-full rounded-full" style="background: color-mix(in oklab, var(--text) 12%, transparent)">
-          <div class="h-2.5 rounded-full" style="width: <%= pct.round(1) %>%; background: <%= vacation.over_budget? ? "#f59e0b" : "var(--accent)" %>"></div>
+          <div class="h-2.5 rounded-full" style="width: <%= pct.round(1) %>%; background: <%= vacation.over_budget? ? "var(--warning)" : "var(--accent)" %>"></div>
         </div>
         <% if vacation.over_budget? %>
           <p class="text-sm text-app-muted"><%= money(vacation.cost - vacation.budget) %> over your budget.</p>

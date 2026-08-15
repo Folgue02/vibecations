@@ -525,10 +525,17 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 ## Theming
 
 - Users pick from several themes: light, dark, sakura, dark_sakura, tropical,
-  deep_sea — each a full background (gradients/blurs), not just a colour scheme.
+  deep_sea, sunset — each a full background (gradients/blurs), not just a colour
+  scheme.
 - Themes are defined as CSS custom-property tokens under `[data-theme]` on both
   `<html>` (no-flash / colour-scheme) and `<body>` (Turbo re-renders the body).
   Components use semantic classes (`.app-surface`, `.btn*`, `.app-field`, etc.).
+  Every theme defines the same token set, including **`--success`** and
+  **`--warning`** (used by the budget bars, the preplan readiness ticks and the
+  warning glyphs) — views never hardcode a colour. The only deliberately
+  theme-neutral values are the hero chrome (light text over photography) and the
+  **`--kind-place` / `--kind-activity` / `--kind-stay`** map colours, which must
+  match the Leaflet pins (see `MapsHelper`).
 - The theme is chosen on the settings page and previews live.
 - **Signed-out pages** (home, login, signup) carry no `[data-theme]` and instead
   follow the browser's `prefers-color-scheme`: the dark palette is applied

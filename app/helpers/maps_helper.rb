@@ -16,6 +16,8 @@ module MapsHelper
   # kind cues (green place, amber activity, indigo stay).
   def event_map_marker(event)
     { lat: event.latitude, lng: event.longitude, label: event.name, url: event_path(event),
+      # Keep in sync with --kind-place / --kind-activity in application.css (the
+      # legend and the event watermark read from those tokens).
       color: event.place? ? "#059669" : "#d97706", emoji: event.display_emoji,
       directions: marker_directions(event.latitude, event.longitude) }
   end

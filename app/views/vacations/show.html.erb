@@ -108,7 +108,7 @@
                     <ul class="space-y-1.5 pl-6">
                       <% list.each do |warning| %>
                         <li class="flex items-start gap-2 text-sm">
-                          <span class="mt-0.5 shrink-0" style="color:#b45309"><%= icon(:warning, classes: "h-4 w-4") %></span>
+                          <span class="mt-0.5 shrink-0" style="color: var(--warning)"><%= icon(:warning, classes: "h-4 w-4") %></span>
                           <span><%= warning.message %></span>
                         </li>
                       <% end %>
@@ -181,11 +181,11 @@
       <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-4 text-sm">
           <span class="flex items-center gap-1.5">
-            <%= icon(@vacation.start_date? ? :check : :x, classes: "h-4 w-4 #{@vacation.start_date? ? "text-emerald-600" : "text-app-muted"}") %>
+            <%= icon(@vacation.start_date? ? :check : :x, classes: "h-4 w-4 #{@vacation.start_date? ? "text-app-success" : "text-app-muted"}") %>
             Dates <%= @vacation.start_date? ? "locked in" : "not chosen" %>
           </span>
           <span class="flex items-center gap-1.5">
-            <%= icon(@vacation.description? ? :check : :x, classes: "h-4 w-4 #{@vacation.description? ? "text-emerald-600" : "text-app-muted"}") %>
+            <%= icon(@vacation.description? ? :check : :x, classes: "h-4 w-4 #{@vacation.description? ? "text-app-success" : "text-app-muted"}") %>
             Vision <%= @vacation.description? ? "locked in" : "not chosen" %>
           </span>
         </div>
@@ -294,7 +294,7 @@
             <% if @vacation.over_budget? %>
               <span class="link-danger font-medium">Over by <%= money(-@vacation.budget_remaining) %></span>
             <% else %>
-              <span class="font-medium" style="color:#10b981">Under by <%= money(@vacation.budget_remaining) %></span>
+              <span class="font-medium" style="color: var(--success)">Under by <%= money(@vacation.budget_remaining) %></span>
             <% end %>
           </div>
         <% end %>
@@ -372,7 +372,7 @@
       <%# Row 2 (Map view): the pin legend, in the same bordered strip. %>
       <% if has_located %>
         <div class="toolbar" data-view-switch-target="maponly" hidden>
-          <% [ ["#059669", "Places"], ["#d97706", "Activities"], ["#4f46e5", "Stays"] ].each do |color, label| %>
+          <% [ ["var(--kind-place)", "Places"], ["var(--kind-activity)", "Activities"], ["var(--kind-stay)", "Stays"] ].each do |color, label| %>
             <span class="flex items-center gap-1.5 text-xs font-semibold text-app-muted">
               <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background: <%= color %>"></span> <%= label %>
             </span>
