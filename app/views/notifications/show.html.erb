@@ -25,7 +25,7 @@
     <% if @invitations.empty? %>
       <p class="text-app-muted">No vacation invitations right now.</p>
     <% else %>
-      <ul class="app-divide rounded-2xl border app-surface">
+      <ul class="app-divide app-card overflow-hidden">
         <% @invitations.each do |invitation| %>
           <li class="flex flex-wrap items-center justify-between gap-3 p-4">
             <div class="min-w-0">
@@ -54,7 +54,7 @@
     <% if @friend_requests.empty? %>
       <p class="text-app-muted">No friend requests right now.</p>
     <% else %>
-      <ul class="app-divide rounded-2xl border app-surface">
+      <ul class="app-divide app-card overflow-hidden">
         <% @friend_requests.each do |request| %>
           <li class="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
             <%= link_to_profile(request.user, class: "flex items-center gap-2 min-w-0 hover:opacity-80") do %>
@@ -80,7 +80,7 @@
     <% if @mentions.empty? %>
       <p class="text-app-muted">No mentions yet.</p>
     <% else %>
-      <ul class="app-divide rounded-2xl border app-surface">
+      <ul class="app-divide app-card overflow-hidden">
         <% @mentions.each do |mention| %>
           <% message = mention.message %>
           <% conversation = message.conversation %>

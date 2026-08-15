@@ -4,7 +4,7 @@
 <% breadcrumb "Settings" %>
 
 <div class="max-w-2xl space-y-6">
-  <h1 class="text-2xl font-bold flex items-center gap-2">
+  <h1 class="font-display text-3xl font-extrabold tracking-tight flex items-center gap-2">
     <%= icon(:cog, classes: "h-6 w-6 text-app-muted") %> Trip settings
   </h1>
   <p class="text-app-muted text-sm">These preferences change how this trip behaves. Only you (the author) can edit them.</p>
@@ -32,7 +32,7 @@
     ] %>
 
     <% sections.each do |section| %>
-      <section class="app-surface rounded-2xl border overflow-hidden">
+      <section class="app-card overflow-hidden">
         <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color: var(--surface-border)">
           <%= icon(section[:icon], classes: "h-4 w-4 text-app-muted") %>
           <h2 class="font-semibold text-sm"><%= section[:title] %></h2>
@@ -47,7 +47,7 @@
           <% end %>
           <% section[:toggles].each do |field, title, desc| %>
             <label class="flex items-start gap-3 p-4 cursor-pointer">
-              <%= f.check_box field, class: "mt-1 rounded" %>
+              <%= f.check_box field, class: "app-check mt-0.5" %>
               <span>
                 <span class="font-medium block"><%= title %></span>
                 <span class="text-sm text-app-muted"><%= desc %></span>
@@ -59,7 +59,7 @@
     <% end %>
 
     <%# Members & roles — the invite policy is a choice, the rest are toggles. %>
-    <section class="app-surface rounded-2xl border overflow-hidden">
+    <section class="app-card overflow-hidden">
       <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color: var(--surface-border)">
         <%= icon(:users, classes: "h-4 w-4 text-app-muted") %>
         <h2 class="font-semibold text-sm">Members &amp; roles</h2>
@@ -73,14 +73,14 @@
                 {}, class: "rounded-xl border px-3 py-2 app-field" %>
         </div>
         <label class="flex items-start gap-3 p-4 cursor-pointer">
-          <%= f.check_box :guides_manage_lifecycle, class: "mt-1 rounded" %>
+          <%= f.check_box :guides_manage_lifecycle, class: "app-check mt-0.5" %>
           <span>
             <span class="font-medium block">Guides can drive the lifecycle</span>
             <span class="text-sm text-app-muted">Guides can start, finish, revert and reopen the trip (deleting it and locking-in preplan stay yours).</span>
           </span>
         </label>
         <label class="flex items-start gap-3 p-4 cursor-pointer">
-          <%= f.check_box :guides_appoint_guides, class: "mt-1 rounded" %>
+          <%= f.check_box :guides_appoint_guides, class: "app-check mt-0.5" %>
           <span>
             <span class="font-medium block">Guides can appoint guides</span>
             <span class="text-sm text-app-muted">Guides can promote members to guide and invite people as guides (demotion stays yours).</span>

@@ -4,7 +4,7 @@
             embedded (true when rendered inside the trip shell's #chat frame). %>
 <%= turbo_stream_from conversation %>
 
-<div class="flex flex-col rounded-2xl border app-surface overflow-hidden
+<div class="flex flex-col app-card overflow-hidden
             <%= embedded ? "h-[70vh] lg:h-[calc(100vh-13rem)]" : "h-[calc(100vh-9rem)] max-w-2xl mx-auto" %>">
   <header class="flex items-center justify-between gap-3 border-b p-4" style="border-color: var(--surface-border)">
     <div class="flex items-center gap-2 min-w-0">

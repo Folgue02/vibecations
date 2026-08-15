@@ -14,6 +14,8 @@
 @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 800; font-display: swap; src: url("/fonts/jakarta-800.woff2") format("woff2"); }
 
 :root {
+  /* Tick used by .app-check (as a mask, so it takes the theme's --on-accent). */
+  --check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
   /* Map/itinerary kind colours. Deliberately theme-neutral: these must match the
      Leaflet pin colours (MapsHelper) in every theme, so the legend, the pins and
      the detail-page watermark all read as the same thing. */
@@ -1062,6 +1064,49 @@ input:checked + .vibe-chip {
     inset: 0;
     background: linear-gradient(to top,
       rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.55) 34%, rgba(0, 0, 0, 0.12) 68%, rgba(0, 0, 0, 0.22) 100%);
+  }
+
+  /* Checkboxes, themed. Native controls ignore our palette, so we draw our own:
+     an .app-field-coloured box that fills with the accent when checked, with the
+     tick drawn as a mask so it takes --on-accent (some themes want a dark tick). */
+  .app-check {
+    appearance: none;
+    -webkit-appearance: none;
+    flex-shrink: 0;
+    display: inline-grid;
+    place-content: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+    border-radius: 0.4rem;
+    border: 1.5px solid var(--field-border);
+    background-color: var(--field);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .app-check:hover {
+    border-color: color-mix(in oklab, var(--accent) 60%, var(--field-border));
+  }
+  .app-check:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent);
+  }
+  .app-check:checked {
+    background-color: var(--accent);
+    border-color: var(--accent);
+  }
+  .app-check:checked::after {
+    content: "";
+    width: 0.72rem;
+    height: 0.72rem;
+    background-color: var(--on-accent);
+    -webkit-mask: var(--check-mark) center / contain no-repeat;
+    mask: var(--check-mark) center / contain no-repeat;
+  }
+  .app-check:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   /* Profile header: a short accent cover the avatar overlaps. */

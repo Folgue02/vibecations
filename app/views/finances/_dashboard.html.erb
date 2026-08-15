@@ -38,7 +38,7 @@
     <% end %>
 
     <% if vacation.cost.positive? %>
-      <div class="app-surface rounded-2xl border p-5">
+      <div class="app-card p-5">
         <div class="flex flex-col sm:flex-row items-center gap-6">
           <div class="relative h-40 w-40 shrink-0 rounded-full" style="<%= finance_donut_style(donut) %>">
             <div class="donut-hole absolute inset-[24%] rounded-full flex flex-col items-center justify-center text-center">
@@ -64,7 +64,7 @@
     <%# The cost-vs-budget bar and the per-person split only make sense once there
         are costs — in preplan (no itinerary) Cost is $0, so both are hidden. %>
     <% if vacation.cost.positive? && vacation.budget_set? %>
-      <div class="app-surface rounded-2xl border p-5 space-y-2">
+      <div class="app-card p-5 space-y-2">
         <div class="flex items-center justify-between text-sm">
           <span class="font-medium">Budget</span>
           <span class="text-app-muted"><%= money(vacation.cost) %> of <%= money(vacation.budget) %></span>
@@ -82,7 +82,7 @@
     <% end %>
 
     <% if vacation.cost.positive? %>
-      <div class="app-surface rounded-2xl border p-5 flex items-center justify-between text-sm">
+      <div class="app-card p-5 flex items-center justify-between text-sm">
         <span class="font-medium">Per person</span>
         <span>
           <%= money(vacation.per_person_share) %>

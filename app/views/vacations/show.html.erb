@@ -178,7 +178,7 @@
     <div class="px-4 sm:px-6 mt-8 space-y-8">
     <%# ---- Preplan readiness ---- %>
     <% if @vacation.preplan? %>
-      <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-4 text-sm">
           <span class="flex items-center gap-1.5">
             <%= icon(@vacation.start_date? ? :check : :x, classes: "h-4 w-4 #{@vacation.start_date? ? "text-app-success" : "text-app-muted"}") %>
@@ -202,7 +202,7 @@
     <%# ---- Lifecycle prompts (author, or guides if allowed) ---- %>
     <% if can_manage_lifecycle %>
       <% if @vacation.planning? %>
-        <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
           <span class="flex items-center gap-2">
             <%= icon(:clock, classes: "h-5 w-5 link-accent") %>
             <%= @vacation.start_due? ? "The start date has arrived — ready to begin the trip?" : "This trip hasn't started yet." %>
@@ -213,7 +213,7 @@
           <% end %>
         </div>
       <% elsif @vacation.on_course? %>
-        <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
           <span class="flex items-center gap-2">
             <%= icon(:pin, classes: "h-5 w-5 link-accent") %>
             <%= @vacation.finish_due? ? "This trip has reached its end — wrap it up?" : "This trip is on course." %>
@@ -230,7 +230,7 @@
           </div>
         </div>
       <% elsif @vacation.finished? %>
-        <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
           <span class="flex items-center gap-2">
             <%= icon(:check, classes: "h-5 w-5 link-accent") %>
             This trip is finished. Reopen it to change the dates or edit the plan.
@@ -476,7 +476,7 @@
           </div>
         <% end %>
 
-        <ul class="app-divide rounded-2xl border app-surface">
+        <ul class="app-divide app-card overflow-hidden">
           <li>
             <%= link_to conversation_path(@general_conversation), data: { turbo_frame: "chat" },
                   class: "flex items-center gap-2.5 p-4 hover:opacity-80" do %>

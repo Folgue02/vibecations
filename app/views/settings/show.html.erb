@@ -2,15 +2,18 @@
 <% breadcrumb "Settings", settings_path %>
 <% breadcrumb "Appearance" %>
 
-<h1 class="text-2xl font-bold mb-6">Settings</h1>
+<div class="mb-6">
+  <h1 class="font-display text-3xl font-extrabold tracking-tight">Settings</h1>
+  <p class="text-app-muted text-sm mt-1">Make Vibecations look the way you like.</p>
+</div>
 
 <div class="flex flex-col gap-8 md:flex-row">
   <%= render "settings/nav", active: :appearance %>
 
   <%# Right content %>
   <div class="flex-1">
-    <div class="app-surface rounded-2xl border p-6">
-      <h2 class="text-lg font-semibold">Theme</h2>
+    <div class="app-card p-6">
+      <h2 class="font-display text-lg font-bold">Theme</h2>
       <p class="text-app-muted text-sm mb-5">Choose the look and feel of Vibecations.</p>
 
       <%= form_with model: current_user, url: settings_path, method: :patch,

@@ -1,7 +1,7 @@
 <%# Inline finances controls for managers (author/guide): the budget target and
     whether pledges are anonymous. Used in both preplan and planning. Local: vacation. %>
-<div class="app-surface rounded-2xl border p-5 space-y-3">
-  <h3 class="font-semibold">Budget target</h3>
+<div class="app-card p-5 space-y-3">
+  <h3 class="font-display font-bold">Budget target</h3>
   <%= form_with model: vacation, url: vacation_budget_path(vacation), method: :patch, class: "space-y-3" do |f| %>
     <div class="flex gap-2">
       <%= float_field f, :budget, "Target amount", :number_field, step: 0.01, min: 0,

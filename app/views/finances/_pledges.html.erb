@@ -9,7 +9,7 @@
 
 <section id="pledges" class="space-y-3">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h3 class="font-semibold flex items-center gap-2">
+    <h3 class="font-display font-bold flex items-center gap-2">
       <%= icon(:money, classes: "h-5 w-5 text-app-muted") %> Pledges
     </h3>
     <span class="text-sm text-app-muted">
@@ -40,7 +40,7 @@
          data-controller="pledge" data-pledge-symbol-value="<%= Currency.symbol(vacation.currency) %>"<%= " data-pledge-cap-value=#{cap}".html_safe if cap&.positive? %>>
       <div class="flex items-center gap-2 mb-3">
         <%= user_avatar(current_user, classes: "h-6 w-6 text-xs") %>
-        <h4 class="font-semibold text-sm">Your pledge</h4>
+        <h4 class="font-display font-bold text-sm">Your pledge</h4>
       </div>
 
       <%# The form holds only the hidden dollar amount; the visible entry + mode
@@ -79,7 +79,7 @@
     </div>
   <% elsif mine %>
     <%# Finances locked (on course / finished): your pledge is read-only now. %>
-    <div class="app-surface rounded-2xl border p-4 flex items-center justify-between text-sm">
+    <div class="app-card p-4 flex items-center justify-between text-sm">
       <span class="flex items-center gap-2 min-w-0">
         <%= user_avatar(current_user, classes: "h-7 w-7 text-xs") %>
         <span class="truncate">Your pledge</span>

@@ -7,7 +7,7 @@
 <% can_edit = @stay.editable_by?(current_user) %>
 
 <div class="max-w-2xl">
-  <div class="app-surface rounded-2xl border overflow-hidden">
+  <div class="app-card overflow-hidden">
     <% if @stay.main_photo %>
       <%= image_tag @stay.main_photo, class: "aspect-[7/2] w-full object-cover" %>
     <% else %>

@@ -16,7 +16,7 @@
   <section class="rounded-2xl border-2 p-4" style="border-color: var(--accent)">
     <div class="flex items-center gap-2 mb-3">
       <%= user_avatar(current_user, classes: "h-6 w-6 text-xs") %>
-      <h3 class="font-semibold text-sm">Your proposal</h3>
+      <h3 class="font-display font-bold text-sm">Your proposal</h3>
       <% if mine && max_votes.positive? && mine.vote_count == max_votes %><span title="Most votes right now">👑</span><% end %>
     </div>
 
@@ -61,7 +61,7 @@
 
   <%# Everyone else's options — read-only cards you vote on. %>
   <div class="space-y-2">
-    <h3 class="font-semibold text-sm text-app-muted">Everyone else's options</h3>
+    <h3 class="font-display font-bold text-sm text-app-muted">Everyone else's options</h3>
     <% if others.any? %>
       <div class="grid gap-3">
         <%= render partial: "date_proposals/date_proposal", collection: others, as: :proposal, locals: { vacation: @vacation, max_votes: max_votes } %>

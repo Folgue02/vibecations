@@ -2,27 +2,30 @@
 <% breadcrumb "Settings", settings_path %>
 <% breadcrumb "Account" %>
 
-<h1 class="text-2xl font-bold mb-6">Settings</h1>
+<div class="mb-6">
+  <h1 class="font-display text-3xl font-extrabold tracking-tight">Settings</h1>
+  <p class="text-app-muted text-sm mt-1">Your code, privacy and account details.</p>
+</div>
 
 <div class="flex flex-col gap-8 md:flex-row">
   <%= render "settings/nav", active: :account %>
 
   <div class="flex-1 space-y-6">
     <%# Friend code (read-only) %>
-    <div class="app-surface rounded-2xl border p-6">
-      <h2 class="text-lg font-semibold">Friend code</h2>
+    <div class="app-card p-6">
+      <h2 class="font-display text-lg font-bold">Friend code</h2>
       <p class="text-app-muted text-sm mb-3">Share this so others can send you a friend request.</p>
-      <p class="text-xl font-bold tracking-[0.3em] link-accent"><%= current_user.friend_code %></p>
+      <p class="font-display text-3xl font-extrabold tracking-[0.3em] link-accent"><%= current_user.friend_code %></p>
     </div>
 
     <%# Privacy %>
     <%= form_with model: current_user, url: account_settings_path, method: :patch do |f| %>
-      <div class="app-surface rounded-2xl border p-6">
-        <h2 class="text-lg font-semibold">Privacy</h2>
+      <div class="app-card p-6">
+        <h2 class="font-display text-lg font-bold">Privacy</h2>
         <p class="text-app-muted text-sm mb-4">Control who can reach you.</p>
 
         <label class="flex items-start gap-3 cursor-pointer">
-          <%= f.check_box :accepts_friend_requests, class: "mt-0.5 h-4 w-4 rounded" %>
+          <%= f.check_box :accepts_friend_requests, class: "app-check mt-0.5" %>
           <span>
             <span class="block font-medium">Allow incoming friend requests</span>
             <span class="block text-sm text-app-muted">

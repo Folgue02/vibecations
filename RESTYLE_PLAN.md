@@ -114,10 +114,14 @@ Verified: zero `app-card` / `font-display` usage in each of these.
 - [x] ~~**Profiles**~~ — DONE: accent `.profile-cover` with an overlapping avatar,
   Sora name, vibe tags as accent chips, `.stat-tile` figures and status badges on
   shared trips.
-- **Auth** — `devise/sessions|registrations|passwords`, plus `pages` (landing).
-- **Settings** — `settings/*`, `vacation_settings/edit`.
-- **Trip sub-panels** — `_dates_panel`, `_vision_panel`, `_lifecycle`, the preplan
-  readiness card, and the **Finances** panel.
+- **Landing page** — `pages` (parked by request; auth forms themselves already have
+  floating labels and `.app-card`).
+- [x] ~~**Settings**~~ — DONE: Sora page headers with subtitles, `.app-card`
+  sections, display-size friend code, sticky settings nav; trip settings likewise.
+- [x] ~~**Trip sub-panels**~~ — DONE: dates/vision/lifecycle/preplan card and the
+  Finances panel now use `.app-card` + display headings. Swept **every** remaining
+  `app-surface rounded-2xl border` in the app to `.app-card` (also picked up
+  notifications, stay/event detail pages and the auth cards).
 
 ## Deferred / optional (nice-to-have)
 - Hero **scroll-collapse** (shrink the hero into a compact bar as you scroll).

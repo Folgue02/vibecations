@@ -18,7 +18,7 @@
       </div>
     <% end %>
   <% elsif can_edit %>
-    <div class="rounded-2xl border app-surface p-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
       <p class="text-sm text-app-muted">You haven't shared your travel yet.</p>
       <%= link_to new_vacation_travel_plan_path(vacation), class: "btn btn-primary btn-sm", data: { turbo_frame: "modal" } do %>
         <%= icon(:plus) %> Add your travel

@@ -52,7 +52,9 @@ treat it as current, and prefer `DOMAIN.md` when the two disagree.
   **semantic component classes** (`app-surface`, `app-field`, `app-modal`, `btn`
   + `btn-primary`/`btn-ghost`/`btn-muted`/`btn-danger`/`btn-warning`,
   `link-accent`/`link-nav`/`link-danger`, `banner-gradient`, `suggestion-chip`,
-  `nav-count`, `text-app-muted`, `tab`/`tab-active`) and the **tokens**
+  `nav-count`, `text-app-muted`/`text-app-success`/`text-app-warning`,
+  `tab`/`tab-active`, `app-card`, `float-field`/`float-label`/`float-input`,
+  `app-check`, `bubble`, `trip-card`) and the **tokens**
   (`var(--accent)`, `var(--surface-border)`, `var(--text)`, `var(--muted)`,
   `var(--danger)`, `var(--bg-base)`, …). Do **not** put raw hex colours in markup
   — if you need a colour, use a token or add a component class in the CSS. A
