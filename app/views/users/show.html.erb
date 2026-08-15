@@ -1,67 +1,72 @@
 <% content_for :title, @profile.name %>
 
 <div class="max-w-2xl mx-auto space-y-4">
-  <div class="app-surface rounded-2xl border p-6">
-    <div class="flex items-start gap-4">
-      <%= user_avatar(@user, classes: "h-20 w-20 text-2xl") %>
-      <div class="min-w-0 flex-1">
-        <h1 class="text-2xl font-bold flex items-center gap-2 flex-wrap">
-          <%= @profile.name %><%# public_name already includes the code when there's no nickname %>
-          <% if @user.nickname.present? %><%= friend_code_tag(@user) %><% end %>
-        </h1>
-        <% if @profile.member_since_visible? %>
-          <p class="text-sm text-app-muted mt-1">Member since <%= @profile.member_since.strftime("%B %Y") %></p>
-        <% end %>
-      </div>
-      <div class="shrink-0 flex items-center gap-2">
-        <% if @profile.friend? %>
-          <%= button_to direct_conversations_path, params: { with_user_id: @user.id },
-                class: "btn btn-muted btn-sm", title: "Message #{@profile.name}" do %>
-            <%= icon(:chat) %> Message
+  <div class="app-card overflow-hidden">
+    <div class="profile-cover"></div>
+
+    <div class="px-6 pb-6">
+      <div class="flex items-end justify-between gap-3 -mt-11">
+        <%= user_avatar(@user, classes: "avatar-ring h-24 w-24 text-3xl") %>
+        <div class="flex items-center gap-2 pb-1">
+          <% if @profile.friend? %>
+            <%= button_to direct_conversations_path, params: { with_user_id: @user.id },
+                  class: "btn btn-muted btn-sm", title: "Message #{@profile.name}" do %>
+              <%= icon(:chat) %> Message
+            <% end %>
           <% end %>
-        <% end %>
-        <%= render "users/friend_button", profile: @profile, user: @user %>
+          <%= render "users/friend_button", profile: @profile, user: @user %>
+        </div>
       </div>
+
+      <h1 class="font-display text-2xl font-extrabold flex items-center gap-2 flex-wrap mt-3">
+        <%= @profile.name %><%# public_name already includes the code when there's no nickname %>
+        <% if @user.nickname.present? %><%= friend_code_tag(@user) %><% end %>
+      </h1>
+      <% if @profile.member_since_visible? %>
+        <p class="text-sm text-app-muted mt-1 flex items-center gap-1.5">
+          <%= icon(:calendar, classes: "h-4 w-4") %> Member since <%= @profile.member_since.strftime("%B %Y") %>
+        </p>
+      <% end %>
+
+      <% if @profile.bio.present? %>
+        <p class="mt-4 whitespace-pre-line"><%= @profile.bio %></p>
+      <% end %>
+
+      <% if @profile.preference_labels.any? %>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <% @profile.preference_labels.each do |label| %>
+            <span class="chip-accent"><%= label %></span>
+          <% end %>
+        </div>
+      <% end %>
     </div>
-
-    <% if @profile.bio.present? %>
-      <p class="mt-4 whitespace-pre-line italic"><%= @profile.bio %></p>
-    <% end %>
-
-    <% if @profile.preference_labels.any? %>
-      <div class="mt-4 flex flex-wrap gap-2">
-        <% @profile.preference_labels.each do |label| %>
-          <span class="suggestion-chip"><%= label %></span>
-        <% end %>
-      </div>
-    <% end %>
   </div>
 
   <% if @profile.relationship_stats? %>
-    <div class="app-surface rounded-2xl border p-6">
-      <h2 class="text-sm font-semibold text-app-muted mb-4">You &amp; <%= @profile.name %></h2>
+    <div class="app-card p-6">
+      <h2 class="font-display font-bold mb-4">You &amp; <%= @profile.name %></h2>
 
-      <div class="grid grid-cols-3 gap-4 text-center">
-        <div>
-          <p class="text-2xl font-bold"><%= @profile.shared_vacations.size %></p>
-          <p class="text-xs text-app-muted"><%= "trip".pluralize(@profile.shared_vacations.size) %> together</p>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="stat-tile">
+          <p class="font-display text-2xl font-extrabold"><%= @profile.shared_vacations.size %></p>
+          <p class="text-xs text-app-muted mt-0.5"><%= "trip".pluralize(@profile.shared_vacations.size) %> together</p>
         </div>
-        <div>
-          <p class="text-2xl font-bold"><%= @profile.days_together %></p>
-          <p class="text-xs text-app-muted"><%= "day".pluralize(@profile.days_together) %> together</p>
+        <div class="stat-tile">
+          <p class="font-display text-2xl font-extrabold"><%= @profile.days_together %></p>
+          <p class="text-xs text-app-muted mt-0.5"><%= "day".pluralize(@profile.days_together) %> together</p>
         </div>
-        <div>
-          <p class="text-2xl font-bold"><%= @profile.common_friends.size %></p>
-          <p class="text-xs text-app-muted">friends in common</p>
+        <div class="stat-tile">
+          <p class="font-display text-2xl font-extrabold"><%= @profile.common_friends.size %></p>
+          <p class="text-xs text-app-muted mt-0.5">friends in common</p>
         </div>
       </div>
 
       <% if @profile.common_friends.any? %>
         <div class="mt-5">
-          <p class="text-xs text-app-muted mb-2">Friends in common</p>
+          <p class="text-xs font-semibold tracking-wide uppercase text-app-muted mb-2">Friends in common</p>
           <div class="flex flex-wrap gap-2">
             <% @profile.common_friends.each do |friend| %>
-              <%= link_to user_path(friend), title: friend.public_name, class: "block" do %>
+              <%= link_to user_path(friend), title: friend.public_name, class: "block hover:opacity-80 transition" do %>
                 <%= user_avatar(friend, classes: "h-9 w-9 text-xs") %>
               <% end %>
             <% end %>
@@ -71,12 +76,12 @@
 
       <% if @profile.shared_vacations.any? %>
         <div class="mt-5">
-          <p class="text-xs text-app-muted mb-2">Trips together</p>
+          <p class="text-xs font-semibold tracking-wide uppercase text-app-muted mb-2">Trips together</p>
           <ul class="app-divide">
             <% @profile.shared_vacations.each do |vacation| %>
-              <li class="py-2 flex items-center justify-between gap-2">
-                <%= link_to vacation.name, vacation_path(vacation), class: "link-accent font-medium truncate" %>
-                <span class="text-xs text-app-muted shrink-0"><%= vacation.status.humanize %></span>
+              <li class="py-2.5 flex items-center justify-between gap-2">
+                <%= link_to vacation.name, vacation_path(vacation), class: "font-medium truncate hover:underline" %>
+                <%= vacation_status_badge(vacation) %>
               </li>
             <% end %>
           </ul>

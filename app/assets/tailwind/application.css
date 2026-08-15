@@ -1064,6 +1064,22 @@ input:checked + .vibe-chip {
       rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.55) 34%, rgba(0, 0, 0, 0.12) 68%, rgba(0, 0, 0, 0.22) 100%);
   }
 
+  /* Profile header: a short accent cover the avatar overlaps. */
+  .profile-cover {
+    height: 7rem;
+    background:
+      radial-gradient(120% 140% at 80% 0%, color-mix(in oklab, var(--accent) 62%, transparent), transparent 62%),
+      linear-gradient(140deg, var(--accent), var(--accent-hover));
+  }
+  /* A small figure + caption block (trips together, days together, …). */
+  .stat-tile {
+    border-radius: 0.9rem;
+    border: 1px solid var(--surface-border);
+    background-color: color-mix(in oklab, var(--text) 4%, transparent);
+    padding: 0.85rem 0.5rem;
+    text-align: center;
+  }
+
   /* Overlapping avatar stack: a halo in the card colour so the discs separate. */
   .avatar-ring {
     box-shadow: 0 0 0 2px var(--bg-base);

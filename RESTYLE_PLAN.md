@@ -103,13 +103,17 @@ Verified: zero `app-card` / `font-display` usage in each of these.
   `.trip-card-scrim`, status pill, dates, avatar stack via `.avatar-ring`), 3-up
   grid, and a proper empty state. `Vacation#participant_list` + index preloads keep
   the avatars N+1-free.
-- **Friends** — `friendships/index`.
+- [x] ~~**Friends**~~ — DONE: Sora heading, card sections, prominent friend code,
+  richer rows (avatar + code + icon-only actions on mobile), request counts and
+  empty states.
 - [x] ~~**DM inbox** + **chat bubbles**~~ — DONE: real bubbles (`.bubble`,
   `.msg.is-own` applied client-side via the `own-message` controller + a
   `current-user-id` meta tag, since broadcasts render identical HTML for
   everyone), centred `.system-line` pills, and a restyled inbox with avatars,
   previews and an empty state.
-- **Profiles** — `users/*`.
+- [x] ~~**Profiles**~~ — DONE: accent `.profile-cover` with an overlapping avatar,
+  Sora name, vibe tags as accent chips, `.stat-tile` figures and status badges on
+  shared trips.
 - **Auth** — `devise/sessions|registrations|passwords`, plus `pages` (landing).
 - **Settings** — `settings/*`, `vacation_settings/edit`.
 - **Trip sub-panels** — `_dates_panel`, `_vision_panel`, `_lifecycle`, the preplan
