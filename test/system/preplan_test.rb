@@ -78,9 +78,9 @@ class PreplanTest < ApplicationSystemTestCase
     sign_in_as alice
 
     visit vacation_path(trip)
-    within "aside" do
-      click_button "Promote"
-    end
+    # Per-member actions live behind the roster's kebab menu.
+    within("aside") { find("button[aria-label='Actions for #{users(:bob).display_name}']").click }
+    within("dialog[open]") { click_button "Promote to guide" }
     assert_text "is now a guide"
   end
 end

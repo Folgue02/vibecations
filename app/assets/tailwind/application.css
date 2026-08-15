@@ -1109,6 +1109,32 @@ input:checked + .vibe-chip {
     cursor: not-allowed;
   }
 
+  /* Trip page grid: the members rail is a full-height column that folds away.
+     Animating grid-template-columns keeps the main column reflowing smoothly. */
+  @media (min-width: 1024px) {
+    .trip-grid {
+      grid-template-columns: 236px minmax(0, 1fr) 320px;
+      transition: grid-template-columns 0.3s ease;
+    }
+    .trip-grid[data-members="closed"] {
+      grid-template-columns: 236px minmax(0, 1fr) 0px;
+    }
+    .trip-grid[data-members="closed"] .members-rail {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .members-rail {
+      transition: opacity 0.2s ease;
+    }
+    /* Reopen handle, pinned to the edge while the rail is folded. */
+    .members-handle {
+      display: none;
+    }
+    .trip-grid[data-members="closed"] .members-handle {
+      display: inline-flex;
+    }
+  }
+
   /* Profile header: a short accent cover the avatar overlaps. */
   .profile-cover {
     height: 7rem;

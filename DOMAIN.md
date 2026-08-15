@@ -108,6 +108,12 @@ being underway, to finished.
 - Invites, joining/leaving, and the general chat all work as usual in preplan;
   thread creation is disabled until planning. Preplan trips list with a **"Dates
   to be decided"** line and an **Idea** status badge.
+- The trip page's **members rail** is a full-height column on desktop that can be
+  **folded away** (the choice is remembered); a handle on the edge brings it back.
+  On mobile it's the "Members" sheet. Each row shows the person's **role**, when
+  they **arrive** (from their travel plan, if shared) and a **⋮ actions menu** —
+  view profile, message, promote/demote, remove — gated by the same permissions as
+  before. Pending invitations are listed below for anyone who can invite.
 - Other users join as **members** via memberships (see below). "Participants" =
   author + accepted members; only participants can view the trip.
 - **Roles & permissions** (`role_of` → `:author` / `:guide` / `:tourist` / nil):
