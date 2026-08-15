@@ -1,0 +1,85 @@
+# Code map
+
+Where things live and which pattern to reach for. Read before adding server-side
+behaviour, so you extend the existing structure instead of inventing a parallel one.
+
+Companions: [DOMAIN.md](DOMAIN.md) (what it does) ·
+[UI_PATTERNS.md](UI_PATTERNS.md) (front end) ·
+[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) (how it looks).
+
+## Conventions
+
+**Controllers stay thin.** They authorise, call a model or service, and respond.
+Authorisation is a `before_action :require_*` guard per action group that
+`head :forbidden`s — follow the shape in `EventsController`, don't scatter
+inline permission checks through the action.
+
+**Services (`app/services/`) own multi-step or policy-heavy operations** — things
+that span several records, run in a transaction, or would bloat a model. Add one
+when an operation isn't naturally *one* record's responsibility.
+
+**Concerns (`app/models/concerns/`) own behaviour shared by unrelated models.**
+Two models needing the same capability is the trigger; one model isn't.
+
+**Permission questions belong on `Vacation`.** It exposes the vocabulary the rest
+of the app asks in — `participant?`, `manages_events?`, `can_add_content?`,
+`can_add_members?`, `can_manage_lifecycle?`, `can_appoint_guides?`, `author?`.
+Never re-derive a role by comparing ids in a view or controller; ask the model,
+because most of these consult trip settings and lifecycle state too.
+
+**Every file here carries a header comment explaining itself.** Read it before
+changing the file — and keep it true afterwards.
+
+## Services
+
+| Service | Does |
+|---|---|
+| `CreateVacation` | Creates a trip and invites the chosen friends in one transaction, refusing non-friends so a tampered id list can't leak strangers in. |
+| `SystemMessage` | Posts a muted log line into a trip's general channel ("Alice added the stay …"). Reuses the chat machinery but skips mentions and notifications. |
+| `Warnings` / `VacationWarnings` | A reusable collector for soft, informational nudges. Subclass `Warnings`, declare checks with a category. Add a check to surface a new nudge. |
+| `Geocoding` | Provider-agnostic location search. The app never names a provider; swap it in `config/initializers/geocoding.rb` or inject one in a test. |
+| `MentionParser` | Turns typed `@user` / `#event` / `$stay` into canonical `@[user:ID]` markers against a candidate set. |
+
+## Model concerns
+
+| Concern | Gives | Used by |
+|---|---|---|
+| `Locatable` | `located?`, `coordinates` — geocoded lat/lng | Event, Stay |
+| `Reactable` | reactions; the model supplies a `REACTIONS` catalog + its own `reactable?(user)` timing rule | Event, Stay |
+| `Votable` | single-choice voting (one vote per user per kind per trip) | DateProposal, Vision |
+| `ImageValidatable` | server-side type/size checks — the client cropper is UX only, a request can bypass it | User, Vacation, Stay |
+
+## The model graph's non-obvious bits
+
+- **Participants ≠ members.** *Members* are `Membership` rows (pending or
+  accepted); *participants* are the author **plus accepted members**. Use
+  `Vacation#participants` for a query and **`#participant_list`** when rendering a
+  list (it builds from loaded associations — see the preload note in UI_PATTERNS).
+- **Conversations** are trip channels (`general`, `thread`) *and* direct messages,
+  in one model. Unread state is `ConversationRead` (a per-user, monotonic read
+  pointer), not a flag on the message.
+- **Events are self-nesting.** A place is an `Event` with `kind: :place`;
+  activities hang off it via `parent_id`. A confirmed activity can't live inside
+  an unapproved place — see `EventsController#create`.
+- **Suggestions are a status, not a model.** Events and stays are `suggested` or
+  `confirmed`; tourists create the former, guides approve.
+- **Cost lives in `CostLine`s** on events, not a single price column; `Stay` has
+  its own price (flat or per-night).
+
+## Front-end layout
+
+- `app/helpers/` — one per area (`events_`, `finances_`, `maps_`, `messages_`,
+  `reactions_`, `vacations_`, `warnings_`, `forms_`) plus `application_helper`,
+  which holds the **`ICONS` map** (add icons there, never inline `<svg>` in a view).
+- `app/javascript/controllers/` — Stimulus, auto-registered by
+  `eagerLoadControllersFrom`. Just add `name_controller.js`; no registration step.
+
+## Tests
+
+- Fixtures give a small cast reused everywhere: users **alice** (author of
+  *beach*), **bob** (guide on *beach*), **carol** (unaffiliated), and vacations
+  **beach** (planning, dated) and **mountains**. Alice is *not* a participant of
+  mountains — handy for permission tests, and a trap if you assume access.
+- `test/integration/` for request flows (they exercise the non-Turbo path),
+  `test/system/` for anything JS-driven. See the testing notes in
+  [../CLAUDE.md](../CLAUDE.md).

@@ -41,6 +41,8 @@ Views style themselves through **semantic component classes**, not raw utilities
 | Class | Use |
 |---|---|
 | `app-card` | the standard frosted surface (border + blur + radius) |
+| `app-surface` | bare surface colour + blur, **no** border/radius — for insets and nested blocks that set their own shape |
+| `app-divide` | hairline separators between list rows (pair with `overflow-hidden` inside `app-card`) |
 | `app-field`, `float-field` / `float-label` / `float-input` | inputs |
 | `app-check` | checkboxes |
 | `btn` + `btn-primary` / `btn-ghost` / `btn-muted` / `btn-danger` | buttons |
@@ -51,6 +53,15 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `profile-cover`, `stat-tile`, `avatar-ring` | profiles + avatar stacks |
 | `toolbar`, `toolbar-divider`, `segmented`, `section-link`, `bottom-tab` | chrome |
 | `text-app-muted` / `text-app-success` / `text-app-warning` | text colour |
+| `link-accent` / `link-nav` / `link-danger` | links by intent |
+| `app-modal` (+ `app-modal-plain`), `form-modal` | dialogs — see [UI_PATTERNS.md](UI_PATTERNS.md) |
+| `menu-panel`, `icon-btn` | dropdown surfaces and bare icon buttons |
+| `act-tile`, `banner-gradient`, `mention`, `vibe-chip` | activity tiles, photo-less banners, @mentions, profile tags |
+
+Buttons take a `btn-sm` modifier. The full set — including internal sub-parts not
+listed here (`form-sheet-body`, `hero-overlay`, `trip-card-media`, …) — lives in
+`app/assets/tailwind/application.css`, grouped under comment headers. **That file
+is the source of truth; skim it before inventing a class.**
 
 If you need a colour, use a token. If you need a new visual, add a component
 class — don't inline hex.

@@ -56,6 +56,8 @@ for AI agents (conventions, verification workflow, doc index).
   tokens and component classes. Read before touching a view.
 - **[docs/UI_PATTERNS.md](docs/UI_PATTERNS.md)** — how the front end is wired
   (Turbo modals, form helpers, chat) and the gotchas that already bit us.
+- **[docs/CODE_MAP.md](docs/CODE_MAP.md)** — where server-side code lives:
+  services vs concerns, the permission vocabulary, the model graph's odd corners.
 - **[docs/VACATION_LIFECYCLE.md](docs/VACATION_LIFECYCLE.md)** — the trip
   lifecycle (Preplan → Planning → On course → Finished) in depth.
 - **[docs/PRACTICES.md](docs/PRACTICES.md)** — development conventions.

@@ -38,6 +38,27 @@ On success the controller calls `ApplicationController#respond_saved`, which
 closes the modal and morph-refreshes the page — or falls back to a plain
 redirect for non-frame requests.
 
+## Frames beyond modals: keeping the shell
+
+The same `turbo_frame_request?` trick renders a page *inside* another page's
+layout. Opening a trip conversation loads it into the trip page's `#chat` frame,
+so the sidebar, hero and member rail never unload; opening the same URL directly
+still renders the standalone conversation page.
+
+Reach for this whenever "this shouldn't have navigated away" — extract the shared
+body into a partial, branch on the frame request, and give the in-frame version a
+"back" link that targets the same frame.
+
+## Flash is a toast
+
+Flash renders **once, globally**, in the layout as a fixed toast that slides in
+and auto-dismisses (`layouts/_flash` + the `toast` controller). It is deliberately
+outside the layout flow so it never shifts content.
+
+Don't add `render "layouts/flash"` inside a page — you'll get two. Note that a
+Turbo Stream response that only updates a frame won't show a flash at all, which
+is why `respond_saved` morph-refreshes the page.
+
 ## Form fields
 
 `FormsHelper` gives two helpers; use them instead of hand-rolling markup:
