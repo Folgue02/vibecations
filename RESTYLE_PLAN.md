@@ -58,51 +58,53 @@ Decisions made together (don't relitigate without a reason):
 
 ## Remaining
 
-### 1. Forms — highest impact (IN PROGRESS)
-**Decided:** true **Turbo-Frame modals** on desktop / **bottom-sheets** on mobile,
-loaded over the page you came from, with **floating-label** fields.
+### 1. Forms — trip forms DONE, the rest outstanding
+**Decided:** Turbo-Frame **modals** on desktop / **bottom-sheets** on mobile, with
+**floating-label** fields.
 
-Infrastructure (DONE): `shared/_modal` wrapper + `#modal` turbo-frame in the layout
-+ `modal` Stimulus controller (auto-open, animate, clear-on-close) + `.form-modal`
-CSS (desktop dialog / mobile sheet) + morph meta. Controllers use
-`ApplicationController#respond_saved` (frame → close modal + `turbo_stream.refresh`;
-else redirect) and `turbo_frame_request?` so new/edit render a **modal on click-
-through** but a **full page on direct navigation** (keeps request specs green).
+Infrastructure (DONE): `shared/_modal` + `#modal` frame in the layout + `modal`
+Stimulus controller + `.form-modal` CSS + morph meta;
+`ApplicationController#respond_saved` (frame → close + `turbo_stream.refresh`, else
+redirect) and `turbo_frame_request?` so new/edit are a **modal on click-through**
+but a **full page on direct navigation**.
 
-- [x] **Events** — new/edit open as modal/sheet; triggers (`Add place/activity`, card
-      `Edit`, segment add) target the frame; amber notice box de-hardcoded.
-- [x] **Stays** — new/edit open as modal/sheet (Add stay, card `Edit`, detail-page
-      `Edit`); photo-crop flow still works (direct-nav edit stays a full page).
-- [x] **Edit vacation** — hero `Edit` opens the vacation form as a modal/sheet.
-- [x] **Travel plans** — the inline card became a **ticket + Add/Edit-your-travel
-      button** that opens a modal (new `new` action/route; upsert = add/edit in one).
-- [x] **Floating-label fields** — all four form partials (`events`, `stays`,
-      `vacations`, `travel_plans`) now use `.float-field` via a `float_field`
-      helper; selects/dates/textarea handled in CSS. Emoji picker + cost-line rows
-      keep their own widget styling. (Auth/settings forms still to get the same.)
-- Deferred by design: **vacation_settings** (big settings page) and **auth**
-  (sign-in/up are standalone pages) stay full pages — they get floating labels but
-  not modals. **New vacation** stays a page too (it redirects to the new trip).
+- [x] **Events**, **Stays**, **Edit vacation**, **Travel plans** — all open as
+      modal/sheet, all converted to `.float-field` floating labels (`float_field`
+      helper).
+- [x] **Floating labels everywhere else** — `devise/sessions|registrations`,
+      `settings/profile`, `finances/_setup`, `friendships/index` (via the new
+      `float_box` helper for non-FormBuilder inputs), `vacations/_dates_panel`,
+      `_vision_panel`, and the **New thread** dialog.
+- Deliberate exceptions (kept on `app-field`, they aren't labelled form fields):
+  the **chat composer** (placeholder + mention picker), **cost-line rows** and the
+  **pledge calculator** (dense repeating/compact control rows), the **member search
+  box** + inline role select, checkboxes, and **`vacation_settings/edit`** — a
+  settings-row pattern (bold title + description + control) where a floating label
+  would duplicate the heading.
+- Deferred by design (stay full pages): **vacation_settings**, **auth**,
+  **new vacation** (it redirects to the created trip).
 
 ### 2. Cross-theme sweep + retire legacy colours
-Verify every surface in **light, dark, sakura, dark_sakura, tropical, deep_sea**, and
-convert the remaining hardcoded colours to new **`--warning`** / **`--success`** tokens:
-- `#b45309` warning glyph — `vacations/show.html.erb:115`
-- `#10b981` under-budget — `vacations/show.html.erb:285`, `finances/_pledges.html.erb:30`
+Add **`--warning`** / **`--success`** tokens to every `[data-theme]` block, then
+convert the last hardcoded colours (verified present today):
+- `#b45309` warning glyph — `vacations/show.html.erb:111`
+- `#10b981` under-budget — `vacations/show.html.erb:297`
+- `#10b981` funded bar — `finances/_pledges.html.erb:30`
 - `#f59e0b` over-budget bar — `finances/_dashboard.html.erb:74`
-- `text-emerald-600` / literal Tailwind colour utilities — `vacations/show.html.erb`
-  (preplan readiness), `stays/_form.html.erb`, `events/show.html.erb`
-- Add `--warning` / `--success` (+ hover/on- variants) to every `[data-theme]` block.
+- `text-emerald-600` — `vacations/show.html.erb:184,188` (preplan readiness)
+- `bg-red-600/700` — `stays/_form.html.erb:53` (photo remove badge)
+Then eyeball every surface in light, dark, sakura, dark_sakura, tropical, deep_sea.
 
-### 3. Other screens (not yet touched)
-Bring these up to the new language (cards, type, tokens, top bar):
-- **Dashboard** — `vacations/index` (+ `_vacation` card), `new`/`edit`.
-- **Chat** — `messages/_message`, index/create turbo streams.
-- **Profiles** — `profiles/*`.
-- **Auth** — `devise/sessions/new`, registrations, passwords.
-- **Finances / Travel** panels — align cards, chips, progress bars to the new styles.
-- **Trip sub-panels** — `_dates_panel`, `_vision_panel`, `_lifecycle`, preplan readiness
-  card (still `rounded-2xl border app-surface` + emerald text).
+### 3. Screens still on the old language (none of the restyle applied)
+Verified: zero `app-card` / `font-display` usage in each of these.
+- **Dashboard** — `vacations/index` + `_vacation` card (the app's front door).
+- **Friends** — `friendships/index`.
+- **DM inbox** — `conversations/index`; **chat bubbles** — `messages/_message`.
+- **Profiles** — `users/*`.
+- **Auth** — `devise/sessions|registrations|passwords`, plus `pages` (landing).
+- **Settings** — `settings/*`, `vacation_settings/edit`.
+- **Trip sub-panels** — `_dates_panel`, `_vision_panel`, `_lifecycle`, the preplan
+  readiness card, and the **Finances** panel.
 
 ## Deferred / optional (nice-to-have)
 - Hero **scroll-collapse** (shrink the hero into a compact bar as you scroll).

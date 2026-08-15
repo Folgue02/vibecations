@@ -7,10 +7,12 @@
     <div class="rounded-2xl border app-surface p-4">
       <h2 class="font-semibold mb-1">Add a friend</h2>
       <p class="text-sm text-app-muted mb-3">Enter their 5-digit friend code.</p>
-      <%= form_with url: friendships_path, method: :post, class: "flex gap-2" do %>
-        <%= text_field_tag :code, nil, inputmode: "numeric", autocomplete: "off",
-              maxlength: 5, pattern: "[0-9]{5}", placeholder: "04827", required: true,
-              class: "flex-1 rounded-xl border px-3 py-2 text-sm app-field tracking-widest" %>
+      <%= form_with url: friendships_path, method: :post, class: "flex items-stretch gap-2" do %>
+        <%= float_box "Friend code", for_id: "code", wrapper: "flex-1" do %>
+          <%= text_field_tag :code, nil, inputmode: "numeric", autocomplete: "off",
+                maxlength: 5, pattern: "[0-9]{5}", placeholder: "04827", required: true,
+                class: "float-input tracking-widest" %>
+        <% end %>
         <button type="submit" class="btn btn-primary shrink-0">
           <%= icon(:send) %> Send request
         </button>

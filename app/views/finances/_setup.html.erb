@@ -4,8 +4,8 @@
   <h3 class="font-semibold">Budget target</h3>
   <%= form_with model: vacation, url: vacation_budget_path(vacation), method: :patch, class: "space-y-3" do |f| %>
     <div class="flex gap-2">
-      <%= f.number_field :budget, step: 0.01, min: 0, placeholder: "0.00",
-            class: "flex-1 rounded-xl border px-3 py-2 app-field" %>
+      <%= float_field f, :budget, "Target amount", :number_field, step: 0.01, min: 0,
+            placeholder: "0.00", wrapper: "flex-1" %>
       <%= f.button class: "btn btn-primary shrink-0" do %>
         <%= icon(:save) %> Save
       <% end %>

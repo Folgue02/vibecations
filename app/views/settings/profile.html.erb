@@ -25,17 +25,14 @@
         </div>
 
         <div>
-          <%= f.label :nickname, class: "block text-sm font-medium text-app-muted" %>
-          <%= f.text_field :nickname, maxlength: 40, placeholder: "How should we call you?",
-                class: "mt-1 block w-full max-w-sm rounded-xl border px-3 py-2 app-field" %>
+          <%= float_field f, :nickname, "Nickname", maxlength: 40,
+                placeholder: "How should we call you?", wrapper: "max-w-sm" %>
           <p class="text-app-muted text-xs mt-1">Shown across Vibecations. If empty, others see your friend code instead.</p>
         </div>
 
         <div>
-          <%= f.label :bio, "About you", class: "block text-sm font-medium text-app-muted" %>
-          <%= f.text_area :bio, rows: 3, maxlength: 300,
-                placeholder: "A sentence or two about you and how you travel…",
-                class: "mt-1 block w-full rounded-xl border px-3 py-2 app-field" %>
+          <%= float_field f, :bio, "About you", :text_area, rows: 3, maxlength: 300,
+                placeholder: "A sentence or two about you and how you travel…" %>
           <p class="text-app-muted text-xs mt-1">Up to 300 characters.</p>
         </div>
 

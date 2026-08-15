@@ -21,4 +21,16 @@ module FormsHelper
       safe_join([ form.label(field, label, class: "float-label"), input ])
     end
   end
+
+  # Same floating-label box for inputs built without a FormBuilder (tag helpers,
+  # plain <input>). Pass the input's id as +for_id+ so the label still targets it.
+  #
+  #   <%= float_box "Friend code", for_id: "code" do %>
+  #     <%= text_field_tag :code, nil, class: "float-input" %>
+  #   <% end %>
+  def float_box(label, for_id: nil, wrapper: nil, &block)
+    content_tag(:div, class: [ "float-field", wrapper ].compact.join(" ")) do
+      safe_join([ label_tag(for_id, label, class: "float-label"), capture(&block) ])
+    end
+  end
 end

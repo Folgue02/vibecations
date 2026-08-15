@@ -1,20 +1,12 @@
 <% content_for :title, "Log in" %>
-<% field = "mt-1 block w-full rounded-xl border px-3 py-2 app-field" %>
 
 <div class="max-w-md mx-auto py-10">
-  <h1 class="text-2xl font-bold mb-6 text-center">Welcome back</h1>
+  <h1 class="font-display text-3xl font-extrabold mb-6 text-center">Welcome back</h1>
 
   <div class="app-surface rounded-2xl border p-6">
     <%= form_for(resource, as: resource_name, url: session_path(resource_name), html: { class: "space-y-4" }) do |f| %>
-      <div>
-        <%= f.label :email, class: "block text-sm text-app-muted" %>
-        <%= f.email_field :email, autofocus: true, autocomplete: "email", class: field %>
-      </div>
-
-      <div>
-        <%= f.label :password, class: "block text-sm text-app-muted" %>
-        <%= f.password_field :password, autocomplete: "current-password", class: field %>
-      </div>
+      <%= float_field f, :email, "Email", :email_field, autofocus: true, autocomplete: "email" %>
+      <%= float_field f, :password, "Password", :password_field, autocomplete: "current-password" %>
 
       <% if devise_mapping.rememberable? %>
         <label class="flex items-center gap-2 text-sm">

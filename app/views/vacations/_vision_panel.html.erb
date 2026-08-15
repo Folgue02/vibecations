@@ -22,9 +22,8 @@
         form=), so the vote/remove button_to forms aren't nested inside it. %>
     <%= form_with(**(mine ? { model: mine } : { url: vacation_visions_path(@vacation), scope: :vision }),
           id: "your-vision") do |f| %>
-      <%= f.text_area :body, rows: 2, required: true,
-            placeholder: "e.g. A slow, food-focused week — markets, long lunches, no rushing.",
-            class: "block w-full rounded-xl border px-3 py-2 app-field" %>
+      <%= float_field f, :body, "Your vision", :text_area, rows: 2, required: true,
+            placeholder: "e.g. A slow, food-focused week — markets, long lunches, no rushing." %>
     <% end %>
 
     <%# Row 2: controls, anchored right. %>
