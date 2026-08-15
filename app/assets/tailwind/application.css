@@ -1111,6 +1111,11 @@ input:checked + .vibe-chip {
 
   /* Trip page grid: the members rail is a full-height column that folds away.
      Animating grid-template-columns keeps the main column reflowing smoothly. */
+  /* The reopen handle belongs to the desktop rail only — hidden by default so it
+     never floats over the mobile layout, where members are a bottom-bar sheet. */
+  .members-handle {
+    display: none;
+  }
   @media (min-width: 1024px) {
     .trip-grid {
       grid-template-columns: 236px minmax(0, 1fr) 320px;
@@ -1127,9 +1132,6 @@ input:checked + .vibe-chip {
       transition: opacity 0.2s ease;
     }
     /* Reopen handle, pinned to the edge while the rail is folded. */
-    .members-handle {
-      display: none;
-    }
     .trip-grid[data-members="closed"] .members-handle {
       display: inline-flex;
     }
