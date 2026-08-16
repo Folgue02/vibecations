@@ -5,10 +5,13 @@
 <% grouped = breakdown.group_by { |_key, meta, _reactors| meta[:polarity] } %>
 <% positive_total = reactable.reaction_count(:positive) %>
 <% negative_total = reactable.reaction_count(:negative) %>
-<%# interactive: false (the detail sheet) hides the picker, whose dialog would
-    otherwise nest inside the sheet's dialog. %>
-<% interactive = local_assigns.fetch(:interactive, true) %>
-<% can_react = interactive && reactable.reactable?(current_user) %>
+<%# picker: which trigger to render underneath —
+      "dialog" (default): the React button that opens the picker modal;
+      "inline": the chips rendered straight into the page, for the detail sheet,
+                which is a dialog itself and must never nest one;
+      "none":   read-only. %>
+<% picker = local_assigns.fetch(:picker, "dialog") %>
+<% can_react = picker != "none" && reactable.reactable?(current_user) %>
 <% if breakdown.any? || can_react %>
   <section class="mt-6 border-t pt-4" style="border-color: var(--surface-border);">
     <div class="flex items-center justify-between gap-3 mb-3">
@@ -44,7 +47,9 @@
       <p class="text-sm text-app-muted">No reactions yet.</p>
     <% end %>
 
-    <% if interactive %>
+    <% if picker == "inline" %>
+      <div class="mt-4"><%= render "reactions/picker", reactable: reactable %></div>
+    <% elsif picker == "dialog" %>
       <div class="mt-4"><%= render "reactions/button", reactable: reactable %></div>
     <% end %>
   </section>

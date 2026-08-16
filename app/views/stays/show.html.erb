@@ -1,7 +1,7 @@
 <%# Click-through from the Stays tab opens this over the trip page as a sheet;
     direct navigation (and request specs) still get the full page. %>
 <% if turbo_frame_request? %>
-  <%= render layout: "shared/modal", locals: { title: @stay.name } do %>
+  <%= render layout: "shared/modal", locals: { title: @stay.name, header_extra: sheet_adder_avatar(@stay) } do %>
     <%= render "stays/detail", stay: @stay, compact: true %>
   <% end %>
 <% else %>

@@ -64,12 +64,35 @@ Two things follow from having exactly **one** frame:
   `showModal()`s the new one. There is always exactly one `<dialog open>` — and
   no navigation stack, so closing the edit form closes the sheet outright rather
   than stepping back to the detail.
-- **The sheet never nests a dialog.** `compact` drops the Leaflet mini-map, the
-  stay photo lightbox, the directions modal and the reaction picker
-  (`reactions/_breakdown` takes `interactive: false`), and adds a *View full
-  page* link with `data-turbo-frame="_top"`. Same reason, `button_to`s inside a
-  sheet (Approve/Reject/Remove) need `turbo_frame: "_top"` on the form — their
-  redirect would otherwise render the trip page inside the modal.
+- **The sheet never nests a dialog — but it isn't a reduced view either.**
+  `compact` keeps everything the full page has and re-expresses the three pieces
+  that would otherwise open a dialog:
+  - **Photos** — `stays/_photo_pane` + `sheet_gallery_controller` swap the
+    sheet's *body* (detail pane hidden, photo pane shown) instead of opening the
+    lightbox. `shared/_modal` carries an inert `[data-sheet-back]` button in its
+    header; the gallery controller unhides it and wires its click, because it
+    sits outside the controller's own element. Esc in the pane steps back
+    (`preventDefault` on the keydown suppresses the dialog's close request).
+  - **Map + directions** — `maps/_location_disclosure` makes the location line
+    itself the toggle (the shared `disclosure` controller, rendered collapsed:
+    `hidden` body, `aria-expanded="false"`, un-rotated chevron), revealing the
+    Leaflet map with `maps/_directions_buttons` (extracted from
+    `maps/_directions_modal`, so both render the same row) beneath it. Collapsed
+    by default — an always-open map made the sheet far too tall on a phone.
+  - **Reactions** — `reactions/_breakdown` takes `picker: "inline"`, which
+    renders `reactions/_picker` (the shared `reactions/_chips`, no dialog)
+    instead of `reactions/_button`. `reactions/toggle.turbo_stream` targets
+    **two** ids: the card, and `sheet_reactions_id(reactable)` — absent, hence a
+    no-op, anywhere the sheet isn't open.
+
+  The sheet also reorders (schedule before location, as on the cards) and moves
+  the "Added by" line into the header as an avatar — `shared/_modal` renders an
+  optional `header_extra` local before its ✕, which every other modal simply
+  omits, and `sheet_adder_avatar` builds it.
+
+  `button_to`s inside a sheet (Approve/Reject/Remove) need
+  `turbo_frame: "_top"` on the form — their redirect would otherwise render the
+  trip page inside the modal.
 
 ## Flash is a toast
 
@@ -101,7 +124,9 @@ participant**, so per-reader styling can't happen server-side (see Gotchas) — 
 Any location with coordinates is a button opening `maps/_directions_modal`
 (Leaflet map + "Open in Google/Apple/Waze"). Options: `align: "end"` for
 right-aligned columns, `icon: false` where the layout already shows a pin.
-Marker popups keep the inline `maps/_directions` chips.
+Marker popups keep the inline `maps/_directions` chips; the detail sheet folds
+the map and `maps/_directions_buttons` behind its location line
+(`maps/_location_disclosure`) instead of behind a dialog.
 
 ---
 
@@ -124,6 +149,18 @@ Marker popups keep the inline `maps/_directions` chips.
 - **Frame-scoped redirects**: a destroy that redirects elsewhere (e.g. deleting a
   trip → the vacations list) needs `data-turbo-frame="_top"`, or the response is
   rendered *inside* the modal frame.
+- **A Stimulus action can only bind to the controller's own subtree.** The detail
+  sheet's back button lives in `shared/_modal`'s header, which is a *sibling* of
+  the body the gallery controller is mounted in — `data-action="sheet-gallery#back"`
+  there silently does nothing. Reach it in `connect()`
+  (`this.element.closest("dialog").querySelector(…)`) and add/remove the listener
+  yourself. The alternative — putting the controller on the dialog — would apply
+  it to every modal in the app.
+- **A Turbo Stream aimed at a missing id is a silent no-op**, which makes it a
+  cheap way to update an optional second surface: `reactions/toggle` replaces the
+  card *and* the sheet's reaction block, and the sheet one just doesn't fire when
+  the sheet isn't open. It also means a typo'd id fails silently — assert the
+  update in a system test.
 - **Broadcasts render outside a request** — no Warden, so **`current_user` raises**
   in any partial reachable from a `broadcast_*` callback. And the same HTML goes
   to everyone, so per-viewer differences must be client-side.
@@ -152,7 +189,8 @@ Marker popups keep the inline `maps/_directions` chips.
   scaled wrong.
 - **Leaflet can't size a hidden container.** The map controller re-fits via a
   `ResizeObserver`; if you reveal a map, you don't need to do anything, but don't
-  assume dimensions at connect time.
+  assume dimensions at connect time. Verified for the detail sheet's collapsed
+  map: it fills its box and loads tiles on first expand, at 1250px and 390px.
 
 ### Testing
 

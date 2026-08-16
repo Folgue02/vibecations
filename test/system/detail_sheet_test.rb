@@ -18,7 +18,6 @@ class DetailSheetTest < ApplicationSystemTestCase
 
     assert_selector "dialog[open]"
     assert_equal 1, all("dialog[open]").size
-    within("dialog[open]") { assert_link "View full page" }
     assert_selector "h1", text: @beach.name # the trip shell is still underneath
     assert_current_path vacation_path(@beach)
   end
@@ -70,7 +69,6 @@ class DetailSheetTest < ApplicationSystemTestCase
     within "dialog[open]" do
       assert_no_link "Edit"
       assert_no_button "Remove"
-      assert_link "View full page"
     end
   end
 end

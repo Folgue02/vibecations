@@ -15,19 +15,7 @@
             <%= icon(:x, classes: "h-5 w-5") %>
           </button>
         </div>
-        <div class="space-y-2">
-          <p class="text-xs font-medium text-app-muted">Positive</p>
-          <div class="flex flex-wrap gap-2">
-            <% reactable.class.reaction_keys_for(:positive).each do |key| %><%= reaction_chip_button(reactable, key) %><% end %>
-          </div>
-        </div>
-        <div class="space-y-2">
-          <p class="text-xs font-medium text-app-muted">Negative</p>
-          <div class="flex flex-wrap gap-2">
-            <% reactable.class.reaction_keys_for(:negative).each do |key| %><%= reaction_chip_button(reactable, key) %><% end %>
-          </div>
-        </div>
-        <p class="text-xs text-app-muted">Pick one — choosing it again removes your reaction.</p>
+        <%= render "reactions/chips", reactable: reactable %>
       </div>
     </dialog>
   </span>

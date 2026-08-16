@@ -1,6 +1,12 @@
 # View helpers for reactions on any reactable (events, stays). The reactable's
 # class supplies the catalog (reaction_meta / reaction_keys_for); see Reactable.
 module ReactionsHelper
+  # The id of the detail sheet's reaction block. The toggle stream targets it so
+  # reacting from inside the sheet refreshes the sheet too, not just the card
+  # behind it; on any other page the target is simply absent and the stream is a
+  # no-op.
+  def sheet_reactions_id(reactable) = "sheet_reactions_#{dom_id(reactable)}"
+
   # The toggle endpoint for a given reactable.
   def react_path(reactable)
     reactable.is_a?(Event) ? react_event_path(reactable) : react_stay_path(reactable)

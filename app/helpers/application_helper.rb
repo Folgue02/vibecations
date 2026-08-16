@@ -127,6 +127,19 @@ module ApplicationHelper
     ])
   end
 
+  # The adder as a bare avatar, for a detail sheet's header — it costs no
+  # vertical space and survives the photo pane swapping the sheet's body, so the
+  # sheet drops the body's "Added by …" line (the full page keeps it). Same rule
+  # as `added_by`: nothing without a known creator, and nothing for a pending
+  # suggestion, which already names its proposer.
+  def sheet_adder_avatar(record)
+    return if record.created_by.nil? || record.suggested?
+
+    label = "Added by #{record.created_by.display_name}"
+    content_tag :span, user_avatar(record.created_by, classes: "h-7 w-7 text-[11px]"),
+                class: "shrink-0", title: label, role: "img", "aria-label": label
+  end
+
   def user_avatar(user, classes: "h-8 w-8 text-sm")
     if user.avatar.attached?
       # Host-relative path (not image_tag's default _url) so avatars also resolve

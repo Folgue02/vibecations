@@ -1,0 +1,8 @@
+<%# The reaction picker rendered *inline*, with no dialog — for the detail sheet,
+    which is itself a dialog and must never nest one. Same catalog and the same
+    permission rule as reactions/_button. Locals: reactable. %>
+<% if reactable.reactable?(current_user) %>
+  <div class="space-y-3">
+    <%= render "reactions/chips", reactable: reactable %>
+  </div>
+<% end %>

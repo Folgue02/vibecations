@@ -271,12 +271,22 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - **Clicking the card title opens the detail as a sheet over the trip page**
   (bottom sheet on mobile, centred modal on desktop) — the trip shell (hero,
   sidebar, bottom bar) stays put. **Edit** inside the sheet replaces its content
-  with the form in place; saving closes it and refreshes the itinerary. The
-  sheet is a condensed view: it drops the mini-map, the stay photo gallery and
-  the reaction picker (each would open a second dialog on top of it) and offers
-  a **View full page** link instead. Opening `/events/:id` or `/stays/:id`
-  directly — from a map marker popup or a pasted link — still renders the full
-  page with everything.
+  with the form in place; saving closes it and refreshes the itinerary. The sheet
+  carries **everything the full page does** — the map with its "Open in …"
+  buttons, the stay photo gallery and the reaction picker — but never opens a
+  second dialog on top of itself: the gallery swaps the sheet's body for a photo
+  pane instead of a lightbox, and the reaction picker renders as inline chips
+  instead of a modal.
+- The sheet is ordered and sized for a phone: **schedule/dates first, then the
+  location** (as on the cards), and the **location line is a toggle** — tapping
+  it expands the map and its "Open in …" buttons beneath, tapping again collapses
+  them. It starts **collapsed**. Who added the item shows as their **avatar in
+  the sheet's header** (titled "Added by <name>") rather than a line in the body;
+  as on the full page, it is omitted for a pending suggestion, which already
+  names its proposer.
+  Opening `/events/:id` or `/stays/:id` directly — from a map marker popup or a
+  pasted link — renders the full page, which keeps its own layout: location
+  first, an always-visible map, and an "Added by" line.
 
 ### Suggestions (events & stays)
 
@@ -317,8 +327,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   **Negative** groups: within each, every specific reaction that was left (emoji
   + label) with the reactors' avatars **and names**, plus the overall 👍/👎
   totals — so you can see not just how many liked it but which reaction each
-  person gave. In the detail *sheet* the breakdown is read-only — react from the
-  card or the full page.
+  person gave. You can react from the detail *sheet* too, where the picker is a
+  row of inline chips rather than a modal; picking one updates both the sheet and
+  the card behind it.
 - **When you can react** (`reactable?`): never once the trip is finished; during
   planning on anything; while on course only on things that haven't happened yet
   — for an event, one that hasn't started (unscheduled counts as not-yet); for a
@@ -339,9 +350,11 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - Stays can have a wide **cover photo** (a banner at the top of the stay card and
   page) plus any number of extra **photos** of any shape, shown as a scrollable
   gallery strip below the banner. If there's no cover, the first extra photo is
-  promoted to the banner. Clicking any gallery photo opens it in an in-page
-  **lightbox** — a full-size popup with prev/next arrows (and ← / → keys) to page
-  through the set.
+  promoted to the banner. Clicking any gallery photo opens it full-size with
+  prev/next arrows (and ← / → keys) to page through the set: on the stay page as
+  a **lightbox** popup, in the detail sheet as a **photo pane** that replaces the
+  sheet's body (with a position indicator and a back affordance in the sheet
+  header; Esc steps back to the detail rather than closing the sheet).
 - Stay dates must fall within the vacation's range.
 - Tourists can **suggest** stays the same way they suggest events (see
   *Events → Suggestions*); suggested stays don't count toward the budget or
@@ -370,7 +383,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   - **Every location in the app is clickable** — itinerary cards, stay and event
     detail pages, and both travel-ticket legs. Clicking opens a **modal**
     (`maps/directions_modal`) with a Leaflet map of the point and full-width
-    "Open in …" buttons for each app.
+    "Open in …" buttons for each app. In the detail *sheet* the map is already
+    on screen, so the same buttons sit inline beneath it and the location line is
+    plain text.
   - **Leaflet marker popups** still render the links inline as compact
     **directions chips** (`maps/directions`). The icons are monochrome
     (`currentColor`, so they theme correctly): Google Maps & Waze from Simple

@@ -1,0 +1,18 @@
+<%# The three "Open in …" app buttons (Google Maps / Apple Maps / Waze) for a set
+    of coordinates, as a full-width row. Shared by maps/_directions_modal and the
+    detail sheet's inline map. Renders nothing without coordinates.
+    Locals: lat, lng. %>
+<% urls = directions_urls(lat, lng) %>
+<% if urls.any? %>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+    <% MapsHelper::DIRECTIONS_APPS.each do |app| %>
+      <%= link_to urls[app[:key]], target: "_blank", rel: "noopener",
+            class: "btn btn-muted w-full justify-center", title: "Directions in #{app[:name]}" do %>
+        <%= content_tag :svg, app[:path].html_safe, class: "h-4 w-4 shrink-0", viewBox: app[:box],
+              fill: "currentColor", xmlns: "http://www.w3.org/2000/svg", "aria-hidden": "true" %>
+        <%# Drop the "Open in" prefix on desktop, where the buttons share a row. %>
+        <span class="truncate"><span class="sm:hidden">Open in </span><%= app[:name] %></span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

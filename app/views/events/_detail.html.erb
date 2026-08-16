@@ -2,10 +2,12 @@
     that opens over the trip page.
     Locals: event, compact (true inside the modal/sheet).
 
-    Compact drops everything that would open a *second* dialog on top of the
-    sheet — the Leaflet map and the directions/reaction pickers — and offers a
-    "View full page" link instead. Nesting dialogs is deliberately not a pattern
-    here. %>
+    The sheet is a <dialog>, so nothing in the compact branch may open a second
+    one — nesting dialogs is deliberately not a pattern here. It still offers
+    everything the full page does, by different means: the location line is a
+    disclosure that reveals the map with its "Open in …" buttons inline instead
+    of behind the directions modal, and the reaction picker renders as chips
+    rather than a dialog. %>
 <% compact = local_assigns.fetch(:compact, false) %>
 <% vacation = event.vacation %>
 <% manageable = vacation.manages_events?(current_user) %>
@@ -34,24 +36,38 @@
       <%= out_of_trip_badge(event) %>
     </div>
 
-    <dl class="mt-5 space-y-3 text-sm">
-      <div class="flex items-start gap-2">
-        <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
-        <dd>
-          <% if event.located? && !compact %>
-            <%= render "maps/directions_modal", lat: event.latitude, lng: event.longitude,
-                  label: event.location.presence || event.name, markers: [ event_map_marker(event) ], icon: false %>
-          <% else %>
-            <%= event.location.presence || content_tag(:span, "No location given", class: "italic text-app-muted") %>
-          <% end %>
-        </dd>
-      </div>
+    <%# The sheet leads with the schedule, then the location — the order the
+        itinerary cards use. The full page keeps location first. %>
+    <% location_row = capture do %>
+      <% if compact && event.located? %>
+        <%= render "maps/location_disclosure", lat: event.latitude, lng: event.longitude,
+              markers: [ event_map_marker(event) ], label: event.location.presence || event.name %>
+      <% else %>
+        <div class="flex items-start gap-2">
+          <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+          <dd>
+            <% if event.located? %>
+              <%= render "maps/directions_modal", lat: event.latitude, lng: event.longitude,
+                    label: event.location.presence || event.name, markers: [ event_map_marker(event) ], icon: false %>
+            <% else %>
+              <%= event.location.presence || content_tag(:span, "No location given", class: "italic text-app-muted") %>
+            <% end %>
+          </dd>
+        </div>
+      <% end %>
+    <% end %>
+    <% schedule_row = capture do %>
       <% if (schedule = event_schedule(event)) %>
         <div class="flex items-start gap-2">
           <%= icon(:clock, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
           <dd><%= schedule %></dd>
         </div>
       <% end %>
+    <% end %>
+
+    <dl class="mt-5 space-y-3 text-sm">
+      <%= compact ? schedule_row : location_row %>
+      <%= compact ? location_row : schedule_row %>
       <div class="flex items-start gap-2">
         <%= icon(:money, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
         <dd>
@@ -73,7 +89,8 @@
           <% end %>
         </dd>
       </div>
-      <% if !event.suggested? && (by = added_by(event)) %>
+      <%# The sheet shows the adder as an avatar in its header instead. %>
+      <% if !compact && !event.suggested? && (by = added_by(event)) %>
         <dd class="flex items-center gap-1.5 text-app-muted"><%= by %></dd>
       <% end %>
     </dl>
@@ -82,11 +99,18 @@
       <p class="mt-4 whitespace-pre-line"><%= event.description %></p>
     <% end %>
 
+    <%# In the sheet the map lives behind the location line, above. %>
     <% if event.located? && !compact %>
       <div class="mt-5"><%= render "maps/map", markers: [ event_map_marker(event) ], class: "h-56" %></div>
     <% end %>
 
-    <%= render "reactions/breakdown", reactable: event, interactive: !compact %>
+    <% if compact %>
+      <div id="<%= sheet_reactions_id(event) %>">
+        <%= render "reactions/breakdown", reactable: event, picker: "inline" %>
+      </div>
+    <% else %>
+      <%= render "reactions/breakdown", reactable: event %>
+    <% end %>
 
     <% if (manageable && event.suggested?) || can_edit %>
       <div class="mt-6 flex flex-wrap gap-2 border-t pt-4" style="border-color: var(--surface-border);">
@@ -110,15 +134,6 @@
                 form: { data: { turbo_confirm: event_delete_confirm(event), turbo_frame: ("_top" if compact) } } do %>
             <%= icon(:trash) %> <%= event.suggested? ? "Withdraw" : "Remove" %>
           <% end %>
-        <% end %>
-      </div>
-    <% end %>
-
-    <% if compact %>
-      <div class="mt-4 border-t pt-4" style="border-color: var(--surface-border);">
-        <%= link_to event_path(event), class: "link-nav text-sm inline-flex items-center gap-1",
-              data: { turbo_frame: "_top" } do %>
-          <%= icon(:chevron, classes: "h-4 w-4") %> View full page
         <% end %>
       </div>
     <% end %>

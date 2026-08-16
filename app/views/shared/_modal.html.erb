@@ -5,7 +5,16 @@
 <%= turbo_frame_tag "modal" do %>
   <dialog data-controller="modal" data-action="click->modal#clickOutside" class="form-modal" aria-label="<%= title %>">
     <div class="form-sheet-head">
-      <h2 class="font-display text-lg font-bold"><%= title %></h2>
+      <%# Inert for every modal until something inside the body reveals it: the
+          stay sheet's photo pane unhides it and listens for its click to step
+          back to the detail (see sheet_gallery_controller). %>
+      <button type="button" data-sheet-back hidden class="link-nav shrink-0" aria-label="Back">
+        <%= icon(:chevron, classes: "h-5 w-5 rotate-180") %>
+      </button>
+      <h2 class="font-display text-lg font-bold flex-1 min-w-0 truncate"><%= title %></h2>
+      <%# Optional trailing badge (the detail sheet passes the adder's avatar).
+          Absent for every other modal, which then renders exactly as before. %>
+      <%= local_assigns[:header_extra] %>
       <button type="button" data-action="modal#close" class="link-nav shrink-0" aria-label="Close">
         <%= icon(:x, classes: "h-5 w-5") %>
       </button>

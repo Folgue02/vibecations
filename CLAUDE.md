@@ -146,6 +146,14 @@ missing one, because it's followed confidently.
 
 ## Importing a design from Claude Design
 
+**Ask for a design pass before substantial UI work** — a new component, or a
+layout whose hierarchy isn't settled. Don't iterate on taste one detail at a time;
+that costs several rounds to reach what a design settles at once. Offer it, and
+write the prompt: state the behavioural constraints a designer can't infer (what
+may not open an overlay, what collapses, which states must look right when data is
+sparse), and attach screenshots of the current state *and* the surrounding page.
+Tweaks and mechanical work don't need this.
+
 Read it with the **DesignSync MCP** — `list_files`, then `get_file` on the named
 file(s); authenticate via `/design-login` if prompted. Implement the design's
 **layout and structure**, but translate its palette to our theme tokens — those

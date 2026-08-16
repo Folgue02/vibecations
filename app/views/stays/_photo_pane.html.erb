@@ -1,0 +1,29 @@
+<%# The detail sheet's photo viewer pane: a large image with ‹ ›, a position
+    indicator and a way back to the detail. Hidden until a thumbnail is tapped;
+    sheet_gallery_controller swaps it in for the detail pane, in place, so the
+    sheet never has to open a lightbox dialog on top of itself. %>
+<div data-sheet-gallery-target="pane" hidden class="space-y-3">
+  <div class="flex items-center justify-between gap-2">
+    <button type="button" data-action="sheet-gallery#back"
+            class="link-nav text-sm inline-flex items-center gap-1">
+      <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %> Back to details
+    </button>
+    <span class="text-xs text-app-muted" data-sheet-gallery-target="position"></span>
+  </div>
+
+  <div class="rounded-xl app-surface overflow-hidden">
+    <%= tag.img data: { "sheet-gallery-target": "image" }, alt: stay.name,
+          class: "max-h-[60vh] w-full object-contain" %>
+  </div>
+
+  <div class="flex items-center justify-between gap-2">
+    <button type="button" data-action="sheet-gallery#prev" class="btn btn-muted btn-sm"
+            title="Previous photo" aria-label="Previous photo">
+      <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %>
+    </button>
+    <button type="button" data-action="sheet-gallery#next" class="btn btn-muted btn-sm"
+            title="Next photo" aria-label="Next photo">
+      <%= icon(:chevron, classes: "h-4 w-4") %>
+    </button>
+  </div>
+</div>

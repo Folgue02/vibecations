@@ -1,0 +1,16 @@
+<%# The reaction catalog as toggle chips, split by polarity. Rendered inside the
+    picker dialog on cards/full pages (reactions/_button) and inline in the detail
+    sheet (reactions/_picker), which must not nest a dialog. Locals: reactable. %>
+<div class="space-y-2">
+  <p class="text-xs font-medium text-app-muted">Positive</p>
+  <div class="flex flex-wrap gap-2">
+    <% reactable.class.reaction_keys_for(:positive).each do |key| %><%= reaction_chip_button(reactable, key) %><% end %>
+  </div>
+</div>
+<div class="space-y-2">
+  <p class="text-xs font-medium text-app-muted">Negative</p>
+  <div class="flex flex-wrap gap-2">
+    <% reactable.class.reaction_keys_for(:negative).each do |key| %><%= reaction_chip_button(reactable, key) %><% end %>
+  </div>
+</div>
+<p class="text-xs text-app-muted">Pick one — choosing it again removes your reaction.</p>
