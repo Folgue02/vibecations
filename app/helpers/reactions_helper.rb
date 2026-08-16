@@ -40,17 +40,28 @@ module ReactionsHelper
     end
   end
 
+  # How many people picked each reaction key, from the loaded association.
+  def reaction_counts(reactable)
+    reactable.reactions.each_with_object(Hash.new(0)) { |r, acc| acc[r.reaction] += 1 }
+  end
+
   # A single toggle button for one reaction on a reactable, highlighted when the
-  # current user has already picked it.
-  def reaction_chip_button(reactable, key)
+  # current user has already picked it. Pass `count:` to show the tally inline
+  # (the detail sheet's two-column picker does); `block: true` makes it a
+  # full-width row rather than a pill that hugs its label.
+  def reaction_chip_button(reactable, key, count: nil, block: false)
     meta = reactable.class.reaction_meta(key)
     active = reactable.reacted?(current_user, key)
     klass = "reaction-chip"
     klass += " reaction-chip-on-#{meta[:polarity] == :positive ? 'pos' : 'neg'}" if active
+    klass += " reaction-chip-row flex w-full items-center gap-1.5 text-left" if block
 
     button_to react_path(reactable), params: { reaction: key }, title: meta[:label],
-              class: klass, aria: { pressed: active, label: meta[:label] } do
-      safe_join([ meta[:emoji], " ", meta[:label] ])
+              class: klass, form_class: ("button_to w-full" if block),
+              aria: { pressed: active, label: meta[:label] } do
+      parts = [ meta[:emoji], " ", meta[:label] ]
+      parts << content_tag(:span, count, class: "ml-auto pl-1 text-xs text-app-muted") if count&.positive?
+      safe_join(parts)
     end
   end
 end

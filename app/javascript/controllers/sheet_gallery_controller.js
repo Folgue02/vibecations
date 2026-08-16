@@ -7,6 +7,11 @@ import { Controller } from "@hotwired/stimulus"
 // and a Back button — plus the shared modal header's [data-sheet-back] affordance,
 // which lives outside this controller's element so it is wired up by hand.
 //
+// While the pane is up the dialog carries [data-sheet-pane="photo"], which CSS
+// uses to hide the sheet's action footer: Edit / Remove belong to the item, not
+// to the photo. One attribute on an element this controller already holds is
+// less fragile than reaching for a second node by selector.
+//
 // Photo sources come straight from the thumbnails (they already point at the
 // full-size blob), exactly as the lightbox does.
 export default class extends Controller {
@@ -23,6 +28,7 @@ export default class extends Controller {
     this.headerBack?.removeEventListener("click", this.onHeaderBack)
     document.removeEventListener("keydown", this.onKey)
     this.revealHeaderBack(false)
+    this.showPane(false)
   }
 
   onHeaderBack = () => this.back()
@@ -36,6 +42,7 @@ export default class extends Controller {
     this.detailTarget.hidden = true
     this.paneTarget.hidden = false
     this.revealHeaderBack(true)
+    this.showPane(true)
     this.render()
     this.scrollBodyTop()
   }
@@ -45,6 +52,7 @@ export default class extends Controller {
     this.paneTarget.hidden = true
     this.detailTarget.hidden = false
     this.revealHeaderBack(false)
+    this.showPane(false)
     this.scrollBodyTop()
   }
 
@@ -66,6 +74,13 @@ export default class extends Controller {
 
   revealHeaderBack(on) {
     if (this.headerBack) this.headerBack.hidden = !on
+  }
+
+  // Drives .form-modal[data-sheet-pane="photo"] .form-sheet-foot { display: none }.
+  showPane(on) {
+    if (!this.dialog) return
+    if (on) this.dialog.dataset.sheetPane = "photo"
+    else delete this.dialog.dataset.sheetPane
   }
 
   scrollBodyTop() {

@@ -12,6 +12,6 @@
     that's where the reaction was picked from. A no-op when the id isn't present. %>
 <%= turbo_stream.replace sheet_reactions_id(@reactable) do %>
   <div id="<%= sheet_reactions_id(@reactable) %>">
-    <%= render "reactions/breakdown", reactable: @reactable, picker: "inline" %>
+    <%= render "reactions/sheet_row", reactable: @reactable, open: true %>
   </div>
 <% end %>

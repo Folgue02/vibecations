@@ -49,7 +49,9 @@
   <div data-controller="cost-lines">
     <span class="block text-sm text-app-muted mb-1">Costs (optional)</span>
     <div class="space-y-2" data-cost-lines-target="rows">
-      <%= f.fields_for :cost_lines do |cf| %>
+      <%# include_id: false — Rails would otherwise append the hidden id AFTER
+          the partial's row div, orphaning it outside the row (see the partial). %>
+      <%= f.fields_for :cost_lines, include_id: false do |cf| %>
         <%= render "events/cost_line_fields", f: cf %>
       <% end %>
     </div>

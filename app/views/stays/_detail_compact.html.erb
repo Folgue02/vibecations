@@ -1,0 +1,121 @@
+<%# The stay detail as it appears in the sheet (the modal / bottom-sheet over the
+    trip page). The full page uses stays/_detail.
+    Locals: stay.
+
+    Identity (tile, name, kind line) lives in the sheet's header and the actions
+    in its sticky footer — see stays/show. The body reads
+    photo → status → facts → notes → reactions → who added it, and an absent fact
+    renders nothing at all rather than a placeholder.
+
+    The sheet is a <dialog>, so nothing here may open a second one: the gallery
+    swaps the sheet's body for a photo pane (sheet_gallery_controller), the
+    address row is a disclosure that reveals the map with its "Open in …" buttons
+    inside the facts card, and the reaction picker expands in place. %>
+<% schedule = stay_schedule_lines(stay) %>
+<% has_price = stay.price.present? %>
+<%# The gallery pages through the banner *and* the extras, so the cover can be
+    seen large too. Only worth a strip when there's more than the banner. %>
+<% gallery = stay.extra_photos.any? ? [ stay.main_photo, *stay.extra_photos ].compact : [] %>
+
+<% detail_body = capture do %>
+  <% if stay.main_photo %>
+    <%= image_tag stay.main_photo, class: "aspect-[7/2] w-full object-cover rounded-lg" %>
+  <% else %>
+    <div class="aspect-[7/2] w-full banner-gradient rounded-lg"></div>
+  <% end %>
+
+  <% if gallery.any? %>
+    <div class="mt-3 flex gap-2 overflow-x-auto pb-1">
+      <% gallery.each_with_index do |photo, i| %>
+        <button type="button" class="shrink-0 cursor-pointer rounded-lg overflow-hidden" data-index="<%= i %>"
+                aria-label="Photo <%= i + 1 %>" data-action="sheet-gallery#open">
+          <%= image_tag photo, class: "h-20 w-28 object-cover", data: { "sheet-gallery-target": "thumb" } %>
+        </button>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if stay.suggested? || stay.outside_vacation_dates? %>
+    <div class="space-y-2 mt-4">
+      <% if stay.suggested? %>
+        <p class="sheet-banner">
+          <%= icon(:warning, classes: "h-4 w-4 shrink-0") %>
+          Suggested<% if stay.suggested_by %> by <%= stay.suggested_by.display_name %><% end %> — awaiting approval
+        </p>
+      <% end %>
+      <% if stay.outside_vacation_dates? %>
+        <p class="sheet-banner sheet-banner-danger">
+          <%= icon(:warning, classes: "h-4 w-4 shrink-0") %>
+          Outside the trip's dates
+        </p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="facts-card app-divide mt-4">
+    <div class="facts-row">
+      <%= icon(:calendar, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+      <div class="min-w-0">
+        <p><%= schedule[:main] %></p>
+        <p class="text-xs text-app-muted"><%= schedule[:sub] %></p>
+      </div>
+    </div>
+
+    <% if stay.located? %>
+      <%# Without an address the line still has to exist, or the map behind it
+          would be unreachable. %>
+      <%= render "maps/location_disclosure", lat: stay.latitude, lng: stay.longitude,
+            markers: [ stay_map_marker(stay) ],
+            label: stay.address.presence || content_tag(:span, "Location on map", class: "italic text-app-muted") %>
+    <% elsif stay.address.present? %>
+      <div class="facts-row">
+        <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+        <span class="min-w-0 flex-1"><%= stay.address %></span>
+      </div>
+    <% end %>
+
+    <% if has_price %>
+      <div class="facts-row">
+        <%= icon(:money, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+        <ul class="min-w-0 flex-1 space-y-0.5">
+          <% if stay.per_day? %>
+            <li class="flex justify-between gap-4">
+              <span><%= money(stay.price) %> <span class="text-xs text-app-muted">· per night</span></span>
+              <span class="text-app-muted shrink-0">× <%= pluralize(stay.nights, "night") %></span>
+            </li>
+          <% end %>
+          <li class="flex justify-between gap-4 font-medium <%= "border-t pt-1.5 mt-1" if stay.per_day? %>"
+              style="<%= "border-color: var(--surface-border);" if stay.per_day? %>">
+            <span>Total</span>
+            <span class="shrink-0" style="color: var(--accent);"><%= money(stay.total_cost) %></span>
+          </li>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+
+  <% if stay.description.present? %>
+    <p class="mt-4 whitespace-pre-line text-sm"><%= stay.description %></p>
+  <% end %>
+
+  <%# Dashed shortcuts into the edit form for whatever this stay still lacks. %>
+  <% if stay.editable_by?(current_user) %>
+    <%= render "shared/sheet_add_chips", labels: stay_missing_facts(stay),
+          edit_path: edit_stay_path(stay) %>
+  <% end %>
+
+  <div id="<%= sheet_reactions_id(stay) %>">
+    <%= render "reactions/sheet_row", reactable: stay %>
+  </div>
+
+  <%= render "shared/sheet_footnote", record: stay %>
+<% end %>
+
+<%= tag.div class: "overflow-hidden", data: (gallery.any? ? { controller: "sheet-gallery" } : {}) do %>
+  <% if gallery.any? %>
+    <div data-sheet-gallery-target="detail"><%= detail_body %></div>
+    <%= render "stays/photo_pane", stay: stay %>
+  <% else %>
+    <%= detail_body %>
+  <% end %>
+<% end %>

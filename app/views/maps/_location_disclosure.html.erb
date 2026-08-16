@@ -1,14 +1,15 @@
-<%# The detail sheet's location line, as a disclosure: the address/location text
-    is the toggle, and activating it reveals the Leaflet map with its
-    "Open in …" buttons beneath it. Collapsed by default, so the sheet opens
-    short. Nothing here opens a dialog — the sheet is itself a <dialog>.
+<%# The detail sheet's location row, as a disclosure inside the facts card: the
+    address/location text is the toggle, and activating it reveals the Leaflet
+    map with its "Open in …" buttons beneath it, still inside the card.
+    Collapsed by default, so the sheet opens short. Nothing here opens a dialog —
+    the sheet is itself a <dialog>.
     Locals: lat, lng, markers, label (the location text). %>
 <div data-controller="disclosure" aria-expanded="false">
   <div role="button" tabindex="0" aria-label="Show or hide the map"
        data-action="click->disclosure#toggle keydown.enter->disclosure#toggle"
-       class="flex items-start gap-2 cursor-pointer">
+       class="facts-row cursor-pointer">
     <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
-    <dd class="min-w-0 flex-1"><%= label %></dd>
+    <span class="min-w-0 flex-1"><%= label %></span>
     <span data-disclosure-target="chevron" class="mt-0.5 block shrink-0 text-app-muted transition-transform">
       <%= icon(:chevron, classes: "h-4 w-4") %>
     </span>
@@ -16,7 +17,7 @@
 
   <%# Leaflet can't size a hidden container; the map controller's ResizeObserver
       fits it the first time it is revealed. %>
-  <div data-disclosure-target="body" hidden class="mt-3 space-y-2 pl-6">
+  <div data-disclosure-target="body" hidden class="space-y-2 px-3 pb-3">
     <%= render "maps/map", markers: markers, class: "h-48" %>
     <%= render "maps/directions_buttons", lat: lat, lng: lng %>
   </div>

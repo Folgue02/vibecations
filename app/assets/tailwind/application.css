@@ -285,16 +285,54 @@ body { font-family: var(--font-body); }
     line-height: 1;
     font-size: 0.95rem;
   }
+  /* Full-width row variant, for the detail sheet's two-column picker: a taller
+     tap target than the pill that hugs its label on a card. */
+  .reaction-chip-row {
+    padding: 0.35rem 0.6rem;
+  }
   .reaction-chip:hover {
     border-color: var(--accent);
   }
   .reaction-chip-on-pos {
-    background-color: rgba(16, 185, 129, 0.18);
-    border-color: #10b981;
+    background-color: color-mix(in oklab, var(--success) 18%, transparent);
+    border-color: var(--success);
   }
   .reaction-chip-on-neg {
-    background-color: rgba(239, 68, 68, 0.16);
-    border-color: #ef4444;
+    background-color: color-mix(in oklab, var(--danger) 16%, transparent);
+    border-color: var(--danger);
+  }
+  /* The tinted dot heading each column of the sheet's picker, saying which
+     polarity that column is. Tone comes from --tone (--success / --danger). */
+  .polarity-dot {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 9999px;
+    background-color: var(--tone, var(--muted));
+  }
+
+  /* Dashed "+ Date" / "+ Notes" shortcut in a sparse detail sheet: it only
+     opens the item's existing edit form, so it reads as an invitation rather
+     than a filled control. */
+  .chip-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px dashed color-mix(in oklab, var(--text) 32%, transparent);
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .chip-add svg {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+  .chip-add:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   /* Inline mention/reference autocomplete options. */
@@ -483,6 +521,34 @@ body { font-family: var(--font-body); }
   .btn-sm svg {
     width: 0.95rem;
     height: 0.95rem;
+  }
+
+  /* Deliberately OFF the normal button scale — see DESIGN_SYSTEM. The detail
+     sheet's footer is a primary touch target (Edit / Remove, Approve / Reject),
+     so its buttons are tall (~46px), generously rounded, and share the footer's
+     width equally. Combine with a colour variant: `btn btn-muted btn-sheet`.
+     A button_to's <form> is the flex child, so it needs .btn-sheet-form. */
+  .btn-sheet {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.875rem;
+    padding: 0.7rem 1rem;
+    border-radius: 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .btn-sheet-form {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* Secondary/destructive action: hugs its label so the primary one dominates
+     the row. Put it on the <form> too when the button came from button_to. */
+  .btn-sheet-compact,
+  .btn-sheet-form.btn-sheet-compact {
+    flex: 0 0 auto;
+    width: auto;
   }
 
   .btn-primary {
@@ -802,6 +868,50 @@ body { font-family: var(--font-body); }
   overscroll-behavior: contain;
 }
 
+/* Action row pinned below the scrolling body — a third flex child of
+   .form-modal, so it never scrolls away and never clips .form-sheet-body
+   (which keeps flex:1 + min-height:0). Only the detail sheet passes one. */
+.form-sheet-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid var(--surface-border);
+  background-color: color-mix(in oklab, var(--bg-base) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+/* While the sheet shows its photo pane, the item's actions are meaningless —
+   sheet_gallery_controller stamps [data-sheet-pane="photo"] on the dialog and
+   this hides the footer for as long as the pane is up. */
+.form-modal[data-sheet-pane="photo"] .form-sheet-foot {
+  display: none;
+}
+
+/* Safe-area padding so the row clears a phone's home indicator. */
+@media (max-width: 640px) {
+  .form-sheet-foot {
+    padding-bottom: calc(0.85rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Bottom-sheet drag handle. Display is declared here, outside the media query,
+   so it is genuinely hidden on desktop (see UI_PATTERNS gotchas). */
+.sheet-grabber {
+  display: none;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 0.25rem;
+  margin: 0.5rem auto 0;
+  border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--text) 22%, transparent);
+}
+@media (max-width: 640px) {
+  .sheet-grabber {
+    display: block;
+  }
+}
+
 /* Mobile: dock to the bottom as a slide-up sheet. */
 @media (max-width: 640px) {
   .form-modal {
@@ -1056,6 +1166,75 @@ input:checked + .vibe-chip {
     border-radius: 1.15rem;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
+  }
+
+  /* ---- Detail sheet ---------------------------------------------------
+     The event/stay sheet's composition: an identity header (tinted emoji tile
+     + small-caps kind line), tinted status banners, and one bordered facts
+     card whose rows are separated by hairlines (.app-divide). */
+
+  /* Emoji/icon tile in the sheet header. Tint comes from --kind, which the
+     markup points at one of the theme-neutral --kind-* tokens. Squared by
+     default (a place or a stay is a container); .sheet-tile-round for an
+     activity. */
+  .sheet-tile {
+    --kind: var(--accent);
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.7rem;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--kind);
+    background-color: color-mix(in srgb, var(--kind) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind) 35%, transparent);
+  }
+  .sheet-tile-round {
+    border-radius: 9999px;
+  }
+
+  /* The small-caps line under the sheet title: kind, then its defining context
+     (parent place / date range). */
+  .sheet-kind {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Thin tinted status banner under the sheet header (suggested, out of trip
+     dates, misaligned with its place). Warning-toned by default. */
+  .sheet-banner {
+    --tone: var(--warning);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.65rem;
+    border-radius: 0.6rem;
+    font-size: 0.78rem;
+    color: var(--tone);
+    background-color: color-mix(in srgb, var(--tone) 12%, transparent);
+  }
+  .sheet-banner-danger {
+    --tone: var(--danger);
+  }
+
+  /* The sheet's single facts block. Rows inside are .facts-row, divided by
+     .app-divide hairlines. */
+  .facts-card {
+    border: 1px solid var(--surface-border);
+    border-radius: 0.9rem;
+    overflow: hidden;
+  }
+  .facts-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.7rem 0.8rem;
+    font-size: 0.875rem;
   }
   /* Card scrim: like the hero's, but without its dissolve-into-the-page stop —
      a card ends on its own edge, so that stop would show as a pale band. */

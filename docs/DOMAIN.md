@@ -200,8 +200,8 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   **activity** or **place**. It has a name, optional emoji, optional location,
   optional expected price, and optional description.
 - **Every event and stay records its creator** (`created_by`, set when added). A
-  confirmed item shows a muted **"Added by <name>"** line on its card and detail
-  page; while it's still a pending suggestion the **"Suggested · <proposer>"**
+  confirmed item shows a muted **"Added by <name>"** line on its card, its detail
+  page and at the foot of its detail sheet; while it's still a pending suggestion the **"Suggested · <proposer>"**
   chip stands in for it (the same person), and the byline appears once approved.
   Legacy items with no recorded creator show nothing.
 - **A place is a *container* — a multi-day segment of the trip** (a destination
@@ -230,8 +230,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   **Schedule** warning — so you can realign it or widen the place.
 - Likewise, an event **or stay** whose dates fall outside the **trip's** range
   (after the trip is narrowed) carries an **"Outside trip dates"** badge — a red
-  ⚠ chip on the card and detail page whose hover explains the range and the fix —
-  in addition to being counted in the **Trip dates** warning.
+  ⚠ chip on the card and the full detail page (a tinted banner in the detail
+  sheet) whose hover explains the range and the fix — in addition to being
+  counted in the **Trip dates** warning.
 - The Events tab is **one chronological day-grouped list** of full-width cards (no
   left gutter or rail — each card carries its own time). Each **day is a collapsible
   dropdown** (a header showing the weekday, date and an item count; days start
@@ -275,18 +276,48 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   carries **everything the full page does** — the map with its "Open in …"
   buttons, the stay photo gallery and the reaction picker — but never opens a
   second dialog on top of itself: the gallery swaps the sheet's body for a photo
-  pane instead of a lightbox, and the reaction picker renders as inline chips
-  instead of a modal.
-- The sheet is ordered and sized for a phone: **schedule/dates first, then the
-  location** (as on the cards), and the **location line is a toggle** — tapping
-  it expands the map and its "Open in …" buttons beneath, tapping again collapses
-  them. It starts **collapsed**. Who added the item shows as their **avatar in
-  the sheet's header** (titled "Added by <name>") rather than a line in the body;
-  as on the full page, it is omitted for a pending suggestion, which already
-  names its proposer.
+  pane instead of a lightbox, and the reaction picker expands in place instead of
+  in a modal.
+- The sheet is composed as **identity → status → facts → notes → reactions →
+  provenance**, with the actions pinned to the bottom:
+  - Its **header** is identity only: a tinted glyph tile (round for an activity,
+    squared for a place or a stay — a container reads as a container) beside the
+    name, and a small-caps line saying what this is and the context that defines
+    it — *"Activity · in <place>"*, *"Place · <date range>"*,
+    *"Stay · <check-in> → <check-out> · N nights"*. This replaces the old
+    "Activity"/"Place" chip.
+  - **Status markers** — awaiting approval, outside the trip's dates, outside its
+    place's dates — are tinted banners directly under the header.
+  - The facts sit in **one bordered card** with hairline rows: schedule (with a
+    muted weekday/duration sub-line), the location, and the costs (one line per
+    cost, then a total in the accent colour).
+  - The **location row is a toggle** — activating it expands the map and its
+    "Open in …" buttons inside the card, activating it again collapses them. It
+    starts **collapsed**.
+  - **Reactions collapse to one row**: the reactions people picked with their
+    tallies, or "No reactions yet", plus a **React** button that opens the picker
+    in place (positives left, negatives right under a dot-marked **POSITIVE** /
+    **NEGATIVE** header, tallies inline). The button is absent for anyone who may
+    not react.
+  - **Who added it** is a small avatar and one muted line at the very bottom of
+    the body — omitted for a pending suggestion, whose banner already names its
+    proposer.
+  - **Edit/Remove** — or **Approve/Edit/Reject** on a suggestion you may approve —
+    sit in a **sticky footer** below the scrolling body, so they stay reachable
+    however long the sheet gets. They are large, full-width touch targets, and
+    they **disappear while the photo pane is showing**: those actions belong to
+    the item, not to the photo.
+- **A sheet omits what isn't there.** No location, no cost, no notes means those
+  rows simply don't render — the sheet is shorter rather than padded with "No
+  location given" placeholders. Instead, someone who **may edit** the item gets a
+  dashed **shortcut chip per missing fact** — *+ Date*, *+ Location*, *+ Cost*,
+  *+ Notes* for an event; *+ Location*, *+ Price*, *+ Notes*, *+ Photos* for a
+  stay (whose dates are mandatory, so it never lacks them). A chip just opens the
+  item's ordinary edit form — the same one the footer's Edit opens; there is no
+  inline editing. Fill a fact in and its chip is gone.
   Opening `/events/:id` or `/stays/:id` directly — from a map marker popup or a
   pasted link — renders the full page, which keeps its own layout: location
-  first, an always-visible map, and an "Added by" line.
+  first, an always-visible map, placeholder lines, and an "Added by" line.
 
 ### Suggestions (events & stays)
 
@@ -327,9 +358,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   **Negative** groups: within each, every specific reaction that was left (emoji
   + label) with the reactors' avatars **and names**, plus the overall 👍/👎
   totals — so you can see not just how many liked it but which reaction each
-  person gave. You can react from the detail *sheet* too, where the picker is a
-  row of inline chips rather than a modal; picking one updates both the sheet and
-  the card behind it.
+  person gave. You can react from the detail *sheet* too, where the reactions
+  collapse to a single row and **React** expands the picker in place rather than
+  in a modal, as two polarity-labelled columns; picking one updates both the sheet and the card behind it, and
+  leaves the picker open so a second thought is one tap away.
 - **When you can react** (`reactable?`): never once the trip is finished; during
   planning on anything; while on course only on things that haven't happened yet
   — for an event, one that hasn't started (unscheduled counts as not-yet); for a

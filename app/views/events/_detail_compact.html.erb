@@ -1,0 +1,99 @@
+<%# The event detail as it appears in the sheet (the modal / bottom-sheet over the
+    trip page). The full page uses events/_detail.
+    Locals: event.
+
+    Identity (emoji tile, name, kind line) lives in the sheet's header and the
+    actions in its sticky footer — see events/show. The body reads
+    status → facts → notes → reactions → who added it, and an absent fact renders
+    nothing at all rather than a placeholder.
+
+    The sheet is a <dialog>, so nothing here may open a second one: the location
+    row is a disclosure that reveals the map with its "Open in …" buttons inside
+    the facts card, and the reaction picker expands in place. %>
+<% schedule = event_schedule_lines(event) %>
+<% has_location = event.located? || event.location.present? %>
+<% has_costs = event.cost_lines.any? %>
+
+<% if event.suggested? || event.misaligned_with_parent? || event.outside_vacation_dates? %>
+  <div class="space-y-2 mb-4">
+    <% if event.suggested? %>
+      <p class="sheet-banner">
+        <%= icon(:warning, classes: "h-4 w-4 shrink-0") %>
+        Suggested<% if event.suggested_by %> by <%= event.suggested_by.display_name %><% end %> — awaiting approval
+      </p>
+    <% end %>
+    <% if event.misaligned_with_parent? %>
+      <p class="sheet-banner sheet-banner-danger">
+        <%= icon(:warning, classes: "h-4 w-4 shrink-0") %>
+        Outside <%= event.parent.name %>'s dates
+      </p>
+    <% end %>
+    <% if event.outside_vacation_dates? %>
+      <p class="sheet-banner sheet-banner-danger">
+        <%= icon(:warning, classes: "h-4 w-4 shrink-0") %>
+        Outside the trip's dates
+      </p>
+    <% end %>
+  </div>
+<% end %>
+
+<% if schedule || has_location || has_costs %>
+  <div class="facts-card app-divide">
+    <% if schedule %>
+      <div class="facts-row">
+        <%= icon(:clock, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+        <div class="min-w-0">
+          <p><%= schedule[:main] %></p>
+          <% if schedule[:sub].present? %>
+            <p class="text-xs text-app-muted"><%= schedule[:sub] %></p>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <% if event.located? %>
+      <%= render "maps/location_disclosure", lat: event.latitude, lng: event.longitude,
+            markers: [ event_map_marker(event) ], label: event.location.presence || event.name %>
+    <% elsif event.location.present? %>
+      <div class="facts-row">
+        <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+        <span class="min-w-0 flex-1"><%= event.location %></span>
+      </div>
+    <% end %>
+
+    <% if has_costs %>
+      <div class="facts-row">
+        <%= icon(:money, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+        <ul class="min-w-0 flex-1 space-y-0.5">
+          <% event.cost_lines.each do |line| %>
+            <li class="flex justify-between gap-4">
+              <span class="min-w-0"><%= line.label.presence || cost_category_label(line.category) %>
+                <span class="text-xs text-app-muted">· <%= cost_category_label(line.category) %></span></span>
+              <span class="text-app-muted shrink-0"><%= money(line.amount) %></span>
+            </li>
+          <% end %>
+          <li class="flex justify-between gap-4 border-t pt-1.5 mt-1 font-medium" style="border-color: var(--surface-border);">
+            <span>Total</span>
+            <span class="shrink-0" style="color: var(--accent);"><%= money(event.cost_lines_total) %></span>
+          </li>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<% if event.description.present? %>
+  <p class="mt-4 whitespace-pre-line text-sm"><%= event.description %></p>
+<% end %>
+
+<%# Dashed shortcuts into the edit form for whatever this event still lacks. %>
+<% if event.editable_by?(current_user) %>
+  <%= render "shared/sheet_add_chips", labels: event_missing_facts(event),
+        edit_path: edit_event_path(event) %>
+<% end %>
+
+<div id="<%= sheet_reactions_id(event) %>">
+  <%= render "reactions/sheet_row", reactable: event %>
+</div>
+
+<%= render "shared/sheet_footnote", record: event %>

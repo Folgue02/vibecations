@@ -2,6 +2,11 @@
     remove button. Local: f (a fields_for builder for a CostLine). %>
 <% cell = "rounded-xl border px-3 py-2 text-sm app-field" %>
 <div class="flex items-center gap-2" data-cost-lines-target="row">
+  <%# The id must live INSIDE the row: fields_for appends its own hidden id after
+      the block, which would land outside this div — the remove button then can't
+      tell a saved line from a new one, and the orphaned id submits without an
+      amount so reject_if silently discards the change. %>
+  <%= f.hidden_field :id if f.object.persisted? %>
   <%= f.select :category, options_for_select(cost_category_options, f.object.category || "misc"),
         {}, class: cell %>
   <%= f.text_field :label, placeholder: "Label (optional)", class: "#{cell} flex-1 min-w-0" %>

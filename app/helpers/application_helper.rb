@@ -112,11 +112,10 @@ module ApplicationHelper
     link_to user.display_name, user_path(user), html_options
   end
 
-  # "Added by <name>" (name links to the creator's profile), or nil when the
-  # creator is unknown (legacy content). Callers hide it for still-pending
-  # suggestions, which already show their proposer.
   # "Added by <avatar> <name>" — the adder's profile picture followed by a linked
-  # name. Render inside a flex row (`items-center gap-1.5`) so the two align.
+  # name, or nil when the creator is unknown (legacy content). Render inside a
+  # flex row (`items-center gap-1.5`) so the two align. Callers hide it for
+  # still-pending suggestions, which already show their proposer.
   def added_by(record)
     return if record.created_by.nil?
 
@@ -125,19 +124,6 @@ module ApplicationHelper
       user_avatar(user, classes: "h-5 w-5 text-[10px]"),
       content_tag(:span, safe_join([ "Added by ", link_to_profile(user, class: "font-medium hover:underline") ]))
     ])
-  end
-
-  # The adder as a bare avatar, for a detail sheet's header — it costs no
-  # vertical space and survives the photo pane swapping the sheet's body, so the
-  # sheet drops the body's "Added by …" line (the full page keeps it). Same rule
-  # as `added_by`: nothing without a known creator, and nothing for a pending
-  # suggestion, which already names its proposer.
-  def sheet_adder_avatar(record)
-    return if record.created_by.nil? || record.suggested?
-
-    label = "Added by #{record.created_by.display_name}"
-    content_tag :span, user_avatar(record.created_by, classes: "h-7 w-7 text-[11px]"),
-                class: "shrink-0", title: label, role: "img", "aria-label": label
   end
 
   def user_avatar(user, classes: "h-8 w-8 text-sm")

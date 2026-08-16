@@ -1,0 +1,37 @@
+<%# The stay sheet's action row, rendered into shared/_modal's sticky footer so it
+    stays reachable however long the body gets. Approve/Reject (plus an edit
+    affordance) for a suggestion the viewer may approve, Edit/Remove otherwise;
+    same permissions as the body. Renders nothing when the viewer may do neither.
+
+    .btn-sheet is deliberately off the normal button scale (tall, rounded, equal
+    share of the footer) — a sheet footer is a primary touch target. A button_to
+    wraps its button in a <form>, which is the actual flex child, hence
+    .btn-sheet-form on it.
+
+    button_to inside the sheet needs turbo_frame: "_top" — the redirect would
+    otherwise render the trip page inside the modal frame. %>
+<% manageable = stay.vacation.manages_events?(current_user) %>
+<% if manageable && stay.suggested? %>
+  <%= button_to approve_stay_path(stay), method: :patch, class: "btn btn-primary btn-sheet",
+        form_class: "button_to btn-sheet-form", form: { data: { turbo_frame: "_top" } } do %>
+    <%= icon(:check) %> Approve
+  <% end %>
+  <%= link_to edit_stay_path(stay), class: "btn btn-muted btn-sheet", data: { turbo_frame: "modal" } do %>
+    <%= icon(:pencil) %> Edit
+  <% end %>
+  <%= button_to stay_path(stay), method: :delete, class: "btn btn-muted btn-sheet",
+        form_class: "button_to btn-sheet-form",
+        form: { data: { turbo_confirm: "Dismiss this suggestion?", turbo_frame: "_top" } } do %>
+    <%= icon(:x) %> Reject
+  <% end %>
+<% elsif stay.editable_by?(current_user) %>
+  <%= link_to edit_stay_path(stay), class: "btn btn-muted btn-sheet", data: { turbo_frame: "modal" } do %>
+    <%= icon(:pencil) %> Edit
+  <% end %>
+  <%= button_to stay_path(stay), method: :delete, class: "btn btn-danger btn-sheet btn-sheet-compact",
+        form_class: "button_to btn-sheet-form btn-sheet-compact",
+        form: { data: { turbo_confirm: stay.suggested? ? "Withdraw this suggestion?" : "Remove this stay?",
+                        turbo_frame: "_top" } } do %>
+    <%= icon(:trash) %> <%= stay.suggested? ? "Withdraw" : "Remove" %>
+  <% end %>
+<% end %>

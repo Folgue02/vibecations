@@ -1,0 +1,11 @@
+<%# "Added by <name>" as a small avatar + one muted line at the very bottom of the
+    detail sheet's body — provenance, not identity, so it sits last rather than in
+    the header. Nothing for legacy content with no known creator, and nothing for
+    a pending suggestion, whose banner already names its proposer.
+    Locals: record (an event or a stay). %>
+<% if record.created_by && !record.suggested? %>
+  <p class="mt-5 flex items-center gap-2 text-xs text-app-muted">
+    <%= user_avatar(record.created_by, classes: "h-5 w-5 text-[9px]") %>
+    <span>Added by <%= link_to_profile(record.created_by, class: "font-medium hover:underline") %></span>
+  </p>
+<% end %>

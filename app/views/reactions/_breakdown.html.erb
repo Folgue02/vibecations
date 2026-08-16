@@ -7,9 +7,9 @@
 <% negative_total = reactable.reaction_count(:negative) %>
 <%# picker: which trigger to render underneath —
       "dialog" (default): the React button that opens the picker modal;
-      "inline": the chips rendered straight into the page, for the detail sheet,
-                which is a dialog itself and must never nest one;
-      "none":   read-only. %>
+      "none":   read-only.
+    The detail sheet does not use this partial — it collapses reactions to one
+    row (reactions/_sheet_row). %>
 <% picker = local_assigns.fetch(:picker, "dialog") %>
 <% can_react = picker != "none" && reactable.reactable?(current_user) %>
 <% if breakdown.any? || can_react %>
@@ -47,9 +47,7 @@
       <p class="text-sm text-app-muted">No reactions yet.</p>
     <% end %>
 
-    <% if picker == "inline" %>
-      <div class="mt-4"><%= render "reactions/picker", reactable: reactable %></div>
-    <% elsif picker == "dialog" %>
+    <% if picker == "dialog" %>
       <div class="mt-4"><%= render "reactions/button", reactable: reactable %></div>
     <% end %>
   </section>

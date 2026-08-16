@@ -1,16 +1,40 @@
-<%# The reaction catalog as toggle chips, split by polarity. Rendered inside the
-    picker dialog on cards/full pages (reactions/_button) and inline in the detail
-    sheet (reactions/_picker), which must not nest a dialog. Locals: reactable. %>
-<div class="space-y-2">
-  <p class="text-xs font-medium text-app-muted">Positive</p>
-  <div class="flex flex-wrap gap-2">
-    <% reactable.class.reaction_keys_for(:positive).each do |key| %><%= reaction_chip_button(reactable, key) %><% end %>
+<%# The reaction catalog as toggle chips, split by polarity.
+    Locals: reactable, layout —
+      "wrap"    (default): two labelled groups of wrapping pills, for the picker
+                dialog on cards and full pages (reactions/_button);
+      "columns": positives left, negatives right, each column under a small-caps
+                header with a tinted dot (so the pairing is legible, not
+                arbitrary), one chip per row with its tally inline — the detail
+                sheet's in-place picker (reactions/_picker), which must not nest
+                a dialog. %>
+<% layout = local_assigns.fetch(:layout, "wrap") %>
+<% if layout == "columns" %>
+  <% counts = reaction_counts(reactable) %>
+  <div class="grid grid-cols-2 gap-x-3 gap-y-1.5">
+    <% [ [ :positive, "Positive", "--success" ], [ :negative, "Negative", "--danger" ] ].each do |polarity, label, token| %>
+      <div class="space-y-1.5 min-w-0">
+        <p class="sheet-kind flex items-center gap-1.5">
+          <span class="polarity-dot" style="--tone: var(<%= token %>);" aria-hidden="true"></span><%= label %>
+        </p>
+        <% reactable.class.reaction_keys_for(polarity).each do |key| %>
+          <%= reaction_chip_button(reactable, key, count: counts[key], block: true) %>
+        <% end %>
+      </div>
+    <% end %>
   </div>
-</div>
-<div class="space-y-2">
-  <p class="text-xs font-medium text-app-muted">Negative</p>
-  <div class="flex flex-wrap gap-2">
-    <% reactable.class.reaction_keys_for(:negative).each do |key| %><%= reaction_chip_button(reactable, key) %><% end %>
+  <p class="mt-2 text-xs text-app-muted">Pick one — choosing it again removes your reaction.</p>
+<% else %>
+  <div class="space-y-2">
+    <p class="text-xs font-medium text-app-muted">Positive</p>
+    <div class="flex flex-wrap gap-2">
+      <% reactable.class.reaction_keys_for(:positive).each do |key| %><%= reaction_chip_button(reactable, key) %><% end %>
+    </div>
   </div>
-</div>
-<p class="text-xs text-app-muted">Pick one — choosing it again removes your reaction.</p>
+  <div class="space-y-2">
+    <p class="text-xs font-medium text-app-muted">Negative</p>
+    <div class="flex flex-wrap gap-2">
+      <% reactable.class.reaction_keys_for(:negative).each do |key| %><%= reaction_chip_button(reactable, key) %><% end %>
+    </div>
+  </div>
+  <p class="text-xs text-app-muted">Pick one — choosing it again removes your reaction.</p>
+<% end %>

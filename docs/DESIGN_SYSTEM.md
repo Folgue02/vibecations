@@ -45,6 +45,7 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `app-divide` | hairline separators between list rows (pair with `overflow-hidden` inside `app-card`) |
 | `app-field`, `float-field` / `float-label` / `float-input` | inputs |
 | `app-check` | checkboxes |
+| `btn-sheet` (+ `-compact`) | sheet-footer actions — deliberately off the normal button scale; `-compact` hugs its label so the primary action dominates |
 | `btn` + `btn-primary` / `btn-ghost` / `btn-muted` / `btn-danger` | buttons |
 | `chip`, `chip-accent`, `price-tag`, `suggestion-chip`, `role-badge`, `nav-count` | small labels |
 | `trip-card`, `trip-card-scrim` | dashboard trip cards |
@@ -55,6 +56,7 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `text-app-muted` / `text-app-success` / `text-app-warning` | text colour |
 | `link-accent` / `link-nav` / `link-danger` | links by intent |
 | `app-modal` (+ `app-modal-plain`), `form-modal` | dialogs — see [UI_PATTERNS.md](UI_PATTERNS.md) |
+| `sheet-grabber`, `sheet-tile` (+ `sheet-tile-round`), `sheet-kind`, `sheet-banner` (+ `sheet-banner-danger`), `facts-card`, `facts-row`, `form-sheet-foot`, `btn-sheet` (+ `btn-sheet-form`), `chip-add`, `polarity-dot` | the event/stay detail sheet |
 | `menu-panel`, `icon-btn` | dropdown surfaces and bare icon buttons |
 | `act-tile`, `banner-gradient`, `mention`, `vibe-chip` | activity tiles, photo-less banners, @mentions, profile tags |
 
@@ -71,10 +73,19 @@ class — don't inline hex.
 1. **Hero chrome** (`.trip-hero-scrim`, `.hero-chip`, `.hero-btn`) is
    deliberately theme-neutral: it's light text over photography, and reads the
    same in every theme.
-2. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
+2. **`.btn-sheet` is off the button scale, on purpose.** The detail sheet's
+   footer buttons (Edit / Remove, Approve / Edit / Reject) are ~46px tall,
+   `1rem`-rounded, and split the footer's width equally — bigger than `.btn` and
+   far bigger than `.btn-sm`. A sheet footer is a *primary touch target*,
+   especially on a phone where it sits over the home indicator. Don't "fix" it
+   back to `btn-sm`. Colour still comes from the normal variants
+   (`btn btn-muted btn-sheet`); a `button_to` needs `form_class:
+   "button_to btn-sheet-form"`, because the `<form>` is the actual flex child.
+3. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
    theme-neutral because they must match the Leaflet pins. They're defined once
    in `:root` and **kept in sync with `MapsHelper`**, which needs the raw values
-   server-side to build marker payloads.
+   server-side to build marker payloads. The detail sheet's `.sheet-tile` reuses
+   them, so an item's tile, its pin and the map legend all read as one thing.
 
 Anything else with a hex in it is a bug. To check:
 
@@ -95,6 +106,9 @@ These look like misses but are choices — leave them alone unless asked:
   description + control). A floating label would duplicate the title.
 - **Nested cards** (travel tickets, preplan proposal/vision cards) use
   `rounded-xl` rather than `.app-card`'s larger radius, so nesting reads clearly.
+  `.facts-card` follows the same rule and is **border-only** — it sits inside a
+  sheet that is already an opaque surface, so a second frosted layer would only
+  muddy it.
 - The **landing page** (`app/views/pages/home`) is intentionally *not* restyled
   yet — it's parked for a future pass.
 

@@ -28,4 +28,22 @@ class EventCostLinesTest < ApplicationSystemTestCase
     all("[data-cost-lines-target='row']").last.find("button[aria-label='Remove cost']").click
     assert_selector "[data-cost-lines-target='row']", count: 1
   end
+
+  test "removing a saved cost line actually deletes it" do
+    # Regression: fields_for appends its hidden id AFTER the partial's row div,
+    # so the id landed outside the row. The remove button then saw no id, treated
+    # a saved line as new and dropped the row from the DOM — the orphaned id
+    # submitted without an amount, reject_if discarded it, and the line survived.
+    event = @beach.events.create!(name: "Boat", kind: :activity, created_by: users(:alice),
+                                  starts_at: Time.zone.local(2026, 8, 2, 10))
+    line = event.cost_lines.create!(label: "Charter", category: "misc", amount: 8000)
+
+    visit edit_event_path(event)
+    find("button[aria-label='Remove cost']", match: :first).click
+    click_button "Save activity"
+
+    assert_text "Event updated"
+    assert_empty event.cost_lines.reload
+    assert_not CostLine.exists?(line.id)
+  end
 end

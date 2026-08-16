@@ -15,7 +15,11 @@ New/edit forms load into a Turbo frame and render as a **dialog on desktop**, a
 The pieces:
 
 - `app/views/shared/_modal.html.erb` — wraps content in the `#modal` frame + a
-  `<dialog class="form-modal">` with a sticky header and scrolling body.
+  `<dialog class="form-modal">` with a mobile drag handle, a sticky header, a
+  scrolling body, and an optional pinned footer. Two optional locals, both used
+  only by the detail sheet: `heading` (markup replacing the plain title — see
+  `shared/_sheet_heading`) and `footer` (an action row rendered *outside* the
+  scrolling body).
 - `app/javascript/controllers/modal_controller.js` — auto-opens, animates,
   and **clears the frame on close** so the form can be reopened.
 - `#modal` turbo-frame lives in the layout.
@@ -53,8 +57,9 @@ body into a partial, branch on the frame request, and give the in-frame version 
 
 Event and stay **detail** views ride the same `#modal` frame: the card title
 carries `data-turbo-frame="modal"`, `show` branches on `turbo_frame_request?`,
-and the body lives in a shared partial (`events/_detail`, `stays/_detail`) with a
-`compact:` local — full page vs sheet.
+and the body lives in a partial per rendering: `events/_detail` / `stays/_detail`
+for the full page, `events/_detail_compact` / `stays/_detail_compact` for the
+sheet.
 
 Two things follow from having exactly **one** frame:
 
@@ -64,12 +69,16 @@ Two things follow from having exactly **one** frame:
   `showModal()`s the new one. There is always exactly one `<dialog open>` — and
   no navigation stack, so closing the edit form closes the sheet outright rather
   than stepping back to the detail.
-- **The sheet never nests a dialog — but it isn't a reduced view either.**
-  `compact` keeps everything the full page has and re-expresses the three pieces
-  that would otherwise open a dialog:
+- **The sheet never nests a dialog — but it isn't a reduced view either.** It
+  keeps every *capability* the full page has (it just drops placeholders for data
+  that isn't there) and re-expresses the three pieces that would otherwise open a
+  dialog:
   - **Photos** — `stays/_photo_pane` + `sheet_gallery_controller` swap the
     sheet's *body* (detail pane hidden, photo pane shown) instead of opening the
-    lightbox. `shared/_modal` carries an inert `[data-sheet-back]` button in its
+    lightbox. While the pane is up the controller stamps
+    `[data-sheet-pane="photo"]` on the dialog, and CSS hides `.form-sheet-foot`
+    off that — one attribute on a node the controller already holds
+    (`this.dialog`), rather than a second cross-element selector. `shared/_modal` carries an inert `[data-sheet-back]` button in its
     header; the gallery controller unhides it and wires its click, because it
     sits outside the controller's own element. Esc in the pane steps back
     (`preventDefault` on the keydown suppresses the dialog's close request).
@@ -77,22 +86,38 @@ Two things follow from having exactly **one** frame:
     itself the toggle (the shared `disclosure` controller, rendered collapsed:
     `hidden` body, `aria-expanded="false"`, un-rotated chevron), revealing the
     Leaflet map with `maps/_directions_buttons` (extracted from
-    `maps/_directions_modal`, so both render the same row) beneath it. Collapsed
-    by default — an always-open map made the sheet far too tall on a phone.
-  - **Reactions** — `reactions/_breakdown` takes `picker: "inline"`, which
-    renders `reactions/_picker` (the shared `reactions/_chips`, no dialog)
-    instead of `reactions/_button`. `reactions/toggle.turbo_stream` targets
-    **two** ids: the card, and `sheet_reactions_id(reactable)` — absent, hence a
-    no-op, anywhere the sheet isn't open.
+    `maps/_directions_modal`, so both render the same row) beneath it — all of it
+    inside the sheet's `.facts-card`, so expanding grows the card rather than
+    breaking out of it. Collapsed by default: an always-open map made the sheet
+    far too tall on a phone.
+  - **Reactions** — `reactions/_sheet_row` collapses them to one line (the picked
+    reactions with their tallies, or "No reactions yet") plus a **React** button
+    that expands `reactions/_picker` in place via the shared `disclosure`
+    controller — the shared `reactions/_chips` with `layout: "columns"`, no
+    dialog. Each column carries a `.polarity-dot` + small-caps header, so the
+    pairing reads as positive-vs-negative rather than arbitrary. `reactions/toggle.turbo_stream` targets **two** ids: the card, and
+    `sheet_reactions_id(reactable)` — absent, hence a no-op, anywhere the sheet
+    isn't open. It re-renders the row with `open: true`, because the only way to
+    reach it is from the picker, which should not snap shut under your finger.
 
-  The sheet also reorders (schedule before location, as on the cards) and moves
-  the "Added by" line into the header as an avatar — `shared/_modal` renders an
-  optional `header_extra` local before its ✕, which every other modal simply
-  omits, and `sheet_adder_avatar` builds it.
+  The compact rendering lives in its **own partials** — `events/_detail_compact`,
+  `stays/_detail_compact`, and `_detail_actions` for the footer — while
+  `events/_detail` / `stays/_detail` still serve the full page. Identity (tinted
+  tile + name + small-caps kind line, `shared/_sheet_heading`) goes to the
+  modal's `heading` local, the actions to its `footer`, and "Added by …" to a
+  footnote at the foot of the body (`shared/_sheet_footnote`). The body reads
+  status → facts → notes → reactions → provenance, and **renders nothing at all**
+  for data it doesn't have.
 
   `button_to`s inside a sheet (Approve/Reject/Remove) need
   `turbo_frame: "_top"` on the form — their redirect would otherwise render the
   trip page inside the modal.
+
+  A body with almost nothing in it renders `shared/_sheet_add_chips`: one dashed
+  `.chip-add` per missing fact, each just a `link_to` the item's **existing**
+  edit form in the same `#modal` frame (no inline editing). The label list comes
+  from `event_missing_facts` / `stay_missing_facts`, and the block is gated on
+  `editable_by?`.
 
 ## Flash is a toast
 
@@ -177,10 +202,27 @@ the map and `maps/_directions_buttons` behind its location line
   (see `.app-modal`) — pure CSS, so it works no matter which controller opens the
   dialog, and it animates *closing* too, which a JS class-toggle misses.
 - **`.form-modal` must be a flex column** with a `min-height: 0` scroll body, or
-  long forms overflow and the submit button is clipped out of reach.
+  long forms overflow and the submit button is clipped out of reach. A pinned
+  footer (`.form-sheet-foot`) is safe *because* of that: it is a third flex child
+  with `flex: 0 0 auto`, and the body keeps `flex: 1` + `min-height: 0`. Don't
+  reach for `position: sticky` inside the body instead — that reintroduces the
+  clipping this layout exists to prevent.
+- **`button_to`'s `<form>` is the flex child, not the button.** Giving the button
+  `flex: 1` inside a flex row (the sheet footer's `.btn-sheet`) does nothing —
+  the wrapper form is what the row lays out, and it shrink-wraps. Pass
+  `form_class: "button_to btn-sheet-form"` so the form stretches and the button
+  fills it. Symptom: a `link_to` and a `button_to` styled identically come out
+  different widths.
 - **Masks beat coloured SVGs** for anything tinted by a token: `.app-check`'s tick
   is a mask filled with `--on-accent`, because some themes (sunset) need a *dark*
   tick on a light accent.
+
+- **`fields_for` appends its hidden `id` AFTER the block**, so if a nested-fields
+  partial's root element *is* the row, the id lands **outside** it. Anything that
+  inspects the row (a remove button deciding saved-vs-new) then can't see it, and
+  the orphaned id submits alone — with no other attributes, `reject_if` silently
+  discards the change and the record survives. Pass `include_id: false` and render
+  `f.hidden_field :id` inside the row yourself. Cost lines shipped broken this way.
 
 ### Third-party
 
@@ -194,6 +236,10 @@ the map and `maps/_directions_buttons` behind its location line
 
 ### Testing
 
+- **Capybara matches the *rendered* text, not the source.** `text-transform:
+  uppercase` (`.sheet-kind`) makes `assert_text "Stay ·"` fail — while unhelpfully
+  reporting it *was* found case-insensitively. Assert the uppercase form, or use
+  a regex.
 - **`window.resize_to` can't go narrower than ~500px** in headless Chrome. Asking
   for 390 silently gives you 500, so "I checked mobile" can be false. That's still
   under `sm` (640), so breakpoint logic is genuinely exercised — but crowding at a

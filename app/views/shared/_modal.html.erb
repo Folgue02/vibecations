@@ -1,9 +1,18 @@
 <%# Wraps content in the Turbo modal frame + dialog (desktop modal / mobile
     bottom-sheet). Use as a layout with a block, passing a `title` local; the
     block becomes the modal body. The modal Stimulus controller auto-opens it and
-    animates in/out. %>
+    animates in/out.
+
+    Optional locals, both used by the event/stay detail sheet and omitted by
+    every plain form modal:
+      heading — markup replacing the plain title (an identity block: tinted tile,
+                title, small-caps kind line). `title` is still required, as the
+                dialog's accessible name.
+      footer  — an action row pinned below the scrolling body. %>
 <%= turbo_frame_tag "modal" do %>
   <dialog data-controller="modal" data-action="click->modal#clickOutside" class="form-modal" aria-label="<%= title %>">
+    <%# Mobile-only drag handle; hidden on desktop by .sheet-grabber. %>
+    <div class="sheet-grabber" aria-hidden="true"></div>
     <div class="form-sheet-head">
       <%# Inert for every modal until something inside the body reveals it: the
           stay sheet's photo pane unhides it and listens for its click to step
@@ -11,10 +20,11 @@
       <button type="button" data-sheet-back hidden class="link-nav shrink-0" aria-label="Back">
         <%= icon(:chevron, classes: "h-5 w-5 rotate-180") %>
       </button>
-      <h2 class="font-display text-lg font-bold flex-1 min-w-0 truncate"><%= title %></h2>
-      <%# Optional trailing badge (the detail sheet passes the adder's avatar).
-          Absent for every other modal, which then renders exactly as before. %>
-      <%= local_assigns[:header_extra] %>
+      <% if local_assigns[:heading] %>
+        <div class="flex-1 min-w-0"><%= local_assigns[:heading] %></div>
+      <% else %>
+        <h2 class="font-display text-lg font-bold flex-1 min-w-0 truncate"><%= title %></h2>
+      <% end %>
       <button type="button" data-action="modal#close" class="link-nav shrink-0" aria-label="Close">
         <%= icon(:x, classes: "h-5 w-5") %>
       </button>
@@ -22,5 +32,11 @@
     <div class="form-sheet-body">
       <%= yield %>
     </div>
+    <%# Outside the scrolling body, so it stays reachable however long the body
+        gets. .form-sheet-body keeps flex:1 + min-height:0, so it is never
+        clipped by this. %>
+    <% if local_assigns[:footer].present? %>
+      <div class="form-sheet-foot"><%= local_assigns[:footer] %></div>
+    <% end %>
   </dialog>
 <% end %>

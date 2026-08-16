@@ -44,13 +44,28 @@ class DetailSheetSelfsufficientTest < ApplicationSystemTestCase
     assert_selector "dialog[open] [data-sheet-gallery-target='thumb']", count: 3
   end
 
-  test "the sheet header names who added the item" do
+  test "the sheet closes its body with a footnote naming who added the item" do
     @stay.update!(created_by: users(:alice))
     sign_in_as users(:alice)
     open_stay_sheet
 
-    assert_selector "dialog[open] .form-sheet-head [title='Added by #{@stay.created_by.display_name}']"
-    within("dialog[open]") { assert_no_text "Added by" } # the avatar stands in for the line
+    within("dialog[open] .form-sheet-body") { assert_text "Added by #{users(:alice).display_name}" }
+    # Provenance is a body footnote; the header carries identity only.
+    within("dialog[open] .form-sheet-head") { assert_no_text "Added by" }
+  end
+
+  test "the sheet header carries the kind line and the footer the actions" do
+    sign_in_as users(:alice)
+    open_stay_sheet
+
+    within("dialog[open] .form-sheet-head") do
+      assert_text "Seaside Villa"
+      assert_text "STAY ·" # small-caps kind line
+    end
+    within("dialog[open] .form-sheet-foot") do
+      assert_link "Edit"
+      assert_button "Remove"
+    end
   end
 
   test "the location line collapses the map away again" do
@@ -93,6 +108,8 @@ class DetailSheetSelfsufficientTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open] dialog" # still no nested dialog
     assert_selector "dialog[open] [data-sheet-gallery-target='position']", text: "1/3"
     assert_no_selector "dialog[open] [data-controller='map']" # detail pane is hidden
+    # Edit/Remove belong to the stay, not to the photo, so the footer goes away.
+    assert_no_selector "dialog[open] .form-sheet-foot", visible: true
 
     within("dialog[open]") { find("button[title='Next photo']").click }
     assert_selector "dialog[open] [data-sheet-gallery-target='image'][data-index='1']"
@@ -103,6 +120,7 @@ class DetailSheetSelfsufficientTest < ApplicationSystemTestCase
     # Back via the pane's own button returns to the detail…
     within("dialog[open]") { click_button "Back to details" }
     assert_selector "dialog[open] [data-controller='map']"
+    assert_selector "dialog[open] .form-sheet-foot" # …and the actions come back with it
 
     # …and so does the sheet header's back affordance.
     within("dialog[open]") { first("[data-sheet-gallery-target='thumb']").click }
@@ -122,10 +140,18 @@ class DetailSheetSelfsufficientTest < ApplicationSystemTestCase
     sign_in_as users(:bob)
     open_stay_sheet
 
+    # The picker is collapsed to a one-line summary until React is pressed.
+    within("dialog[open]") { assert_no_button "Cozy" }
+    within("dialog[open]") { click_button "React" }
+    # Each column says which polarity it is — the pairing must not read as arbitrary.
+    within("dialog[open]") do
+      assert_text "POSITIVE"
+      assert_text "NEGATIVE"
+    end
     within("dialog[open]") { click_button "Cozy" }
 
+    # It stays open after picking, so a second thought is one tap away.
     assert_selector "dialog[open] [aria-label='Cozy'][aria-pressed='true']"
-    within("dialog[open]") { assert_text "👍 1" }
     assert_equal "cozy", @stay.reload.user_reaction(users(:bob))
   end
 

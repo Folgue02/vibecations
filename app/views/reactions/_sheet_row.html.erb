@@ -1,0 +1,37 @@
+<%# The detail sheet's reactions, collapsed to a single row: the reactions people
+    actually picked with their tallies (or a muted "No reactions yet"), and a
+    React button that reveals the picker in place — no dialog, ever, because the
+    sheet is one.
+    Locals: reactable, open (render with the picker already expanded; the toggle
+    stream passes it, so picking a reaction doesn't snap the picker shut). %>
+<% open = local_assigns.fetch(:open, false) %>
+<% picked = reaction_breakdown(reactable) %>
+<% can_react = reactable.reactable?(current_user) %>
+<% if picked.any? || can_react %>
+  <div class="mt-5" data-controller="disclosure" aria-expanded="<%= open %>">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+        <% if picked.any? %>
+          <% picked.each do |_key, meta, reactors| %>
+            <span class="reaction-chip" title="<%= meta[:label] %>: <%= reactors.map(&:display_name).to_sentence %>">
+              <%= meta[:emoji] %> <span class="text-xs text-app-muted"><%= reactors.size %></span>
+            </span>
+          <% end %>
+        <% else %>
+          <span class="text-sm text-app-muted">No reactions yet</span>
+        <% end %>
+      </div>
+      <% if can_react %>
+        <button type="button" data-action="disclosure#toggle" class="btn btn-muted btn-sm shrink-0">
+          <%= icon(:plus) %> React
+        </button>
+      <% end %>
+    </div>
+
+    <% if can_react %>
+      <div data-disclosure-target="body" class="mt-3" <%= "hidden" unless open %>>
+        <%= render "reactions/picker", reactable: reactable %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

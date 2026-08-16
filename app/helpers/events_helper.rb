@@ -15,10 +15,52 @@ module EventsHelper
 
   # Human-readable schedule for an event, or nil when it has no start.
   # All-day events never show a time; timed events show start, end and duration.
+  # The facts a sparse event is still missing, as chip labels for
+  # shared/_sheet_add_chips. Each chip only opens the event's edit form.
+  def event_missing_facts(event)
+    labels = []
+    labels << "Date" if event.starts_at.blank?
+    labels << "Location" if event.location.blank? && !event.located?
+    labels << "Cost" if event.cost_lines.none?
+    labels << "Notes" if event.description.blank?
+    labels
+  end
+
   def event_schedule(event)
     return nil if event.starts_at.blank?
 
     event.all_day? ? all_day_schedule(event) : timed_schedule(event)
+  end
+
+  # The detail sheet's small-caps kind line: what this is, plus the context that
+  # defines it — an activity's parent place, a place's date range. Replaces the
+  # "Activity"/"Place" pill the sheet used to carry.
+  def event_kind_line(event)
+    if event.place?
+      [ "Place", event_date_range(event) ].compact.join(" · ")
+    else
+      [ "Activity", ("in #{event.parent.name}" if event.parent) ].compact.join(" · ")
+    end
+  end
+
+  # Compact day range for the kind line ("Aug 1 – Aug 3"), or nil when undated.
+  def event_date_range(event)
+    return nil if event.starts_at.blank?
+
+    first = event.starts_at.to_date
+    last = (event.ends_at || event.starts_at).to_date
+    return first.strftime("%b %-d") if first == last
+
+    "#{first.strftime('%b %-d')} – #{last.strftime('%b %-d')}"
+  end
+
+  # The schedule split in two for the sheet's facts card: a main line (dates and
+  # times) and a muted sub-line (weekday and/or duration). nil when the event has
+  # no start. The one-line `event_schedule` still serves the cards.
+  def event_schedule_lines(event)
+    return nil if event.starts_at.blank?
+
+    event.all_day? ? all_day_schedule_lines(event) : timed_schedule_lines(event)
   end
 
   # Builds the rows for the events timeline from an ordered (starts_at ASC,
@@ -117,6 +159,32 @@ module EventsHelper
       "#{start.strftime('%b %-d, %Y · %H:%M')} – #{finish.strftime('%H:%M')} · #{duration}"
     else
       "#{start.strftime('%b %-d · %H:%M')} → #{finish.strftime('%b %-d · %H:%M')} · #{duration}"
+    end
+  end
+
+  def all_day_schedule_lines(event)
+    start = event.starts_at.to_date
+    span = event.day_span
+
+    if span && span > 1
+      { main: "#{start.strftime('%b %-d')} – #{event.ends_at.to_date.strftime('%b %-d, %Y')}", sub: "All day · #{span} days" }
+    else
+      { main: start.strftime("%b %-d, %Y"), sub: "All day · #{start.strftime('%A')}" }
+    end
+  end
+
+  def timed_schedule_lines(event)
+    start = event.starts_at
+    return { main: start.strftime("%b %-d, %Y · %H:%M"), sub: start.strftime("%A") } if event.ends_at.blank?
+
+    finish = event.ends_at
+    duration = format_duration(event.duration)
+
+    if finish.to_date == start.to_date
+      { main: "#{start.strftime('%b %-d, %Y · %H:%M')} – #{finish.strftime('%H:%M')}",
+        sub: [ start.strftime("%A"), duration ].compact.join(" · ") }
+    else
+      { main: "#{start.strftime('%b %-d · %H:%M')} → #{finish.strftime('%b %-d · %H:%M')}", sub: duration }
     end
   end
 

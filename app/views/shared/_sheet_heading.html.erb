@@ -1,0 +1,19 @@
+<%# The detail sheet's identity header: a tinted glyph tile, the name, and a
+    small-caps line saying what this is and the context that defines it.
+    Passed to shared/_modal as its `heading` local.
+
+    Locals:
+      glyph      — the emoji (or icon markup) shown in the tile
+      title      — the item's name
+      kind_line  — "Activity · in Trastevere", "Stay · Aug 1 → Aug 3 · 2 nights", …
+      kind_token — one of the theme-neutral --kind-* tokens driving the tint
+      round      — true for an activity; a place/stay tile is squared, because a
+                   container should read as a container %>
+<div class="flex items-center gap-3 min-w-0">
+  <span class="sheet-tile <%= "sheet-tile-round" if round %>"
+        style="--kind: var(<%= kind_token %>);" aria-hidden="true"><%= glyph %></span>
+  <div class="min-w-0">
+    <h2 class="font-display text-lg font-bold leading-tight truncate"><%= title %></h2>
+    <p class="sheet-kind truncate"><%= kind_line %></p>
+  </div>
+</div>

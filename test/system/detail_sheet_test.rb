@@ -60,6 +60,34 @@ class DetailSheetTest < ApplicationSystemTestCase
     assert_text "Seaside Suite"
   end
 
+  test "a sparse event offers dashed shortcuts into its edit form" do
+    sparse = @beach.events.create!(name: "Limoncello tasting", kind: :activity)
+    sign_in_as users(:alice)
+    visit vacation_path(@beach)
+    within("##{dom_id(sparse)}") { click_link "Limoncello tasting" }
+
+    within "dialog[open] .form-sheet-body" do
+      assert_selector ".chip-add", text: "Date"
+      assert_selector ".chip-add", text: "Location"
+      assert_selector ".chip-add", text: "Cost"
+      assert_selector ".chip-add", text: "Notes"
+    end
+    # A chip is only a shortcut to the edit form we already have.
+    find("dialog[open] .chip-add", text: "Location").click
+    assert_selector "dialog[open] input[name='event[location]']"
+  end
+
+  test "only the missing facts get a shortcut chip" do
+    sign_in_as users(:alice)
+    visit vacation_path(@beach)
+    within("##{dom_id(@event)}") { click_link "Colosseum" }
+
+    within "dialog[open] .form-sheet-body" do
+      assert_no_selector ".chip-add", text: "Date" # it has a start time
+      assert_selector ".chip-add", text: "Location"
+    end
+  end
+
   test "a tourist gets the sheet without editing affordances" do
     @beach.memberships.create!(user: users(:carol), role: :tourist, status: :accepted)
     sign_in_as users(:carol)
@@ -69,6 +97,7 @@ class DetailSheetTest < ApplicationSystemTestCase
     within "dialog[open]" do
       assert_no_link "Edit"
       assert_no_button "Remove"
+      assert_no_selector ".chip-add" # nothing to add if you can't edit
     end
   end
 end
