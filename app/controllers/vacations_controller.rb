@@ -55,7 +55,9 @@ class VacationsController < ApplicationController
     redirect_to @vacation, notice: "#{@vacation.name} is now in planning!"
   end
 
-  def edit; end
+  def edit
+    render_overlay edit_modal
+  end
 
   def update
     # A finished trip's dates are locked; the author reopens it to change them.
@@ -68,7 +70,7 @@ class VacationsController < ApplicationController
       end
       respond_saved to: @vacation, notice: "Vacation updated."
     else
-      render :edit, status: :unprocessable_entity
+      render_overlay edit_modal, status: :unprocessable_entity
     end
   end
 
@@ -111,6 +113,10 @@ class VacationsController < ApplicationController
   end
 
   private
+
+  def edit_modal
+    { title: "Edit vacation", partial: "vacations/form", locals: { vacation: @vacation } }
+  end
 
   def trip_date_range(vacation)
     if vacation.end_date

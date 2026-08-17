@@ -1,0 +1,21 @@
+<%# Renders a modal spec through shared/_modal, so the dialog is built the same
+    way whether it comes back alone (a Turbo frame response) or already open on
+    top of a server-rendered trip page (the layout's @modal slot).
+
+    Local `modal` is { title:, partial:, locals:, heading:, footer: }, where
+    heading/footer are themselves { partial:, locals: } specs — they are markup,
+    so only a view can turn them into strings. See TripPage#render_overlay.
+
+    canonical_path is set only for the server-rendered case: the address bar says
+    /events/5/edit while the page under the dialog is the trip — see the
+    canonical-url controller for why that has to be corrected. %>
+<% if modal[:canonical_path] %>
+  <span hidden data-controller="canonical-url" data-canonical-url-path-value="<%= modal[:canonical_path] %>"></span>
+<% end %>
+<%= render layout: "shared/modal", locals: {
+      title: modal[:title],
+      heading: modal[:heading] && render(modal[:heading][:partial], modal[:heading][:locals] || {}),
+      footer: modal[:footer] && render(modal[:footer][:partial], modal[:footer][:locals] || {})
+    } do %>
+  <%= render partial: modal[:partial], locals: modal[:locals] || {} %>
+<% end %>

@@ -54,19 +54,27 @@ changing the file — and keep it true afterwards.
 
 | Concern | Gives | Used by |
 |---|---|---|
-| `TripPage` | `load_trip_page(vacation)` — every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads). Lets another controller answer with the **trip page itself** — `load_trip_page(@event.vacation)` + `render template: "vacations/show"` — instead of a standalone page. | `VacationsController#show` |
+| `TripPage` | `render_overlay(modal)` — answers with a trip-scoped detail/form: a Turbo frame request gets the dialog alone, direct navigation gets the **trip page with that dialog open**. `load_trip_page(vacation)` is the half that fills in every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads). | `VacationsController` (show + edit), `Events`, `Stays`, `TravelPlans` |
 
 **Opening a dialog server-side: `@modal`.** The layout's `#modal` turbo-frame
-renders an overlay when a controller sets
+renders an overlay when a controller sets a **modal spec**
 
 ```ruby
-@modal = { partial: "events/detail", locals: { event: @event }, title: @event.title }
+@modal = { title: "Edit event", partial: "events/form", locals: { vacation:, event: } }
 ```
 
-and an empty frame otherwise. The partial goes through `shared/_modal`, so there
-is exactly one dialog implementation for both the Turbo-loaded and the
-server-rendered case. It **must** be an ivar: with `render template: "…"`, a
-`content_for :modal` set inside that template is silently dropped.
+and an empty frame otherwise. Both paths go through `shared/_modal_slot` →
+`shared/_modal`, so there is exactly one dialog implementation for the
+Turbo-loaded and the server-rendered case. A detail sheet adds `heading:` and
+`footer:` — nested `{ partial:, locals: }` specs the slot renders. Don't set
+`@modal` by hand: call `render_overlay`. It **must** be an ivar: with
+`render template: "…"`, a `content_for :modal` set inside that template is
+silently dropped.
+
+The specs themselves are built by helpers next to the views they name —
+`event_sheet_modal`, `event_form_modal`, `event_edit_modal` and their `stay_`
+twins — so the title, the partial and its locals stay next to the markup they
+describe rather than in the controller.
 
 ## The model graph's non-obvious bits
 

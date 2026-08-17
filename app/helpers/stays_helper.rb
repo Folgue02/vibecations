@@ -1,4 +1,31 @@
 module StaysHelper
+  # The overlay spec (see shared/_modal_slot) for a stay's detail sheet.
+  def stay_sheet_modal(stay)
+    {
+      title: stay.name,
+      partial: "stays/detail_compact", locals: { stay: stay },
+      heading: { partial: "shared/sheet_heading", locals: {
+        title: stay.name, glyph: icon(:home, classes: "h-5 w-5"), kind_line: stay_kind_line(stay),
+        round: false, kind_token: "--kind-stay"
+      } },
+      footer: { partial: "stays/detail_actions", locals: { stay: stay } }
+    }
+  end
+
+  # The overlay spec for the add/suggest form; a tourist's stay is a suggestion.
+  def stay_form_modal(vacation, stay)
+    suggesting = !vacation.manages_events?(current_user)
+    {
+      title: suggesting ? "Suggest a place to stay" : "Add a place to stay",
+      partial: "stays/new_body", locals: { vacation: vacation, stay: stay, suggesting: suggesting }
+    }
+  end
+
+  # The overlay spec for the edit form.
+  def stay_edit_modal(stay)
+    { title: "Edit stay", partial: "stays/form", locals: { vacation: stay.vacation, stay: stay } }
+  end
+
   # The detail sheet's small-caps kind line for a stay: what it is, plus the
   # nights it covers — the thing that defines a stay.
   def stay_kind_line(stay)

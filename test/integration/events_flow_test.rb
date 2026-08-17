@@ -51,7 +51,7 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_equal @bob, event.created_by
 
     get event_path(event)
-    assert_select "dd", text: /Added by/
+    assert_select "dialog p", text: /Added by/
     assert_match @bob.display_name, response.body
   end
 
@@ -66,11 +66,11 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert event.suggested?
 
     get event_path(event)
-    assert_select "dd", text: /Added by/, count: 0 # proposer chip stands in for it
+    assert_select "dialog p", text: /Added by/, count: 0 # proposer chip stands in for it
 
     event.update!(status: :confirmed)
     get event_path(event)
-    assert_select "dd", text: /Added by/
+    assert_select "dialog p", text: /Added by/
   end
 
   test "approving a suggested event logs a system line in the general channel" do
@@ -104,34 +104,34 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "a tourist who cannot edit can still view an event's detail page" do
+  # The detail URL is never a standalone page: it answers with the trip page and
+  # the event's sheet already open (see TripPage#render_overlay).
+  test "a tourist who cannot edit can still view an event's detail sheet" do
     @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
     event = events(:snorkeling)
     sign_in @carol
     get event_path(event)
     assert_response :success
-    assert_select "h1", text: event.name
+    assert_select "dialog h2", text: event.name
+    assert_select "h1", text: @beach.name # the trip page is still there behind it
     # No edit affordance for a non-editor.
     assert_select "a[href=?]", edit_event_path(event), count: 0
   end
 
-  test "the detail page breaks down reactions by specific type and reactor" do
+  # The sheet collapses reactions to one row — the picked reactions with their
+  # tallies, naming the reactors in each chip's tooltip — over an in-place picker.
+  test "the detail sheet breaks down reactions by specific type and reactor" do
     event = events(:snorkeling)
     event.reactions.create!(user: @alice, reaction: "fun")
     event.reactions.create!(user: @bob, reaction: "boring")
     sign_in @bob
     get event_path(event)
     assert_response :success
-    assert_select "h2", text: "Reactions"
-    # Positives and negatives are shown under separate headings.
-    assert_select "p", text: /Positive/
-    assert_select "p", text: /Negative/
-    # Specific reaction types, not just polarity counts.
-    assert_select "li", text: /Fun/
-    assert_select "li", text: /Boring/
-    # And who left each one.
-    assert_match @alice.display_name, response.body
-    assert_match @bob.display_name, response.body
+    assert_select "dialog .reaction-chip[title=?]", "Fun: #{@alice.display_name}"
+    assert_select "dialog .reaction-chip[title=?]", "Boring: #{@bob.display_name}"
+    # The picker keeps positives and negatives under separate headings.
+    assert_select "dialog p", text: /Positive/
+    assert_select "dialog p", text: /Negative/
   end
 
   test "a stranger cannot view an event's detail page" do
@@ -156,13 +156,13 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
 
     get new_vacation_event_path(@beach, kind: "place")
     assert_response :success
-    assert_select "h1", text: "Add a place"
+    assert_select "dialog h2", text: "Add a place"
     assert_select "input[name=?]", "event[start_on]"                # date range
     assert_select "select[name=?]", "event[parent_id]", count: 0     # a place can't be nested
 
     get new_vacation_event_path(@beach, kind: "activity")
     assert_response :success
-    assert_select "h1", text: "Add an activity"
+    assert_select "dialog h2", text: "Add an activity"
     assert_select "select[name=?]", "event[parent_id]"               # can be grouped under a place
   end
 

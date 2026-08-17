@@ -1,4 +1,6 @@
 class EventsController < ApplicationController
+  include TripPage
+
   before_action :set_vacation, only: [ :new, :create ]
   before_action :set_event, only: [ :show, :edit, :update, :destroy, :approve ]
   before_action :require_participant, only: :show
@@ -6,11 +8,13 @@ class EventsController < ApplicationController
   before_action :require_editor, only: [ :edit, :update, :destroy ]
   before_action :require_manager, only: :approve
 
-  # A read-only detail page any participant can open, whether or not they may
+  # A read-only detail sheet any participant can open, whether or not they may
   # edit it (the card only exposes editing). Reactors are preloaded so the
-  # reaction breakdown renders without an N+1.
+  # reaction breakdown renders without an N+1. Direct navigation gets the trip
+  # page with the sheet open — see TripPage#render_overlay.
   def show
     @event = Event.includes(:children, reactions: :user).find(@event.id)
+    render_overlay helpers.event_sheet_modal(@event)
   end
 
   def new
@@ -19,8 +23,12 @@ class EventsController < ApplicationController
     # activity" on a place open the form already grouped under it; an
     # invalid/foreign parent_id is caught on save by the model's nesting rules.
     kind = params[:kind].presence_in(Event.kinds.keys) || "activity"
-    @event = @vacation.events.build(kind: kind, parent_id: params[:parent_id])
+    # Built off Event, not @vacation.events: an unsaved record in that
+    # association leaks into the trip page this action now renders (the warnings
+    # walk vacation.stays / .events and would trip over its blank dates).
+    @event = Event.new(vacation: @vacation, kind: kind, parent_id: params[:parent_id])
     @event.cost_lines.build # a starter row for the inline cost editor
+    render_overlay new_modal
   end
 
   # Any participant may add an event. A manager's is confirmed outright; a
@@ -28,7 +36,8 @@ class EventsController < ApplicationController
   # also opt to add an activity *as a suggestion* (params[:suggest]) so that a
   # still-suggested parent place isn't approved along with it.
   def create
-    @event = @vacation.events.build(event_params)
+    @event = Event.new(event_params)
+    @event.vacation = @vacation
     @event.created_by = current_user
     as_suggestion = !@vacation.manages_events?(current_user) || params[:suggest].present?
     if as_suggestion
@@ -51,19 +60,20 @@ class EventsController < ApplicationController
       SystemMessage.post(@vacation, current_user, "approved the place “#{place.name}”") if approve_place
       respond_saved to: @vacation, notice: create_notice(approve_place ? place : nil)
     else
-      render :new, status: :unprocessable_entity
+      render_overlay new_modal, status: :unprocessable_entity
     end
   end
 
   def edit
     @event.populate_schedule_form
+    render_overlay helpers.event_edit_modal(@event)
   end
 
   def update
     if @event.update(event_params)
       respond_saved to: @vacation, notice: "Event updated."
     else
-      render :edit, status: :unprocessable_entity
+      render_overlay helpers.event_edit_modal(@event), status: :unprocessable_entity
     end
   end
 
@@ -84,6 +94,10 @@ class EventsController < ApplicationController
   end
 
   private
+
+  def new_modal
+    helpers.event_form_modal(@vacation, @event, suggest: params[:suggest])
+  end
 
   # Flash for a freshly created event; +approved_place+ is the parent place that
   # got approved as a side effect, if any.

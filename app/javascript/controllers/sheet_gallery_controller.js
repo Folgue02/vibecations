@@ -1,19 +1,19 @@
 import { Controller } from "@hotwired/stimulus"
 
 // The detail sheet's photo viewer. The sheet is itself a <dialog>, so it must
-// never open a lightbox dialog on top (see lightbox_controller, which does that
-// for the full page). Instead this swaps the sheet's *body*: tapping a thumbnail
-// hides the detail pane and reveals a photo pane with ‹ ›, a position indicator
-// and a Back button — plus the shared modal header's [data-sheet-back] affordance,
-// which lives outside this controller's element so it is wired up by hand.
+// never open another dialog on top of itself. Instead this swaps the sheet's
+// *body*: tapping a thumbnail hides the detail pane and reveals a photo pane
+// with ‹ ›, a position indicator and a Back button — plus the shared modal
+// header's [data-sheet-back] affordance, which lives outside this controller's
+// element so it is wired up by hand.
 //
 // While the pane is up the dialog carries [data-sheet-pane="photo"], which CSS
 // uses to hide the sheet's action footer: Edit / Remove belong to the item, not
 // to the photo. One attribute on an element this controller already holds is
 // less fragile than reaching for a second node by selector.
 //
-// Photo sources come straight from the thumbnails (they already point at the
-// full-size blob), exactly as the lightbox does.
+// Photo sources come straight from the thumbnails — they already point at the
+// full-size blob.
 export default class extends Controller {
   static targets = ["detail", "pane", "image", "thumb", "position"]
 

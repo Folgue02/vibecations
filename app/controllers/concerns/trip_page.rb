@@ -1,8 +1,11 @@
-# Loads everything the trip page (vacations/show) renders, so a controller other
-# than VacationsController can answer with the trip page itself instead of a
-# standalone page: `load_trip_page(@event.vacation)` + `render template:
-# "vacations/show"`. Pair it with @modal (see the layout) to render that page
-# with a sheet already open — no redirect, no query param, no extra request.
+# Lets a controller other than VacationsController answer with the trip page
+# itself instead of a standalone page.
+#
+# `render_overlay` is the one every trip-scoped detail/form action uses: a
+# click-through (a Turbo frame request) gets just the dialog, direct navigation
+# gets the trip page with that dialog already open — no redirect, no query
+# param, no extra request. `load_trip_page` is the half that fills in every ivar
+# vacations/show reads.
 #
 # The preplan branch returns early, exactly as vacations#show did: a trip that
 # hasn't been dated yet has no events, stays or travel plans to load.
@@ -10,6 +13,22 @@ module TripPage
   extend ActiveSupport::Concern
 
   private
+
+  # Answers with +modal+ (a spec — see shared/_modal_slot) as an overlay.
+  # Requires @vacation to be set. The dialog must be driven by the @modal ivar:
+  # with `render template:`, a content_for set in the rendered template is
+  # silently dropped (see UI_PATTERNS gotchas).
+  def render_overlay(modal, status: :ok)
+    @modal = modal
+    return render "shared/overlay", status: status if turbo_frame_request?
+
+    # canonical_path: the page under the dialog is the trip, so the address bar
+    # is corrected to match it — otherwise Turbo's post-save refresh re-fetches
+    # this URL and the overlay springs straight back open.
+    @modal = modal.merge(canonical_path: vacation_path(@vacation))
+    load_trip_page(@vacation)
+    render template: "vacations/show", status: status
+  end
 
   def load_trip_page(vacation)
     @vacation = vacation

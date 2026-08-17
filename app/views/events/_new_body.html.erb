@@ -1,0 +1,18 @@
+<%# The add/suggest event form plus the notes that only apply to a new event.
+    Locals: vacation, event, suggesting. Paired with event_form_modal, which
+    decides `suggesting` and the title. %>
+<% place = event.parent %>
+<% approves_place = !suggesting && place&.suggested? %>
+<% if suggesting %>
+  <p class="text-app-muted mb-4 text-sm">Your suggestion goes to the trip's guides to approve.</p>
+<% end %>
+<% if approves_place %>
+  <%# A manager confirming an activity under a still-suggested place approves it. %>
+  <div class="rounded-xl border app-surface p-3 text-sm mb-4 flex items-start gap-2">
+    <span class="mt-0.5 shrink-0" style="color: var(--danger)"><%= icon(:warning, classes: "h-4 w-4") %></span>
+    <span>“<%= place.name %>” is only a suggestion — adding this activity will <strong>approve</strong> it.
+      Use <em>Suggest activity</em> instead if you don't want that.</span>
+  </div>
+<% end %>
+<%= render "events/form", vacation: vacation, event: event,
+      confirm: (approves_place ? "This will approve the suggested place “#{place.name}”. Continue?" : nil) %>

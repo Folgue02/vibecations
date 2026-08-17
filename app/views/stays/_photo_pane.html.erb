@@ -1,7 +1,7 @@
 <%# The detail sheet's photo viewer pane: a large image with ‹ ›, a position
     indicator and a way back to the detail. Hidden until a thumbnail is tapped;
     sheet_gallery_controller swaps it in for the detail pane, in place, so the
-    sheet never has to open a lightbox dialog on top of itself. %>
+    sheet never has to open another dialog on top of itself. %>
 <div data-sheet-gallery-target="pane" hidden class="space-y-3">
   <div class="flex items-center justify-between gap-2">
     <button type="button" data-action="sheet-gallery#back"

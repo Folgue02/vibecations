@@ -1,4 +1,32 @@
 module EventsHelper
+  # The overlay spec (see shared/_modal_slot) for an event's detail sheet.
+  def event_sheet_modal(event)
+    {
+      title: event.name,
+      partial: "events/detail_compact", locals: { event: event },
+      heading: { partial: "shared/sheet_heading", locals: {
+        title: event.name, glyph: event.display_emoji, kind_line: event_kind_line(event),
+        round: !event.place?, kind_token: event.place? ? "--kind-place" : "--kind-activity"
+      } },
+      footer: { partial: "events/detail_actions", locals: { event: event } }
+    }
+  end
+
+  # The overlay spec for the add/suggest form. A tourist always suggests; a
+  # manager suggests only when the "Suggest activity" entry point asked for it.
+  def event_form_modal(vacation, event, suggest: nil)
+    suggesting = !vacation.manages_events?(current_user) || suggest.present?
+    {
+      title: "#{suggesting ? 'Suggest' : 'Add'} #{event.place? ? 'a place' : 'an activity'}",
+      partial: "events/new_body", locals: { vacation: vacation, event: event, suggesting: suggesting }
+    }
+  end
+
+  # The overlay spec for the edit form.
+  def event_edit_modal(event)
+    { title: "Edit event", partial: "events/form", locals: { vacation: event.vacation, event: event } }
+  end
+
   # Turbo-confirm text for removing an event. A place spells out that its
   # activities go with it (they cascade-delete); a suggestion says "withdraw".
   def event_delete_confirm(event)

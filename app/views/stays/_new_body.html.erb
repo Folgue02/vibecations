@@ -1,0 +1,6 @@
+<%# The add/suggest stay form plus the note that only applies to a new stay.
+    Locals: vacation, stay, suggesting (decided by stay_form_modal). %>
+<% if suggesting %>
+  <p class="text-app-muted mb-4 text-sm">Your suggestion goes to the trip's guides to approve.</p>
+<% end %>
+<%= render "stays/form", vacation: vacation, stay: stay %>

@@ -230,8 +230,8 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   **Schedule** warning — so you can realign it or widen the place.
 - Likewise, an event **or stay** whose dates fall outside the **trip's** range
   (after the trip is narrowed) carries an **"Outside trip dates"** badge — a red
-  ⚠ chip on the card and the full detail page (a tinted banner in the detail
-  sheet) whose hover explains the range and the fix — in addition to being
+  ⚠ chip on the card (a tinted banner in the detail sheet) whose hover explains
+  the range and the fix — in addition to being
   counted in the **Trip dates** warning.
 - The Events tab is **one chronological day-grouped list** of full-width cards (no
   left gutter or rail — each card carries its own time). Each **day is a collapsible
@@ -256,28 +256,24 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   future; **existing** events can be edited freely (you might be tidying up what
   already happened mid-trip).
 
-### Detail pages (events & stays)
+### Detail sheets (events & stays)
 
-- Every event and stay has a **read-only detail page** any participant can open
+- Every event and stay has a **read-only detail sheet** any participant can open
   (author or accepted member of any role), whether or not they may edit it — the
   card only exposes editing, so before this non-editors couldn't open an item at
-  all. The **card title links to it for everyone**.
-- The page shows the item's full data (kind badge, location, schedule, price,
-  description; a stay adds its photo gallery; both show their **reaction
-  breakdown**; a pending suggestion keeps its "Suggested · <proposer>" chip).
-  **Edit/Remove** — and
+  all. The **card title opens it for everyone**.
+- It shows the item's full data (location, schedule, price, description; a stay
+  adds its photo gallery; both show their **reactions**; a pending suggestion
+  keeps its "Suggested · <proposer>" chip). **Edit/Remove** — and
   **Approve/Reject** on a pending suggestion — appear only for those allowed,
   mirroring the card. Editing/removing is available from **both** the card and
-  the detail page.
-- **Clicking the card title opens the detail as a sheet over the trip page**
-  (bottom sheet on mobile, centred modal on desktop) — the trip shell (hero,
-  sidebar, bottom bar) stays put. **Edit** inside the sheet replaces its content
-  with the form in place; saving closes it and refreshes the itinerary. The sheet
-  carries **everything the full page does** — the map with its "Open in …"
-  buttons, the stay photo gallery and the reaction picker — but never opens a
-  second dialog on top of itself: the gallery swaps the sheet's body for a photo
-  pane instead of a lightbox, and the reaction picker expands in place instead of
-  in a modal.
+  the sheet.
+- **The detail is a sheet over the trip page**, never a page of its own (bottom
+  sheet on mobile, centred modal on desktop) — the trip shell (hero, sidebar,
+  bottom bar) stays put. **Edit** inside the sheet replaces its content with the
+  form in place; saving closes it and refreshes the itinerary. The sheet never
+  opens a second dialog on top of itself: the gallery swaps the sheet's body for
+  a photo pane, and the reaction picker expands in place instead of in a modal.
 - The sheet is composed as **identity → status → facts → notes → reactions →
   provenance**, with the actions pinned to the bottom:
   - Its **header** is identity only: a tinted glyph tile (round for an activity,
@@ -315,9 +311,12 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   stay (whose dates are mandatory, so it never lacks them). A chip just opens the
   item's ordinary edit form — the same one the footer's Edit opens; there is no
   inline editing. Fill a fact in and its chip is gone.
-  Opening `/events/:id` or `/stays/:id` directly — from a map marker popup or a
-  pasted link — renders the full page, which keeps its own layout: location
-  first, an always-visible map, placeholder lines, and an "Added by" line.
+- **A pasted link lands in the same place.** Opening `/events/:id` or
+  `/stays/:id` directly — from a map marker popup, a mention or a shared link —
+  shows the trip page with that sheet already open, not a separate page; the
+  address bar then reads as the trip's. The same holds for every trip-scoped
+  **form** URL (add/edit an event or stay, your travel, the trip's own edit
+  form): trip content is only ever seen over the trip.
 
 ### Suggestions (events & stays)
 
@@ -404,16 +403,16 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   good POI/landmark coverage, no API key); lookups go through a cached, auth-only
   **`/geocode` proxy**. Tests use a network-free stub. This is **independent of the
   map tiles** (still MapTiler) — the geocoder and the tile source are separate.
-- Anything with coordinates shows a **mini-map** on its detail page, and the
-  vacation page has a **Map tab** plotting every located event and stay —
-  colour-coded (green place, amber activity, indigo stay), each pin linking to
-  its detail page. Maps render with **Leaflet**; the tile provider is centralised
+- Anything with coordinates shows a **map** behind the location line of its
+  detail sheet, and the vacation page has a **Map tab** plotting every located
+  event and stay — colour-coded (green place, amber activity, indigo stay), each
+  pin linking to its detail sheet. Maps render with **Leaflet**; the tile provider is centralised
   in one helper (also swappable).
 - Any location with coordinates (events, stays, and both travel-plan legs) offers
   turn-by-turn **directions** to the coordinates in **Google Maps / Apple Maps /
   Waze** (`MapsHelper#directions_urls`). These surface two ways:
-  - **Every location in the app is clickable** — itinerary cards, stay and event
-    detail pages, and both travel-ticket legs. Clicking opens a **modal**
+  - **Every location in the app is clickable** — itinerary cards, the travel
+    tickets' legs, and map popups. Clicking opens a **modal**
     (`maps/directions_modal`) with a Leaflet map of the point and full-width
     "Open in …" buttons for each app. In the detail *sheet* the map is already
     on screen, so the same buttons sit inline beneath it and the location line is

@@ -1,4 +1,6 @@
 class TravelPlansController < ApplicationController
+  include TripPage
+
   before_action :set_vacation, only: [ :new, :create ]
   before_action :set_travel_plan, only: [ :update, :destroy ]
   before_action :require_traveller
@@ -6,15 +8,18 @@ class TravelPlansController < ApplicationController
   # One plan per person, so "new" opens the current user's plan (existing or a
   # fresh build) in the modal — add and edit are the same upsert.
   def new
-    @travel_plan = @vacation.travel_plans.find_or_initialize_by(user: current_user)
+    # Initialized off TravelPlan, not @vacation.travel_plans: an unsaved record in
+    # that association leaks into the trip page this action now renders.
+    @travel_plan = TravelPlan.find_or_initialize_by(vacation: @vacation, user: current_user)
+    render_overlay travel_modal
   end
 
   def create
-    @travel_plan = @vacation.travel_plans.find_or_initialize_by(user: current_user)
+    @travel_plan = TravelPlan.find_or_initialize_by(vacation: @vacation, user: current_user)
     if @travel_plan.update(travel_params)
       respond_saved to: travel_tab, notice: "Your travel was saved."
     else
-      render :new, status: :unprocessable_entity
+      render_overlay travel_modal, status: :unprocessable_entity
     end
   end
 
@@ -24,7 +29,7 @@ class TravelPlansController < ApplicationController
     if @travel_plan.update(travel_params)
       respond_saved to: travel_tab, notice: "Your travel was updated."
     else
-      render :new, status: :unprocessable_entity
+      render_overlay travel_modal, status: :unprocessable_entity
     end
   end
 
@@ -36,6 +41,12 @@ class TravelPlansController < ApplicationController
   end
 
   private
+
+  # Add and edit are the same upsert, so they share one overlay.
+  def travel_modal
+    { title: "Your arrival & departure", partial: "travel_plans/form",
+      locals: { vacation: @vacation, travel_plan: @travel_plan } }
+  end
 
   def travel_tab
     vacation_path(@vacation, anchor: "travel")

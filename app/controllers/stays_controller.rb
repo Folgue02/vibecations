@@ -1,4 +1,6 @@
 class StaysController < ApplicationController
+  include TripPage
+
   before_action :set_vacation, only: [ :new, :create ]
   before_action :set_stay, only: [ :show, :edit, :update, :destroy, :approve ]
   before_action :require_participant, only: :show
@@ -6,20 +8,27 @@ class StaysController < ApplicationController
   before_action :require_editor, only: [ :edit, :update, :destroy ]
   before_action :require_manager, only: :approve
 
-  # A read-only detail page any participant can open, whether or not they may
+  # A read-only detail sheet any participant can open, whether or not they may
   # edit it (the card only exposes editing). Reactors are preloaded so the
-  # reaction breakdown renders without an N+1.
+  # reaction breakdown renders without an N+1. Direct navigation gets the trip
+  # page with the sheet open — see TripPage#render_overlay.
   def show
     @stay = Stay.includes(reactions: :user).find(@stay.id)
+    render_overlay helpers.stay_sheet_modal(@stay)
   end
 
   def new
-    @stay = @vacation.stays.build
+    # Built off Stay, not @vacation.stays: an unsaved record in that association
+    # leaks into the trip page this action now renders, and the "nights without a
+    # stay" warning chokes on its blank dates.
+    @stay = Stay.new(vacation: @vacation)
+    render_overlay new_modal
   end
 
   # Any participant may add a stay; a tourist's arrives as a suggestion.
   def create
-    @stay = @vacation.stays.build(stay_params)
+    @stay = Stay.new(stay_params)
+    @stay.vacation = @vacation
     @stay.created_by = current_user
     unless @vacation.manages_events?(current_user)
       @stay.status = :suggested
@@ -31,11 +40,13 @@ class StaysController < ApplicationController
       SystemMessage.post(@vacation, current_user, "#{@stay.suggested? ? 'suggested' : 'added'} the stay “#{@stay.name}”")
       respond_saved to: @vacation, notice: @stay.suggested? ? "Suggestion sent to the guides." : "Stay added."
     else
-      render :new, status: :unprocessable_entity
+      render_overlay new_modal, status: :unprocessable_entity
     end
   end
 
-  def edit; end
+  def edit
+    render_overlay helpers.stay_edit_modal(@stay)
+  end
 
   def update
     purge_selected_photos
@@ -43,7 +54,7 @@ class StaysController < ApplicationController
       attach_photos
       respond_saved to: @vacation, notice: "Stay updated."
     else
-      render :edit, status: :unprocessable_entity
+      render_overlay helpers.stay_edit_modal(@stay), status: :unprocessable_entity
     end
   end
 
@@ -63,6 +74,10 @@ class StaysController < ApplicationController
   end
 
   private
+
+  def new_modal
+    helpers.stay_form_modal(@vacation, @stay)
+  end
 
   def set_vacation
     @vacation = Vacation.find(params[:vacation_id])

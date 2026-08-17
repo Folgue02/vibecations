@@ -24,19 +24,35 @@ The pieces:
   and **clears the frame on close** so the form can be reopened.
 - `#modal` turbo-frame lives in the layout.
 
-A view opts in by branching on `turbo_frame_request?`:
+**A trip-scoped form is never a page.** Its controller answers with
+`TripPage#render_overlay`, which branches on `turbo_frame_request?`:
 
-```erb
-<% if turbo_frame_request? %>
-  <%= render layout: "shared/modal", locals: { title: "Edit event" } do %><%= body %><% end %>
-<% else %>
-  ...full page with breadcrumbs...
-<% end %>
+```ruby
+def edit
+  render_overlay helpers.event_edit_modal(@event)   # { title:, partial:, locals: }
+end
 ```
 
-**Why the branch:** click-through gets a modal, but direct navigation (and
-request specs) still get a full page. Triggers opt in with
-`data: { turbo_frame: "modal" }`.
+- **Click-through** (the request carries a Turbo-Frame header) gets just the
+  dialog — `shared/overlay`, one partial, cheap. Triggers opt in with
+  `data: { turbo_frame: "modal" }`.
+- **Direct navigation** gets `vacations/show` with the spec in `@modal`, so the
+  dialog opens over the trip page. It **must** be the ivar: a `content_for` set
+  inside a template rendered via `render template:` is silently dropped.
+
+`shared/_modal_slot` turns a spec into a dialog for both paths, so there is one
+dialog implementation. `heading`/`footer` (the detail sheet's identity block and
+action row) are nested `{ partial:, locals: }` specs, rendered by the slot.
+
+The deep-linked render also carries `canonical_path`, which the `canonical-url`
+controller writes into the address bar. Without it the URL still says
+`/events/5/edit`, and Turbo's post-save page refresh re-fetches *that* — the
+overlay springs straight back open.
+
+Pages **outside** a trip — a new vacation, settings, Devise — are ordinary pages
+with breadcrumbs; they never open in the frame, so they don't branch at all. The
+one remaining view-level `turbo_frame_request?` branch is
+`conversations/show` (see *Frames beyond modals* below).
 
 On success the controller calls `ApplicationController#respond_saved`, which
 closes the modal and morph-refreshes the page — or falls back to a plain
@@ -56,10 +72,9 @@ body into a partial, branch on the frame request, and give the in-frame version 
 ### Detail views use the same frame
 
 Event and stay **detail** views ride the same `#modal` frame: the card title
-carries `data-turbo-frame="modal"`, `show` branches on `turbo_frame_request?`,
-and the body lives in a partial per rendering: `events/_detail` / `stays/_detail`
-for the full page, `events/_detail_compact` / `stays/_detail_compact` for the
-sheet.
+carries `data-turbo-frame="modal"`, and `show` answers with `render_overlay`, so
+`/events/:id` is a sheet over the trip page however you arrive at it. The body is
+`events/_detail_compact` / `stays/_detail_compact`.
 
 Two things follow from having exactly **one** frame:
 
@@ -70,8 +85,8 @@ Two things follow from having exactly **one** frame:
   no navigation stack, so closing the edit form closes the sheet outright rather
   than stepping back to the detail.
 - **The sheet never nests a dialog — but it isn't a reduced view either.** It
-  keeps every *capability* the full page has (it just drops placeholders for data
-  that isn't there) and re-expresses the three pieces that would otherwise open a
+  keeps every *capability* an item has (it just drops placeholders for data that
+  isn't there) and re-expresses the three pieces that would otherwise open a
   dialog:
   - **Photos** — `stays/_photo_pane` + `sheet_gallery_controller` swap the
     sheet's *body* (detail pane hidden, photo pane shown) instead of opening the
@@ -100,9 +115,8 @@ Two things follow from having exactly **one** frame:
     isn't open. It re-renders the row with `open: true`, because the only way to
     reach it is from the picker, which should not snap shut under your finger.
 
-  The compact rendering lives in its **own partials** — `events/_detail_compact`,
-  `stays/_detail_compact`, and `_detail_actions` for the footer — while
-  `events/_detail` / `stays/_detail` still serve the full page. Identity (tinted
+  The sheet lives in `events/_detail_compact`, `stays/_detail_compact`, and
+  `_detail_actions` for the footer. Identity (tinted
   tile + name + small-caps kind line, `shared/_sheet_heading`) goes to the
   modal's `heading` local, the actions to its `footer`, and "Added by …" to a
   footnote at the foot of the body (`shared/_sheet_footnote`). The body reads
@@ -240,6 +254,14 @@ the map and `maps/_directions_buttons` behind its location line
   uppercase` (`.sheet-kind`) makes `assert_text "Stay ·"` fail — while unhelpfully
   reporting it *was* found case-insensitively. Assert the uppercase form, or use
   a regex.
+- **`make_visible` doesn't wait for a dialog to open.** `attach_file …,
+  make_visible: true` searches with `visible: :all`, so it finds the input while
+  the overlay is still a closed `<dialog>` (`display: none`); it then styles the
+  input, whose *ancestor* is what's hidden, and fails with "the style changes in
+  :make_visible did not make the file input visible". Assert `dialog[open]` first.
+- **A form that saves inside an overlay ends with a Turbo page refresh, not a
+  navigation**, so Capybara has nothing to wait for. Sync on the flash
+  (`assert_text "Event added"`) before asserting on the refreshed page.
 - **`window.resize_to` can't go narrower than ~500px** in headless Chrome. Asking
   for 390 silently gives you 500, so "I checked mobile" can be false. That's still
   under `sm` (640), so breakpoint logic is genuinely exercised — but crowding at a

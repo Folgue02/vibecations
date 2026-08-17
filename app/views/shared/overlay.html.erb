@@ -1,0 +1,4 @@
+<%# The frame half of TripPage#render_overlay: a click-through gets just the
+    dialog, cheaply. Direct navigation never reaches this — it renders
+    vacations/show with the same @modal spec instead. %>
+<%= render "shared/modal_slot", modal: @modal %>

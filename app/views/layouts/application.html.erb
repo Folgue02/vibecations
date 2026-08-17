@@ -48,14 +48,12 @@
 
     <%# Turbo-loaded modals/bottom-sheets (new/edit forms) render into this frame.
         A controller can also open one server-side, without a second request, by
-        setting @modal = { partial:, locals:, title: } — the slot renders that
-        partial through shared/_modal so there is one dialog implementation.
+        setting @modal (see TripPage#render_overlay) — the slot renders that
+        spec through shared/_modal_slot so there is one dialog implementation.
         It must be an ivar, not content_for: with `render template: "…"` a
         content_for set in the rendered template is silently dropped. %>
     <% if @modal %>
-      <%= render layout: "shared/modal", locals: { title: @modal[:title] } do %>
-        <%= render partial: @modal[:partial], locals: @modal[:locals] || {} %>
-      <% end %>
+      <%= render "shared/modal_slot", modal: @modal %>
     <% else %>
       <%= turbo_frame_tag "modal" %>
     <% end %>

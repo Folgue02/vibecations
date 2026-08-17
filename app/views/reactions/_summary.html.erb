@@ -1,6 +1,6 @@
 <%# Compact reaction summary for a card: positive/negative counts with reactor
-    avatars, plus the react trigger. The full per-type breakdown lives on the
-    reactable's detail page (see reactions/_breakdown). %>
+    avatars, plus the react trigger. The per-type breakdown — which reaction, from
+    whom — lives in the detail sheet (see reactions/_sheet_row). %>
 <% positive_users = reactable.reaction_users(:positive) %>
 <% negative_users = reactable.reaction_users(:negative) %>
 <% can_react = reactable.reactable?(current_user) %>

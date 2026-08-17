@@ -19,10 +19,17 @@ class MapTest < ApplicationSystemTestCase
     assert_selector ".map-pin", minimum: 3                      # activity + place + stay
   end
 
-  test "a located event shows a mini-map on its detail page" do
+  # There is no standalone event page: the detail URL opens the sheet over the
+  # trip page, and the sheet folds its map behind the location line so it doesn't
+  # open tall on a phone.
+  test "a located event shows a map behind the location line of its detail sheet" do
     event = @beach.events.find_by(name: "Colosseum")
     visit event_path(event)
-    assert_selector "[data-controller='map'].leaflet-container"
-    assert_selector ".map-pin"
+    assert_selector "dialog[open]"
+    assert_no_selector "dialog[open] [data-controller='map']", visible: true # collapsed by default
+
+    find("dialog[open] [aria-label='Show or hide the map']").click
+    assert_selector "dialog[open] [data-controller='map'].leaflet-container"
+    assert_selector "dialog[open] .map-pin"
   end
 end

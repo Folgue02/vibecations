@@ -32,20 +32,23 @@ class PagesSmokeTest < ActionDispatch::IntegrationTest
     assert_select "form"
   end
 
-  test "edit vacation form renders for the author" do
+  # The trip-scoped forms are overlays, never pages: the edit URL answers with the
+  # trip page carrying the form in an open dialog.
+  test "edit vacation form renders for the author as an overlay on the trip page" do
     sign_in @alice
     get edit_vacation_path(@beach)
     assert_response :success
-    assert_select "form"
+    assert_select "dialog form"
+    assert_select "dialog h2", text: "Edit vacation"
   end
 
-  test "edit vacation shows the breadcrumb trail" do
+  test "a page outside the trip still shows the breadcrumb trail" do
     sign_in @alice
-    get edit_vacation_path(@beach)
+    get edit_vacation_settings_path(@beach)
     assert_select "nav[aria-label=?]", "Breadcrumb" do
       assert_select "a", text: "Vacations"
       assert_select "a", text: @beach.name
-      assert_select "[aria-current=?]", "page", text: "Edit"
+      assert_select "[aria-current=?]", "page", text: "Settings"
     end
   end
 

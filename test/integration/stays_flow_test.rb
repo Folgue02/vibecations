@@ -26,7 +26,7 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
     assert_equal @bob, stay.created_by
 
     get stay_path(stay)
-    assert_select "dd", text: /Added by/
+    assert_select "dialog p", text: /Added by/
     assert_match @bob.display_name, response.body
   end
 
@@ -66,17 +66,20 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
     assert_equal 300, @beach.stays.last.total_cost
   end
 
-  test "a tourist who cannot edit can still view a stay's detail page" do
+  # The detail URL is never a standalone page: it answers with the trip page and
+  # the stay's sheet already open (see TripPage#render_overlay).
+  test "a tourist who cannot edit can still view a stay's detail sheet" do
     @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
     stay = @beach.stays.create!(name: "Hotel", start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 4))
     sign_in @carol
     get stay_path(stay)
     assert_response :success
-    assert_select "h1", text: stay.name
+    assert_select "dialog h2", text: stay.name
+    assert_select "h1", text: @beach.name # the trip page is still there behind it
     assert_select "a[href=?]", edit_stay_path(stay), count: 0
   end
 
-  test "a stranger cannot view a stay's detail page" do
+  test "a stranger cannot view a stay's detail sheet" do
     stay = @beach.stays.create!(name: "Hotel", start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 4))
     sign_in @carol # not on this trip
     get stay_path(stay)

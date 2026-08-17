@@ -12,6 +12,9 @@ class EventCostLinesTest < ApplicationSystemTestCase
     select "Tickets", from: "event[cost_lines_attributes][0][category]"
     fill_in "event[cost_lines_attributes][0][amount]", with: "20"
     click_button "Add activity"
+    # The form is an overlay: saving closes it and morph-refreshes the page in
+    # place, so wait for the flash before reading the refreshed itinerary.
+    assert_text "Event added"
 
     click_button "Events"
     assert_text "Museum"
