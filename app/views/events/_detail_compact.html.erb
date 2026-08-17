@@ -1,9 +1,10 @@
 <%# The event detail as it appears in the sheet (the modal / bottom-sheet over the
-    trip page). The full page uses events/_detail.
+    trip page) — the only way an event's detail is shown.
     Locals: event.
 
     Identity (emoji tile, name, kind line) lives in the sheet's header and the
-    actions in its sticky footer — see events/show. The body reads
+    actions in its sticky footer — both assembled by EventsHelper#event_sheet_modal.
+    The body reads
     status → facts → notes → reactions → who added it, and an absent fact renders
     nothing at all rather than a placeholder.
 

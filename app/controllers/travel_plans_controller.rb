@@ -44,7 +44,7 @@ class TravelPlansController < ApplicationController
 
   # Add and edit are the same upsert, so they share one overlay.
   def travel_modal
-    { title: "Your arrival & departure", partial: "travel_plans/form",
+    { title: "Your arrival & departure", tab: "travel", partial: "travel_plans/form",
       locals: { vacation: @vacation, travel_plan: @travel_plan } }
   end
 

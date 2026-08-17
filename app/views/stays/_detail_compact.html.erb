@@ -1,9 +1,10 @@
 <%# The stay detail as it appears in the sheet (the modal / bottom-sheet over the
-    trip page). The full page uses stays/_detail.
+    trip page) — the only way a stay's detail is shown.
     Locals: stay.
 
     Identity (tile, name, kind line) lives in the sheet's header and the actions
-    in its sticky footer — see stays/show. The body reads
+    in its sticky footer — both assembled by StaysHelper#stay_sheet_modal.
+    The body reads
     photo → status → facts → notes → reactions → who added it, and an absent fact
     renders nothing at all rather than a placeholder.
 

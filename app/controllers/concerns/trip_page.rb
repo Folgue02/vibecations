@@ -25,7 +25,11 @@ module TripPage
     # canonical_path: the page under the dialog is the trip, so the address bar
     # is corrected to match it — otherwise Turbo's post-save refresh re-fetches
     # this URL and the overlay springs straight back open.
-    @modal = modal.merge(canonical_path: vacation_path(@vacation))
+    #
+    # The tab anchor matters: the trip page picks its panel from the URL hash, so
+    # a deep link that drops it would land you on the default tab after saving.
+    # Pass `tab:` in the modal spec for anything that doesn't live under Events.
+    @modal = modal.merge(canonical_path: vacation_path(@vacation, anchor: modal[:tab]))
     load_trip_page(@vacation)
     render template: "vacations/show", status: status
   end

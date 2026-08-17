@@ -92,4 +92,26 @@ class StayPhotosCropTest < ApplicationSystemTestCase
     stay.reload
     assert_equal 1, stay.photos.count
   end
+
+  test "Esc in the cropper cancels the crop, not the form around it" do
+    # The cropper's dialog sits INSIDE the form's dialog when the form is an
+    # overlay; letting Escape through closed both and discarded everything typed.
+    stay = vacations(:beach).stays.create!(name: "Villa", created_by: users(:alice),
+                                           start_date: Date.new(2026, 8, 3),
+                                           end_date: Date.new(2026, 8, 6))
+    sign_in_as users(:bob) # guide
+
+    visit edit_stay_path(stay)
+    assert_selector "dialog[open]"
+    fill_in "Name", with: "Typed but unsaved"
+    attach_file "stay[photos][]", Rails.root.join("test/fixtures/files/sample.png"), make_visible: true
+    assert_selector "dialog[data-crop-upload-target='dialog'][open]"
+
+    find("body").send_keys :escape
+
+    assert_no_selector "dialog[data-crop-upload-target='dialog'][open]", visible: :all
+    assert_selector "dialog.form-modal[open]", visible: :all
+    assert_equal "Typed but unsaved",
+                 page.evaluate_script("document.querySelector(\"input[name='stay[name]']\").value")
+  end
 end

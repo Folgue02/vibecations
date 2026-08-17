@@ -2,6 +2,7 @@ module StaysHelper
   # The overlay spec (see shared/_modal_slot) for a stay's detail sheet.
   def stay_sheet_modal(stay)
     {
+      tab: "stays",
       title: stay.name,
       partial: "stays/detail_compact", locals: { stay: stay },
       heading: { partial: "shared/sheet_heading", locals: {
@@ -16,6 +17,7 @@ module StaysHelper
   def stay_form_modal(vacation, stay)
     suggesting = !vacation.manages_events?(current_user)
     {
+      tab: "stays",
       title: suggesting ? "Suggest a place to stay" : "Add a place to stay",
       partial: "stays/new_body", locals: { vacation: vacation, stay: stay, suggesting: suggesting }
     }
@@ -23,7 +25,7 @@ module StaysHelper
 
   # The overlay spec for the edit form.
   def stay_edit_modal(stay)
-    { title: "Edit stay", partial: "stays/form", locals: { vacation: stay.vacation, stay: stay } }
+    { tab: "stays", title: "Edit stay", partial: "stays/form", locals: { vacation: stay.vacation, stay: stay } }
   end
 
   # The detail sheet's small-caps kind line for a stay: what it is, plus the

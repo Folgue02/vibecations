@@ -15,7 +15,9 @@
             <%= icon(:x, classes: "h-5 w-5") %>
           </button>
         </div>
-        <%= render "reactions/chips", reactable: reactable %>
+        <%# Same layout as the sheet's inline picker, so React looks identical
+            wherever you press it. %>
+        <%= render "reactions/chips", reactable: reactable, layout: "columns" %>
       </div>
     </dialog>
   </span>

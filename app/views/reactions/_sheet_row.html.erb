@@ -10,11 +10,21 @@
 <% if picked.any? || can_react %>
   <div class="mt-5" data-controller="disclosure" aria-expanded="<%= open %>">
     <div class="flex items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
         <% if picked.any? %>
-          <% picked.each do |_key, meta, reactors| %>
-            <span class="reaction-chip" title="<%= meta[:label] %>: <%= reactors.map(&:display_name).to_sentence %>">
-              <%= meta[:emoji] %> <span class="text-xs text-app-muted"><%= reactors.size %></span>
+          <%# Grouped by polarity and tinted to match: a bare row of emoji told you
+              nothing about whether the group liked it, which is the point. %>
+          <% picked.group_by { |_k, meta, _r| meta[:polarity] }
+                   .sort_by { |polarity, _| polarity == :positive ? 0 : 1 }
+                   .each do |polarity, group| %>
+            <span class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span class="text-xs text-app-muted"><%= polarity == :positive ? "👍" : "👎" %></span>
+              <% group.each do |_key, meta, reactors| %>
+                <span class="reaction-chip reaction-chip-on-<%= polarity == :positive ? "pos" : "neg" %>"
+                      title="<%= meta[:label] %>: <%= reactors.map(&:display_name).to_sentence %>">
+                  <%= meta[:emoji] %> <span class="text-xs text-app-muted"><%= reactors.size %></span>
+                </span>
+              <% end %>
             </span>
           <% end %>
         <% else %>

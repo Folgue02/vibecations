@@ -89,8 +89,8 @@ Two things follow from having exactly **one** frame:
   isn't there) and re-expresses the three pieces that would otherwise open a
   dialog:
   - **Photos** — `stays/_photo_pane` + `sheet_gallery_controller` swap the
-    sheet's *body* (detail pane hidden, photo pane shown) instead of opening the
-    lightbox. While the pane is up the controller stamps
+    sheet's *body* (detail pane hidden, photo pane shown). This replaced a
+    lightbox dialog, which no longer exists. While the pane is up the controller stamps
     `[data-sheet-pane="photo"]` on the dialog, and CSS hides `.form-sheet-foot`
     off that — one attribute on a node the controller already holds
     (`this.dialog`), rather than a second cross-element selector. `shared/_modal` carries an inert `[data-sheet-back]` button in its

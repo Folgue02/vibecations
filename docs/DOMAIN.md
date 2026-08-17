@@ -200,8 +200,8 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   **activity** or **place**. It has a name, optional emoji, optional location,
   optional expected price, and optional description.
 - **Every event and stay records its creator** (`created_by`, set when added). A
-  confirmed item shows a muted **"Added by <name>"** line on its card, its detail
-  page and at the foot of its detail sheet; while it's still a pending suggestion the **"Suggested · <proposer>"**
+  confirmed item shows a muted **"Added by <name>"** line on its card and at the
+  foot of its detail sheet; while it's still a pending suggestion the **"Suggested · <proposer>"**
   chip stands in for it (the same person), and the byline appears once approved.
   Legacy items with no recorded creator show nothing.
 - **A place is a *container* — a multi-day segment of the trip** (a destination
@@ -379,12 +379,12 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - The Stays tab lists full-width stay cards grouped into **collapsible check-in-date
   sections** (weekday + date + count), the same header style as the events timeline.
 - Stays can have a wide **cover photo** (a banner at the top of the stay card and
-  page) plus any number of extra **photos** of any shape, shown as a scrollable
-  gallery strip below the banner. If there's no cover, the first extra photo is
-  promoted to the banner. Clicking any gallery photo opens it full-size with
-  prev/next arrows (and ← / → keys) to page through the set: on the stay page as
-  a **lightbox** popup, in the detail sheet as a **photo pane** that replaces the
-  sheet's body (with a position indicator and a back affordance in the sheet
+  its detail sheet) plus any number of extra **photos** of any shape, shown as a
+  scrollable gallery strip below the banner. If there's no cover, the first extra
+  photo is promoted to the banner. Clicking any gallery photo opens it full-size
+  with prev/next arrows (and ← / → keys) to page through the set, as a **photo
+  pane** that replaces the sheet's body (with a position indicator and a back
+  affordance in the sheet
   header; Esc steps back to the detail rather than closing the sheet).
 - Stay dates must fall within the vacation's range.
 - Tourists can **suggest** stays the same way they suggest events (see

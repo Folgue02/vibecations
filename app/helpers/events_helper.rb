@@ -156,12 +156,6 @@ module EventsHelper
     sections
   end
 
-  # The left-gutter time label for an event row.
-  def event_timeline_time(event)
-    return nil if event.starts_at.blank?
-
-    event.all_day? ? "all-day" : event.starts_at.strftime("%H:%M")
-  end
 
   private
 

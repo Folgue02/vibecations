@@ -17,6 +17,21 @@ export default class extends Controller {
 
   connect() {
     this.results = []
+    // Esc must go through our own cancel path. The browser's default `cancel`
+    // just closes the dialog, leaving the Cropper instance alive on a hidden
+    // image — and this dialog nests inside the form's dialog when the form is an
+    // overlay, so the stray keydown is stopped before an ancestor dialog sees it.
+    this.dialogTarget.addEventListener("cancel", this.onCancel)
+    this.dialogTarget.addEventListener("keydown", this.onKeydown)
+  }
+
+  onCancel = (event) => {
+    event.preventDefault()
+    this.cancel()
+  }
+
+  onKeydown = (event) => {
+    if (event.key === "Escape") event.stopPropagation()
   }
 
   // On each pick: single-file inputs replace, but multi-file inputs ACCUMULATE —
@@ -138,6 +153,8 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.dialogTarget.removeEventListener("cancel", this.onCancel)
+    this.dialogTarget.removeEventListener("keydown", this.onKeydown)
     this.destroyCropper()
   }
 }

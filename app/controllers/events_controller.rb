@@ -66,6 +66,11 @@ class EventsController < ApplicationController
 
   def edit
     @event.populate_schedule_form
+    # A starter row when there are no costs yet, matching #new — the sheet's
+    # "+ Cost" shortcut lands here and should offer a field to type in rather
+    # than making you press "Add cost" first. Safe on the trip-page render: an
+    # unsaved line with a nil amount contributes 0 and is dropped on save.
+    @event.cost_lines.build if @event.cost_lines.empty?
     render_overlay helpers.event_edit_modal(@event)
   end
 
