@@ -1,0 +1,19 @@
+<%# The finance overlay's pinned footer. Remove sits at the far end of the row
+    from the primary action, so leaving your pledge is never a mis-tap. The
+    submit reaches the form by id — a button_to can't nest inside form_with.
+    Locals: vacation, kind, pledge. %>
+<% budget = kind.to_sym == :budget %>
+<% if !budget && pledge.persisted? %>
+  <%= button_to pledge_path(pledge), method: :delete, class: "btn btn-danger btn-sheet btn-sheet-compact",
+        form_class: "button_to btn-sheet-form btn-sheet-compact",
+        form: { data: { turbo_confirm: "Remove your pledge?" } } do %>
+    <%= icon(:trash, classes: "h-4 w-4") %> Remove
+  <% end %>
+<% end %>
+<button type="button" data-action="modal#close" class="btn btn-muted btn-sheet btn-sheet-compact">
+  Cancel
+</button>
+<button type="submit" form="finance-amount-form" class="btn btn-primary btn-sheet">
+  <%= icon(:save) %>
+  <%= budget ? "Save target" : (pledge.persisted? ? "Update pledge" : "Add pledge") %>
+</button>

@@ -25,16 +25,97 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
     @beach.update!(anonymous_pledges: true)
     get vacation_path(@beach)
     assert_no_match "222.22", response.body # ...now hidden
-    assert_match "333.33", response.body    # ...but the group total (funds) still shows
+    # ...but the group total (funds) still shows. It renders as a display figure,
+    # whose minor units are their own span — hence the two halves.
+    assert_match "€333", response.body
+    assert_match ".33", response.body
   end
 
-  test "the finances tab shows a funds-toward-budget progress bar" do
+  test "the funding card states how far short of the target the group is" do
     @beach.update!(budget: 500)
     @beach.pledges.create!(user: @bob, amount: 200)
     sign_in @bob
     get vacation_path(@beach)
-    assert_match "Funds toward budget", response.body
-    assert_match "€300.00 to go", response.body # 500 target − 200 pledged
+    assert_match "FUNDING", response.body.upcase
+    assert_match "€300.00 short", response.body # 500 target − 200 pledged
+    assert_match "pledged by 1 of 2", response.body
+  end
+
+  test "a manager sees the edit-target affordance; a tourist does not" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+
+    sign_in @bob # guide
+    get vacation_path(@beach)
+    assert_match edit_vacation_budget_path(@beach), response.body
+
+    sign_in @carol
+    get vacation_path(@beach)
+    assert_no_match(/#{Regexp.escape(edit_vacation_budget_path(@beach))}/, response.body)
+    assert_match new_vacation_pledge_path(@beach), response.body # ...but she may still pledge
+  end
+
+  test "a finished trip shows no finance edit affordances at all" do
+    @beach.update!(status: :finished)
+    sign_in @beach.author
+    get vacation_path(@beach)
+    assert_no_match(/#{Regexp.escape(edit_vacation_budget_path(@beach))}/, response.body)
+    assert_no_match(/#{Regexp.escape(new_vacation_pledge_path(@beach))}/, response.body)
+  end
+
+  test "the budget overlay opens with its presets and saves from it" do
+    @beach.cost_lines.create!(category: :misc, amount: 1000, label: "Flights")
+    sign_in @bob
+    get edit_vacation_budget_path(@beach)
+    assert_response :success
+    assert_match "Save target", response.body
+    assert_match "Plan cost", response.body
+    assert_match "€1,100.00", response.body # a round number above the plan cost
+  end
+
+  test "the pledge overlay opens for any participant" do
+    @beach.update!(budget: 400)
+    @beach.pledges.create!(user: @beach.author, amount: 100)
+    sign_in @bob
+    get new_vacation_pledge_path(@beach)
+    assert_response :success
+    assert_match "Add pledge", response.body
+    assert_match "€300.00", response.body # cover the rest: 400 target − 100 pledged
+    assert_match "Match the target", response.body
+  end
+
+  test "the new-pledge sheet opens with an empty amount, and zero is refused" do
+    sign_in @bob
+    get new_vacation_pledge_path(@beach)
+    field = Nokogiri::HTML5(response.body).at_css("input[name='pledge[amount]']")
+    assert_nil field["value"], "a pledge you haven't made yet must show the placeholder, not a real 0"
+
+    assert_no_difference -> { @beach.pledges.count } do
+      post vacation_pledges_path(@beach), params: { pledge: { amount: "0" } }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  # Funds, the count and the rows all read off the same set of people.
+  test "removing a member takes their pledge out of the funding card" do
+    @beach.update!(budget: 500)
+    @beach.pledges.create!(user: @bob, amount: 300)
+
+    sign_in @beach.author
+    get vacation_path(@beach)
+    assert_match "pledged by 1 of 2", response.body
+
+    delete membership_path(memberships(:bob_in_beach))
+    assert_equal 0, @beach.reload.funds
+
+    get vacation_path(@beach)
+    assert_match "pledged by 0 of 1", response.body
+  end
+
+  test "a tourist cannot open the budget overlay" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    sign_in @carol
+    get edit_vacation_budget_path(@beach)
+    assert_response :forbidden
   end
 
   test "an event's itemised cost lines count toward the trip cost" do

@@ -50,9 +50,11 @@
         <div class="text-[10px] font-semibold tracking-[0.14em] text-app-muted">SHARED BUDGET</div>
         <div class="font-display text-lg font-bold"><%= money(@vacation.cost) %><% if @vacation.budget_set? %> <span class="text-xs text-app-muted font-normal">/ <%= money(@vacation.budget) %></span><% end %></div>
         <% if @vacation.budget_set? && @vacation.budget.positive? %>
-          <% pct = [ (@vacation.cost / @vacation.budget * 100).to_f, 100 ].min %>
-          <div class="h-1.5 rounded-full" style="background: color-mix(in oklab, var(--text) 12%, transparent)">
-            <div class="h-1.5 rounded-full" style="width: <%= pct.round %>%; background: var(--accent)"></div>
+          <%# The same meter the Finances panel uses — clamping lives in
+              finance_meter_pct, so there is one owner of that rule. %>
+          <div class="meter meter-thin">
+            <div class="meter-fill<%= " meter-warning" if @vacation.over_budget? %>"
+                 style="width: <%= finance_meter_pct(@vacation.cost, @vacation.budget) %>%"></div>
           </div>
         <% end %>
       </div>
@@ -72,11 +74,6 @@
                style="font-size: 12rem; color: rgba(255,255,255,0.12)" aria-hidden="true"><%= @vacation.name.first.upcase %></div>
         <% end %>
         <div class="trip-hero-scrim"></div>
-
-        <%# Back to the vacations list, glassy over the photo. %>
-        <%= link_to vacations_path, class: "hero-btn absolute top-3 left-3 sm:top-4 sm:left-4", title: "Back to vacations" do %>
-          <%= icon(:arrow_left) %><span class="hidden sm:inline">Vacations</span>
-        <% end %>
 
         <%# Top-right actions, glassy over the photo. %>
         <div class="absolute top-3 right-3 sm:top-4 sm:right-4 flex items-center gap-2" data-controller="dialog">

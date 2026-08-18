@@ -46,8 +46,12 @@
     <% end %>
   </header>
 
-  <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-1"
-       data-controller="chat-scroll" data-chat-scroll-read-url-value="<%= read_conversation_path(conversation) %>">
+  <%# No uniform spacing: message-group drives the gaps (tight inside a block,
+      open between blocks) from the grouping classes it stamps on each row.
+      Controller order here is not load-bearing — chat-scroll re-pins on a
+      settled frame, after every observer has had its turn (UI_PATTERNS Gotchas). %>
+  <div id="messages" class="flex-1 overflow-y-auto p-4"
+       data-controller="message-group chat-scroll" data-chat-scroll-read-url-value="<%= read_conversation_path(conversation) %>">
     <%= render "conversations/load_older", conversation: conversation,
           oldest: messages.first, more: older_exist %>
     <%# Hidden as soon as any message follows it (including a live-appended one). %>

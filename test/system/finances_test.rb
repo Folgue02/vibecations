@@ -1,0 +1,87 @@
+require "application_system_test_case"
+
+class FinancesTest < ApplicationSystemTestCase
+  setup do
+    @beach = vacations(:beach) # author alice, guide bob
+    @bob = users(:bob)
+    @carol = users(:carol)
+  end
+
+  test "a manager sets the budget target from the overlay, with a preset filling the amount" do
+    @beach.cost_lines.create!(category: :misc, amount: 1000, label: "Flights")
+    sign_in_as @bob
+    visit vacation_path(@beach)
+    click_button "Finances"
+
+    click_link "Edit target"
+    assert_selector "dialog[open]"
+    click_button "Plan cost" # the preset chip fills the amount field
+    assert_field "vacation[budget]", with: "1000"
+
+    within("dialog[open]") { click_button "Save target" }
+    assert_text "Budget saved."
+
+    click_button "Finances"
+    assert_text "of €1,000.00 target"
+    assert_equal 1000, @beach.reload.budget
+  end
+
+  test "a member pledges from the funding card, then changes and removes it" do
+    @beach.update!(budget: 500)
+    sign_in_as @bob
+    visit vacation_path(@beach)
+    click_button "Finances"
+
+    find("#funding a[href$='/pledges/new']").click
+    assert_selector "dialog[open]"
+    fill_in "pledge[amount]", with: "120"
+    within("dialog[open]") { click_button "Add pledge" }
+    assert_text "Your pledge was saved."
+
+    click_button "Finances"
+    within("#funding") { assert_text "€120" } # the funds figure
+    assert_equal 120, @beach.pledges.find_by(user: @bob).amount
+
+    # Reopening is the same overlay, now an update — and it can be removed.
+    find("#funding a[href$='/pledges/new']").click
+    assert_field "pledge[amount]", with: "120"
+    click_button "Cover the rest" # preset: your 120 plus the 380 still short of the 500 target
+    within("dialog[open]") { click_button "Update pledge" }
+    assert_text "Your pledge was updated."
+    assert_equal 500, @beach.pledges.find_by(user: @bob).amount
+
+    click_button "Finances"
+    find("#funding a[href$='/pledges/new']").click
+    accept_confirm { within("dialog[open]") { click_button "Remove" } }
+    assert_no_selector "dialog[open]"
+    # The toast proves the refresh landed; assert it with visible: :all, since it
+    # animates through opacity 0 and auto-dismisses (see UI_PATTERNS gotchas).
+    assert_selector ".toast", text: "Your pledge was removed.", visible: :all
+
+    click_button "Finances"
+    within("#funding") { assert_text "Say what you'll put in" } # the row invites a pledge again
+    assert_nil @beach.pledges.find_by(user: @bob)
+  end
+
+  test "a tourist may pledge but never sees the budget affordance" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    sign_in_as @carol
+    visit vacation_path(@beach)
+    click_button "Finances"
+
+    assert_no_link "Edit target"
+    assert_selector "#funding a[href$='/pledges/new']"
+  end
+
+  test "a finished trip's finances are read-only" do
+    @beach.pledges.create!(user: @bob, amount: 90)
+    @beach.update!(status: :finished)
+    sign_in_as @bob
+    visit vacation_path(@beach)
+    click_button "Finances"
+
+    assert_no_link "Edit target"
+    assert_no_selector "#funding a[href$='/pledges/new']"
+    within("#funding") { assert_text "€90.00" } # still stated, just not editable
+  end
+end

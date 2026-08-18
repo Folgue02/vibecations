@@ -73,7 +73,9 @@ being underway, to finished.
   start date.
 - The trip page opens with a full-bleed **hero banner** (banner photo or an
   accent gradient) holding the status/date pills, title, description and member
-  avatar-stack. On desktop the description sits permanently under the title; on
+  avatar-stack; its only chrome is the top-right action row (warnings, and
+  Settings/Edit for the author) — getting back to the trip list is the top bar's
+  job. On desktop the description sits permanently under the title; on
   mobile it's hidden until you **tap the title**, which unfurls it inside the
   banner (scrollable) and tucks the avatars away.
 - **Two ways to create one** (buttons on the vacations index): **"New vacation"**
@@ -136,7 +138,10 @@ being underway, to finished.
 - No invitations can be sent once the trip is **finished**.
 - The invitee accepts (joins) or declines (removes the invitation). The author
   can remove members or cancel invitations; a member can remove themselves
-  (leave / decline).
+  (leave / decline). **Losing a membership takes that person's pledge with it**,
+  however it ends — removed by the author, left voluntarily, or the account
+  deleted — so Funds never counts money from someone who isn't on the trip. See
+  Finances.
 
 ### Lifecycle (planning → on course → finished)
 
@@ -383,9 +388,9 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   scrollable gallery strip below the banner. If there's no cover, the first extra
   photo is promoted to the banner. Clicking any gallery photo opens it full-size
   with prev/next arrows (and ← / → keys) to page through the set, as a **photo
-  pane** that replaces the sheet's body (with a position indicator and a back
-  affordance in the sheet
-  header; Esc steps back to the detail rather than closing the sheet).
+  pane** that replaces the sheet's body (with a position indicator and a single
+  "Back to details" button; Esc steps back to the detail rather than closing the
+  sheet).
 - Stay dates must fall within the vacation's range.
 - Tourists can **suggest** stays the same way they suggest events (see
   *Events → Suggestions*); suggested stays don't count toward the budget or
@@ -447,28 +452,54 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   column), and **Funds** (what members have pledged). `over_budget?`/
   `budget_remaining` compare cost to the budget.
 - **Pledges** (`Pledge`, one per user) are what each member will put toward the
-  trip — the shared pot. **Funds** (`funds`) is their sum. A pledge is entered in
-  the Finances tab: your own is an **editable card** (mirroring the preplan "your
-  card" pattern), everyone else's show as read-only rows, with a tally of how
-  many have pledged and a **progress bar of Funds toward the Budget** (green once
-  fully funded). Amounts are entered in dollars or as a **% of the budget**
-  (converted to dollars at entry). A pledge is **never compared to any one
-  person's share** — how the group actually splits costs is left to them (costs
-  divide evenly). Any participant may pledge while the trip isn't finished.
+  trip — the shared pot. **Funds** (`funds`) is their sum. A pledge is a plain
+  **amount in the trip's currency**, made and changed in an overlay opened from
+  the Finances panel's funding card (adding and changing are the same upsert, and
+  it can be removed from the same sheet). A pledge is a **positive** amount —
+  promising nothing is what having no pledge already says, so zero is rejected
+  rather than stored. A pledge is **never compared to any one person's share** —
+  how the group actually splits costs is left to them (costs divide evenly). Any participant may pledge while finances are editable.
+- **A pledge belongs to a participant.** When a membership goes — removed by the
+  author, left, or an invitation declined — that member's pledge on the trip goes
+  with it (`Membership` cleans it up on destroy, so every path is covered).
+  Funds, the "pledged by N of M" count and the member rows therefore always
+  describe the same set of people.
 - **Anonymous pledges:** the author can turn on `anonymous_pledges` in the trip
-  settings. When on, the per-member breakdown is hidden for everyone — only the
-  group **Funds** total (and a count of how many pledged) shows; you still see and
-  edit your own pledge.
-- The Finances tab is **one shared view** across preplan and planning (there is
-  no separate "set up finances" page). It shows, in order: **inline manager
-  controls** for author/guides (the Budget target + the anonymous-pledges toggle;
-  editable in preplan too via `manages_finances?`, which unlike itinerary
-  management isn't gated on the phase), the **Cost / Budget / Funds** summary, a
-  pure-CSS donut **grouped by category** (stays folded into lodging, "Remaining"
-  wedge under budget), the budget bar, the per-person split, and the **pledges**.
+  settings. When on, the per-member rows are hidden for everyone — only the group
+  **Funds** total (and a count of how many pledged) shows, with a line saying
+  amounts are hidden; you still see and edit your own pledge.
+- The Finances panel is **one shared view** across preplan and planning (there is
+  no separate "set up finances" page). It states the money picture in **three
+  cards, each with one job**, and every edit happens in an **overlay**, never
+  inline:
+  1. **Planned cost** — the hero card: Cost as a display figure, the Budget
+     target it is measured against, a progress bar, then what's left (or over)
+     and the per-person share. Author/guides get an **Edit target** pill opening
+     the budget overlay (`manages_finances?`, which unlike itinerary management
+     isn't gated on the phase).
+  2. **Funding** — Funds, how many of the participants have pledged, a
+     Funds-toward-Budget bar (the success tone once fully funded), **your own
+     pledge row** (the whole row opens the pledge overlay, and invites a pledge
+     when you have none), then the other participants with their amount or "No
+     pledge yet".
+  3. **Where it goes** — the pure-CSS donut **grouped by category** (stays folded
+     into lodging, a "Remaining" wedge while under budget) with the total in the
+     hole and a two-column legend.
+- Both overlays are the same component: a **display-size amount field** prefixed
+  with the trip's currency symbol, **preset chips** that fill it in one tap (for
+  the budget: the current plan cost and two round numbers above it; for a pledge:
+  the fair share, what would cover the rest of the target, and matching the
+  target — each dropped when it doesn't apply: the two target chips only exist to
+  close a shortfall, so a funded trip offers neither, and no chip ever offers the
+  amount the field already holds), a footnote saying what saving
+  does, and a footer of Remove (pledges only) · Cancel · Save.
+- Once finances are locked (`finances_editable?` — on course with
+  `lock_finances_when_started`, or finished) the panel is **read-only**: the
+  numbers still show, the edit affordances don't render at all. A tourist never
+  sees the budget affordance, but may still pledge.
 - The **only** phase difference is the cost breakdown: in **preplan** a dateless
-  idea trip has no itinerary, so Cost is $0 and the donut, budget bar, and
-  per-person split don't render — leaving Budget + Funds + pledges.
+  idea trip has no itinerary, so Cost is 0 — the "where it goes" card and the
+  per-person share don't render, leaving the target, the pledges, and their bars.
 
 ## Arrivals & departures
 
@@ -501,6 +532,23 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   avatar and name; **system lines** are centred muted pills. Since a message is
   rendered once and broadcast to everyone (outside any request), "is this mine?"
   is decided **client-side** from a `current-user-id` meta tag.
+- Consecutive messages from one person read as **one block**: the avatar and the
+  name are shown once, at the top of it; the bubbles sit 3px apart with the
+  corners facing the speaker's own edge squared off, and blocks are separated by
+  air rather than a rule. A **system line** or a **day change** breaks the block,
+  so alternating single messages never merge. Grouping is recomputed **in the
+  browser** for the same reason "is this mine?" is — a live-broadcast message
+  simply joins the block above it.
+- **Timestamps are on demand**, not printed on every row. The time sits beside
+  the bubble, in a slot that is always there: the block's closing message shows
+  its own faintly, and asking for any other message's time — by hovering it, or
+  tapping it on a phone — brings that one up. Nothing moves either way. The full
+  date is always in the element's tooltip.
+- A **day divider** — a small-caps "Today" / "Yesterday" / date between hairlines
+  — opens the list above the oldest message shown and marks every calendar-day
+  change after it, so every message on screen sits under a date. The relative
+  wording is re-derived in the browser, so a page left open across midnight (or
+  one that loads older messages after it) never mislabels a day.
 - **Direct messages** are private 1:1 conversations on a separate **Messages**
   page (navbar icon). You can start one with a **friend** or **anyone you share
   a trip with** (buttons on the Friends page and a trip's member list); the same

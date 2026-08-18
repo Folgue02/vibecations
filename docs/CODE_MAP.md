@@ -54,7 +54,7 @@ changing the file — and keep it true afterwards.
 
 | Concern | Gives | Used by |
 |---|---|---|
-| `TripPage` | `render_overlay(modal)` — answers with a trip-scoped detail/form: a Turbo frame request gets the dialog alone, direct navigation gets the **trip page with that dialog open**. `load_trip_page(vacation)` is the half that fills in every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads). | `VacationsController` (show + edit), `Events`, `Stays`, `TravelPlans` |
+| `TripPage` | `render_overlay(modal)` — answers with a trip-scoped detail/form: a Turbo frame request gets the dialog alone, direct navigation gets the **trip page with that dialog open**. `load_trip_page(vacation)` is the half that fills in every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads). | `VacationsController` (show + edit), `Events`, `Stays`, `TravelPlans`, `Budgets`, `Pledges` |
 
 **Opening a dialog server-side: `@modal`.** The layout's `#modal` turbo-frame
 renders an overlay when a controller sets a **modal spec**
@@ -72,9 +72,23 @@ Turbo-loaded and the server-rendered case. A detail sheet adds `heading:` and
 silently dropped.
 
 The specs themselves are built by helpers next to the views they name —
-`event_sheet_modal`, `event_form_modal`, `event_edit_modal` and their `stay_`
-twins — so the title, the partial and its locals stay next to the markup they
-describe rather than in the controller.
+`event_sheet_modal`, `event_form_modal`, `event_edit_modal`, their `stay_` twins,
+and `FinancesHelper`'s `budget_form_modal` / `pledge_form_modal` — so the title,
+the partial and its locals stay next to the markup they describe rather than in
+the controller. `TravelPlansController` builds its one spec inline.
+
+**The finances panel** (`app/views/finances/`) is `_tab` → `_planned_cost`,
+`_funding`, `_breakdown`, plus `_amount_form` (+ `_amount_form_actions` for the
+sheet footer) — one overlay body serving both kinds via a `kind:` local
+(`:budget` | `:pledge`). Its edit routes are `edit_vacation_budget_path` and
+`new_vacation_pledge_path`; both controllers include `TripPage` and save through
+`respond_saved`. `FinancesHelper` also holds `money_figure` (the display-size
+amount, split into major/minor units by the **currency's precision**, never by
+the string's shape — a JPY thousands separator is not a decimal point),
+`finance_meter_pct` (clamped at 100, for bar widths) alongside `finance_pct` (the
+same number uncapped, for prose), and `finance_presets` — the one-tap chip
+values, all computed server-side, so `amount_preset_controller.js` only writes
+what it is handed.
 
 ## The model graph's non-obvious bits
 

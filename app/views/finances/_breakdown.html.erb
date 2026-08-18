@@ -1,0 +1,31 @@
+<%# Card 3 — where the money goes: the by-category donut (stays folded into
+    lodging, a "Remaining" wedge while under budget) with the plan's total in the
+    hole, and a two-column legend beside it. Only rendered once there are costs —
+    a preplan trip has no itinerary. Local: vacation. %>
+<% donut = finance_donut(vacation) %>
+<div class="app-card p-5 space-y-4">
+  <div class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Where it goes</span>
+    <span class="text-xs text-app-muted shrink-0"><%= pluralize(donut[:slices].count { |s| !s[:remaining] }, "category") %></span>
+  </div>
+
+  <div class="flex flex-col sm:flex-row items-center gap-6">
+    <div class="relative h-36 w-36 shrink-0 rounded-full" style="<%= finance_donut_style(donut) %>">
+      <div class="donut-hole absolute inset-[26%] rounded-full flex flex-col items-center justify-center text-center">
+        <span class="caps-label">Total</span>
+        <span class="font-bold text-sm"><%= money(vacation.cost) %></span>
+      </div>
+    </div>
+    <ul class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+      <% donut[:slices].each do |s| %>
+        <li class="flex items-center justify-between gap-2 min-w-0">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background: <%= s[:color] %>"></span>
+            <span class="truncate"><%= s[:label] %></span>
+          </span>
+          <span class="text-app-muted shrink-0"><%= money(s[:amount]) %></span>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+</div>

@@ -50,7 +50,7 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `chip`, `chip-accent`, `price-tag`, `suggestion-chip`, `role-badge`, `nav-count` | small labels |
 | `trip-card`, `trip-card-scrim` | dashboard trip cards |
 | `trip-hero`, `trip-hero-scrim`, `trip-hero-fallback`, `hero-chip`, `hero-btn` | the trip hero |
-| `bubble`, `bubble-other`, `msg.is-own`, `system-line` | chat |
+| `bubble`, `bubble-other`, `msg` (+ `.is-first` / `.is-last` / `.is-own` / `.is-revealed`), `msg-body`, `msg-avatar`, `msg-author-line`, `msg-line`, `msg-time`, `system-row`, `system-line`, `chat-day` | chat |
 | `profile-cover`, `stat-tile`, `avatar-ring` | profiles + avatar stacks |
 | `toolbar`, `toolbar-divider`, `segmented`, `section-link`, `bottom-tab` | chrome |
 | `text-app-muted` / `text-app-success` / `text-app-warning` | text colour |
@@ -59,6 +59,8 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `sheet-grabber`, `sheet-tile` (+ `sheet-tile-round`), `sheet-kind`, `sheet-banner` (+ `sheet-banner-danger`), `facts-card`, `facts-row`, `form-sheet-foot`, `btn-sheet` (+ `btn-sheet-form`), `chip-add`, `polarity-dot` | the event/stay detail sheet |
 | `menu-panel`, `icon-btn` | dropdown surfaces and bare icon buttons |
 | `act-tile`, `banner-gradient`, `mention`, `vibe-chip` | activity tiles, photo-less banners, @mentions, profile tags |
+| `caps-label` | small-caps section label (the generic twin of `sheet-kind`) |
+| `money-figure` (+ `-sm`, `-minor`), `app-card-accent`, `meter` / `meter-fill` (+ `-warning` / `-success` / `-thin`), `card-pill`, `amount-field` / `amount-prefix` / `amount-input`, `preset-chip` | the finances panel and its overlay (the meter is also the trip sidebar's budget glance — one owner for the clamping rule) |
 
 Buttons take a `btn-sm` modifier. The full set — including internal sub-parts not
 listed here (`form-sheet-body`, `hero-overlay`, `trip-card-media`, …) — lives in
@@ -81,7 +83,42 @@ class — don't inline hex.
    back to `btn-sm`. Colour still comes from the normal variants
    (`btn btn-muted btn-sheet`); a `button_to` needs `form_class:
    "button_to btn-sheet-form"`, because the `<form>` is the actual flex child.
-3. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
+3. **Chat geometry is its own scale, and reviewed as such.** Don't normalise it:
+   - **The time slot follows its bubble** — it is the last flex child of
+     `.msg-line`, so it sits wherever that bubble ends, not in a fixed column.
+     A fixed column at the 58% cap would strand a one-word bubble's time half a
+     row away from it. The property being protected is that the slot is *always
+     in flow* and only its `opacity` changes, so revealing a time never moves
+     anything; that survives here, and this was reviewed and approved.
+   - **One cap, one width.** `.bubble` is `max-width: 58%` (76% under 640px) of
+     `.msg-body`. The avatar column is therefore reserved on **both** sides —
+     `.msg.is-own .msg-avatar` is `visibility: hidden`, never `display: none`,
+     because removing it widens the box the percentage resolves against and your
+     own bubbles come out ~7% wider than everyone else's. The cost is that own
+     bubbles stop an avatar's width short of the right edge; that is the
+     deliberate trade, and it is symmetric with the received side.
+   - **Spacing scale: 20 / 3 / 18 / 22px**, not the Tailwind scale — 20 between
+     blocks, 3 between bubbles inside one, 18 around a system line, 22 above a
+     day divider. Gaps are the only separator; there are no rules between
+     messages. `#messages` deliberately has no `space-y-*`.
+   - **One layout for hover and touch.** There is no `@media (hover: none)`
+     branch; a phone gets the same in-flow time slot, revealed by a tap instead
+     of a hover.
+4. **The large-figure style (`.money-figure`) states one number at display
+   size.** Major units big in the Sora display face, minor units
+   (`.money-figure-minor`) at 0.55em and muted, so the eye lands on the amount
+   rather than the cents; `.money-figure-sm` is the supporting size for a second,
+   subordinate number on the same page. It is a reusable rule, currently trialled
+   on the finances panel only — one primary figure per card, at most one `-sm`
+   beside it. **Never pair it with a text-size utility**: Tailwind utilities
+   outrank the component layer and would silently win (see UI_PATTERNS gotchas).
+5. **The finance overlay's amount field is not a floating-label field.** It is a
+   `.amount-field` — a display-size `.amount-input` with the trip's currency
+   symbol as an `.amount-prefix` — because the sheet exists to capture exactly
+   one number, and the title above it already says which. A floating label would
+   force that number down to body size and make the sheet read like a form with
+   one lonely row. Every *other* field in the app keeps the floating label.
+6. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
    theme-neutral because they must match the Leaflet pins. They're defined once
    in `:root` and **kept in sync with `MapsHelper`**, which needs the raw values
    server-side to build marker payloads. The detail sheet's `.sheet-tile` reuses
@@ -98,10 +135,9 @@ grep -rn "text-emerald\|bg-red-[0-9]\|text-amber" app/views   # literal Tailwind
 
 These look like misses but are choices — leave them alone unless asked:
 
-- The **chat composer**, **cost-line rows**, the **pledge calculator** and the
-  **member search box** keep plain `app-field` styling. They're dense repeating
-  or single-purpose controls, not labelled form fields; floating labels would
-  make them tall and cramped.
+- The **chat composer**, **cost-line rows** and the **member search box** keep
+  plain `app-field` styling. They're dense repeating or single-purpose controls,
+  not labelled form fields; floating labels would make them tall and cramped.
 - **`vacation_settings/edit`** uses a settings-row pattern (bold title +
   description + control). A floating label would duplicate the title.
 - **Nested cards** (travel tickets, preplan proposal/vision cards) use

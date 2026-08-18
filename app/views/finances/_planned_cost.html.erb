@@ -1,0 +1,38 @@
+<%# Card 1 — what the plan costs, against the budget target. The hero card of the
+    panel (accent-tinted), so the number the reader came for is the loudest thing
+    on it. Locals: vacation, manageable (may the reader set the target?). %>
+<% target = vacation.budget_set? && vacation.budget.positive? ? vacation.budget : nil %>
+<div class="app-card app-card-accent p-5 space-y-3">
+  <div class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Planned cost</span>
+    <span class="text-xs text-app-muted shrink-0">
+      <%= vacation.budget_set? ? "of #{money(vacation.budget)} target" : "No target set" %>
+    </span>
+  </div>
+
+  <p><%= money_figure(vacation.cost) %></p>
+
+  <% if target %>
+    <div class="meter">
+      <div class="meter-fill <%= "meter-warning" if vacation.over_budget? %>"
+           style="width: <%= finance_meter_pct(vacation.cost, target) %>%"></div>
+    </div>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <p class="text-sm text-app-muted min-w-0">
+      <% parts = [] %>
+      <% if vacation.budget_set? %>
+        <% parts << (vacation.over_budget? ? "#{money(vacation.cost - vacation.budget)} over" : "#{money(vacation.budget_remaining)} left") %>
+      <% end %>
+      <% parts << "#{money(vacation.per_person_share)} each" if vacation.cost.positive? %>
+      <%= parts.any? ? parts.join(" · ") : "Nothing planned yet." %>
+    </p>
+    <% if manageable %>
+      <%= link_to edit_vacation_budget_path(vacation), class: "card-pill shrink-0",
+            data: { turbo_frame: "modal" } do %>
+        <%= icon(:pencil, classes: "h-3.5 w-3.5") %> Edit target
+      <% end %>
+    <% end %>
+  </div>
+</div>

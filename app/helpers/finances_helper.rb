@@ -42,7 +42,7 @@ module FinancesHelper
 
     if vacation.budget_set? && vacation.budget.to_f.positive? && !vacation.over_budget?
       remaining = vacation.budget - total
-      slices << { label: "Remaining", amount: remaining, color: REMAINING_COLOR } if remaining.positive?
+      slices << { label: "Remaining", amount: remaining, color: REMAINING_COLOR, remaining: true } if remaining.positive?
       total = vacation.budget
     end
 
@@ -63,7 +63,137 @@ module FinancesHelper
     "background: conic-gradient(#{stops.join(', ')});"
   end
 
+
+  # ---- The finances panel ------------------------------------------------
+
+  # A money amount stated as a display figure: major units big, minor units
+  # (the cents) smaller and muted. `variant: :sm` is the supporting size.
+  # Currencies with no minor unit (JPY) simply render one span — the split is
+  # keyed off the currency's precision, never off the string's shape: "¥154,300"
+  # has a separator in the same position a decimal point would sit.
+  def money_figure(amount, variant: :lg, vacation: @vacation)
+    major, minor = money_parts(amount, vacation)
+    classes = [ "money-figure", ("money-figure-sm" if variant == :sm) ].compact.join(" ")
+
+    content_tag :span, class: classes do
+      safe_join([ content_tag(:span, major),
+                  (content_tag(:span, minor, class: "money-figure-minor") if minor) ].compact)
+    end
+  end
+
+  # How far along a bar is, capped at 100 — the width for a .meter-fill. For
+  # prose ("x% of the target") use +finance_pct+, which doesn't clamp.
+  def finance_meter_pct(value, target)
+    [ finance_pct(value, target), 100.0 ].min
+  end
+
+  # The smallest amount this trip's currency can express: 0.01 normally, 1 for a
+  # currency with no minor unit. Used as the amount input's step.
+  def amount_step(vacation)
+    digits = currency_precision(vacation)
+    digits.positive? ? (10**-digits).to_f : 1
+  end
+
+  # The plain, uncapped percentage — 180% of the target is a true sentence.
+  def finance_pct(value, target)
+    return 0 if target.nil? || target.to_f <= 0
+
+    (value.to_f / target.to_f * 100).round(1)
+  end
+
+  # The overlay spec (see shared/_modal_slot) for the budget target.
+  def budget_form_modal(vacation)
+    {
+      tab: "finances", title: "Budget target",
+      partial: "finances/amount_form",
+      locals: { vacation: vacation, kind: :budget, pledge: nil },
+      footer: { partial: "finances/amount_form_actions",
+                locals: { vacation: vacation, kind: :budget, pledge: nil } }
+    }
+  end
+
+  # The overlay spec for your own pledge (add and change are the same upsert).
+  def pledge_form_modal(vacation, pledge)
+    {
+      tab: "finances", title: pledge.persisted? ? "Your pledge" : "Make a pledge",
+      partial: "finances/amount_form",
+      locals: { vacation: vacation, kind: :pledge, pledge: pledge },
+      footer: { partial: "finances/amount_form_actions",
+                locals: { vacation: vacation, kind: :pledge, pledge: pledge } }
+    }
+  end
+
+  # One-tap values for the overlay's amount field, as [{label:, value:}].
+  # Everything is computed from real numbers, and anything that doesn't apply
+  # (no budget, nothing short, no itinerary yet) is simply dropped.
+  def finance_presets(vacation, kind, pledge = nil)
+    kind.to_sym == :budget ? budget_presets(vacation) : pledge_presets(vacation, pledge)
+  end
+
+  # Rounded up to two significant figures, so a preset above the plan cost reads
+  # as a decision ("€1,100") rather than an arithmetic result ("€1,130.80").
+  def finance_round_up(value)
+    amount = value.to_f.ceil
+    return 0 if amount <= 0
+
+    step = amount >= 100 ? 10**(amount.to_s.length - 2) : 10
+    (amount / step.to_f).ceil * step
+  end
+
   private
+
+  # ["€1,234", ".56"] — the major units and, only for a currency that has one,
+  # the minor unit tail (separator included). Precision decides, not the text:
+  # a zero-precision currency's grouping separator is not a decimal point.
+  def money_parts(amount, vacation)
+    text = money(amount, vacation)
+    digits = currency_precision(vacation)
+    return [ text, nil ] if text.blank? || !digits.positive?
+
+    text.split(/(?=[.,]\d{#{digits}}\z)/, 2)
+  end
+
+  def currency_precision(vacation)
+    Currency.spec(vacation&.currency || Currency::DEFAULT)[:precision].to_i
+  end
+
+  def budget_presets(vacation)
+    cost = vacation.cost
+    return [] unless cost.positive?
+
+    presets = [ { label: "Plan cost", value: cost } ]
+    presets << { label: "Round up", value: finance_round_up(cost * 1.1) }
+    presets << { label: "With headroom", value: finance_round_up(cost * 1.25) }
+    dedupe_presets(presets, vacation, vacation.budget)
+  end
+
+  # The gap chips ("Cover the rest", "Match the target") only exist to close a
+  # shortfall — on a fully funded trip they'd ask you to put in more for nothing.
+  def pledge_presets(vacation, pledge)
+    mine = pledge&.amount || 0
+    presets = []
+    presets << { label: "Fair share", value: vacation.per_person_share } if vacation.cost.positive?
+
+    if vacation.budget_set? && vacation.budget.positive?
+      short = vacation.budget - vacation.funds
+      if short.positive?
+        presets << { label: "Cover the rest", value: mine + short }
+        presets << { label: "Match the target", value: vacation.budget }
+      end
+    end
+
+    dedupe_presets(presets, vacation, mine)
+  end
+
+  # Same amount twice is one chip; a zero chip is no chip; and a chip that would
+  # set the field to what it already holds does nothing, so it isn't offered.
+  def dedupe_presets(presets, vacation, current = nil)
+    now = current.to_f.round(2)
+    presets.select { |p| p[:value].to_f.positive? }
+           .uniq { |p| p[:value].to_f.round(2) }
+           .reject { |p| p[:value].to_f.round(2) == now }
+           .map { |p| p.merge(display: money(p[:value], vacation)) }
+  end
 
   def slice(label, amount, color)
     return nil unless amount.to_f.positive?

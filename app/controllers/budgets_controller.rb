@@ -1,18 +1,28 @@
 class BudgetsController < ApplicationController
+  include TripPage
+
   before_action :set_vacation
   before_action :require_finance_manager
 
-  # The budget target + anonymity toggle are edited inline on the Finances tab
-  # (no standalone page), so a save just returns there.
+  # The budget target has no page of its own: it is edited in an overlay over
+  # the Finances panel, exactly like a stay's form (see TripPage#render_overlay).
+  def edit
+    render_overlay helpers.budget_form_modal(@vacation)
+  end
+
   def update
     if @vacation.update(budget_params)
-      redirect_to vacation_path(@vacation, anchor: "finances"), notice: "Budget saved."
+      respond_saved to: finances_tab, notice: "Budget saved."
     else
-      redirect_to vacation_path(@vacation, anchor: "finances"), alert: @vacation.errors.full_messages.to_sentence
+      render_overlay helpers.budget_form_modal(@vacation), status: :unprocessable_entity
     end
   end
 
   private
+
+  def finances_tab
+    vacation_path(@vacation, anchor: "finances")
+  end
 
   def set_vacation
     @vacation = Vacation.find(params[:vacation_id])

@@ -59,10 +59,12 @@ Rails.application.routes.draw do
         patch :approve
       end
     end
-    resource :budget, only: [ :update ]
+    # The budget target and your pledge are both edited in an overlay over the
+    # Finances panel (see TripPage#render_overlay).
+    resource :budget, only: [ :edit, :update ]
     resource :settings, only: [ :edit, :update ], controller: "vacation_settings"
     resources :travel_plans, only: [ :new, :create, :update, :destroy ], shallow: true
-    resources :pledges, only: [ :create, :update, :destroy ], shallow: true
+    resources :pledges, only: [ :new, :create, :update, :destroy ], shallow: true
     resources :memberships, only: [ :create, :update, :destroy ], shallow: true do
       member do
         patch :accept

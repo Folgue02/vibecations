@@ -25,6 +25,31 @@ module MessagesHelper
     people + events + stays
   end
 
+  # Everything the client needs to group a message row and place day dividers.
+  # Grouping can't be decided at render time — a message is rendered once and
+  # broadcast to everyone, and rows arrive one at a time — so the row carries its
+  # sender, its calendar day and that day's label.
+  #
+  # Both are **absolute**, and deliberately so. The day key is resolved in the
+  # app's zone here because the browser must never derive a message's day from
+  # its own clock. The label is absolute because markup is cached in a page that
+  # can outlive the day it was rendered on: a relative "Today" baked at 23:59 is
+  # a lie at 00:01, and "load earlier" would then stamp it above what has become
+  # yesterday. message_group_controller upgrades the wording to "Today" /
+  # "Yesterday" when the key matches the reader's own date, and redoes it on
+  # every pass.
+  def message_row_data(message)
+    day = message.created_at.to_date
+    { "data-msg-sender" => (message.system? ? "system" : message.user_id.to_s),
+      "data-msg-day" => day.iso8601,
+      "data-msg-day-label" => day_divider_label(day) }
+  end
+
+  # "Monday, Aug 17" / "Aug 17, 2025" — never relative. See above.
+  def day_divider_label(day)
+    day.year == Date.current.year ? day.strftime("%A, %b %-d") : day.strftime("%b %-d, %Y")
+  end
+
   def message_body_html(message)
     refs = message.message_references.index_by { |r| [ r.referenceable_type, r.referenceable_id ] }
     parts = message.body.to_s.split(MENTION_MARKER)

@@ -3,9 +3,9 @@ import { Controller } from "@hotwired/stimulus"
 // The detail sheet's photo viewer. The sheet is itself a <dialog>, so it must
 // never open another dialog on top of itself. Instead this swaps the sheet's
 // *body*: tapping a thumbnail hides the detail pane and reveals a photo pane
-// with ‹ ›, a position indicator and a Back button — plus the shared modal
-// header's [data-sheet-back] affordance, which lives outside this controller's
-// element so it is wired up by hand.
+// with ‹ ›, a position indicator and a "Back to details" button. That button is
+// the only way back: the modal header keeps just its close control, so the pane
+// never shows two competing back affordances.
 //
 // While the pane is up the dialog carries [data-sheet-pane="photo"], which CSS
 // uses to hide the sheet's action footer: Edit / Remove belong to the item, not
@@ -19,19 +19,13 @@ export default class extends Controller {
 
   connect() {
     this.dialog = this.element.closest("dialog")
-    this.headerBack = this.dialog?.querySelector("[data-sheet-back]")
-    this.headerBack?.addEventListener("click", this.onHeaderBack)
     document.addEventListener("keydown", this.onKey)
   }
 
   disconnect() {
-    this.headerBack?.removeEventListener("click", this.onHeaderBack)
     document.removeEventListener("keydown", this.onKey)
-    this.revealHeaderBack(false)
     this.showPane(false)
   }
-
-  onHeaderBack = () => this.back()
 
   get inPane() {
     return this.hasPaneTarget && !this.paneTarget.hidden
@@ -41,7 +35,6 @@ export default class extends Controller {
     this.index = Number(event.currentTarget.dataset.index || 0)
     this.detailTarget.hidden = true
     this.paneTarget.hidden = false
-    this.revealHeaderBack(true)
     this.showPane(true)
     this.render()
     this.scrollBodyTop()
@@ -51,7 +44,6 @@ export default class extends Controller {
     if (!this.inPane) return
     this.paneTarget.hidden = true
     this.detailTarget.hidden = false
-    this.revealHeaderBack(false)
     this.showPane(false)
     this.scrollBodyTop()
   }
@@ -70,10 +62,6 @@ export default class extends Controller {
     this.imageTarget.src = this.thumbTargets[this.index].src
     this.imageTarget.dataset.index = this.index
     this.positionTarget.textContent = `${this.index + 1}/${this.thumbTargets.length}`
-  }
-
-  revealHeaderBack(on) {
-    if (this.headerBack) this.headerBack.hidden = !on
   }
 
   // Drives .form-modal[data-sheet-pane="photo"] .form-sheet-foot { display: none }.

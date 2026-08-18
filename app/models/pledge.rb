@@ -6,6 +6,9 @@ class Pledge < ApplicationRecord
   belongs_to :vacation
   belongs_to :user
 
-  validates :amount, numericality: { greater_than_or_equal_to: 0 }
+  # A zero pledge is not a promise — it's the absence of one, which is what
+  # removing the pledge says. Keeping it out of the table keeps "pledged by N"
+  # honest.
+  validates :amount, numericality: { greater_than: 0 }
   validates :user_id, uniqueness: { scope: :vacation_id }
 end

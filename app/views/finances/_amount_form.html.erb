@@ -1,0 +1,68 @@
+<%# The finance overlay's body — one component, two kinds: `budget` (the trip's
+    target; author/guides) and `pledge` (your own promise). The amount field is
+    the biggest thing in the sheet: a display-size input with the trip's currency
+    as a prefix, a deliberate exception to the floating-label rule (see
+    DESIGN_SYSTEM). The preset chips below it fill it in one tap; every value is
+    computed server-side by FinancesHelper#finance_presets.
+    Locals: vacation, kind (:budget | :pledge), pledge (nil when :budget). %>
+<% budget = kind.to_sym == :budget %>
+<% record = budget ? vacation : pledge %>
+<% field = budget ? :budget : :amount %>
+<%# A whole amount shows as "300", not "300.0" — the number input would otherwise
+    render the trailing zero (and a locale comma) into the display-size field.
+    A brand-new pledge starts empty so the placeholder shows: Pledge#amount
+    defaults to 0, which would otherwise render as a real, dark "0". A rejected
+    one keeps what was typed, next to the error. %>
+<% current = budget ? vacation.budget : (pledge.persisted? || pledge.errors.any? ? pledge.amount : nil) %>
+<% current = current.to_i if current && current == current.to_i %>
+<% form_args = if budget
+     { model: vacation, url: vacation_budget_path(vacation), method: :patch }
+   elsif pledge.persisted?
+     { model: pledge }
+   else
+     { url: vacation_pledges_path(vacation), scope: :pledge }
+   end %>
+
+<% if record.errors.any? %>
+  <div class="rounded-xl border p-3 text-sm mb-4 flash-alert">
+    <%= record.errors.full_messages.to_sentence %>
+  </div>
+<% end %>
+
+<div data-controller="amount-preset" class="space-y-4">
+  <p class="text-sm text-app-muted">
+    <%= budget ? "What the group is aiming to spend in total. Costs are measured against it." :
+                 "What you'll put into the shared pot for this trip." %>
+  </p>
+
+  <%= form_with(**form_args, id: "finance-amount-form") do |f| %>
+    <div class="amount-field">
+      <span class="amount-prefix" aria-hidden="true"><%= Currency.symbol(vacation.currency).strip %></span>
+      <%# Step follows the currency's precision, for the same reason money_figure's
+          split does: a zero-precision currency (JPY) has no minor unit, and
+          accepting 100.5 there stores a value no view can state — the card's
+          total and its own rows then disagree by the rounding. %>
+      <%= f.number_field field, value: current, step: amount_step(vacation), min: 0,
+            placeholder: "0", inputmode: "decimal", autocomplete: "off", class: "amount-input",
+            aria: { label: budget ? "Budget target" : "Pledge amount" },
+            data: { "amount-preset-target": "input" } %>
+    </div>
+  <% end %>
+
+  <% presets = finance_presets(vacation, kind, pledge) %>
+  <% if presets.any? %>
+    <div class="flex flex-wrap gap-2">
+      <% presets.each do |preset| %>
+        <button type="button" class="preset-chip" data-action="amount-preset#apply"
+                data-amount-preset-value-param="<%= preset[:value] %>">
+          <%= preset[:label] %> <span><%= preset[:display] %></span>
+        </button>
+      <% end %>
+    </div>
+  <% end %>
+
+  <p class="text-xs text-app-muted">
+    <%= budget ? "Saving moves the target only — nothing on the itinerary changes." :
+                 "Pledges are promises, not payments. You can change or remove yours any time." %>
+  </p>
+</div>

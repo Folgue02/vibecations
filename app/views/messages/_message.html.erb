@@ -1,7 +1,8 @@
 <% if message.system? %>
   <%# A muted, avatar-less log line: "Alice added the stay …". Distinct from a
-      person's message so it reads as a record of what happened, not chatter. %>
-  <div id="<%= dom_id(message) %>" class="flex justify-center py-1">
+      person's message so it reads as a record of what happened, not chatter —
+      and it breaks the grouping of the messages either side of it. %>
+  <div id="<%= dom_id(message) %>" class="system-row flex justify-center" <%= tag.attributes(message_row_data(message)) %>>
     <p class="system-line min-w-0 break-words">
       <%= icon(:clock, classes: "h-3.5 w-3.5 shrink-0 opacity-70") %>
       <span>
@@ -13,16 +14,25 @@
   </div>
 <% else %>
   <%# Rendered identically for everyone (including via broadcast), so the reader's
-      own messages are flipped to the right on the client — see own_message. %>
-  <div id="<%= dom_id(message) %>" class="msg flex items-end gap-2 py-1"
-       data-controller="own-message" data-own-message-user-id-value="<%= message.user_id %>">
+      own messages are flipped to the right on the client — see own_message — and
+      the row is grouped with its neighbours on the client too, see message_group.
+      The data-msg-* attributes are everything that pass needs. %>
+  <%# Rendered as a block of its own (is-first is-last) so the pre-JS state shows
+      every avatar and name; message_group corrects the flags on connect. Getting
+      this backwards means a failed controller silently strips identity. %>
+  <div id="<%= dom_id(message) %>" class="msg is-first is-last flex items-end gap-2"
+       data-controller="own-message" data-own-message-user-id-value="<%= message.user_id %>"
+       <%= tag.attributes(message_row_data(message)) %>>
     <%= link_to_profile(message.user, class: "msg-avatar shrink-0") { user_avatar(message.user, classes: "h-8 w-8 text-xs") } %>
-    <div class="msg-body min-w-0 max-w-[80%]">
-      <p class="msg-meta text-xs mb-0.5">
+    <div class="msg-body min-w-0">
+      <p class="msg-author-line">
         <%= link_to_profile(message.user, class: "msg-author font-medium hover:underline") %>
-        <span class="text-app-muted"><%= message.created_at.strftime("%b %-d, %H:%M") %></span>
       </p>
-      <div class="bubble bubble-other whitespace-pre-line"><%= message_body_html(message) %></div>
+      <div class="msg-line">
+        <div class="bubble bubble-other whitespace-pre-line"><%= message_body_html(message) %></div>
+        <time class="msg-time" datetime="<%= message.created_at.iso8601 %>"
+              title="<%= message.created_at.strftime("%b %-d, %Y · %H:%M") %>"><%= message.created_at.strftime("%H:%M") %></time>
+      </div>
     </div>
   </div>
 <% end %>

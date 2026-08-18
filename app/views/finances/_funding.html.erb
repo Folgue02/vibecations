@@ -1,0 +1,88 @@
+<%# Card 2 — how the trip is funded: the group's pledges, your own row (which
+    opens the pledge overlay), then everyone else's. When the trip hides
+    individual pledges (anonymous_pledges) only the group total, the count and
+    your own pledge show. Locals: vacation, pledges (preloaded with users). %>
+<% mine = pledges.find { |p| p.user_id == current_user.id } %>
+<% by_user = pledges.index_by(&:user_id) %>
+<% others = vacation.participant_list.reject { |u| u.id == current_user.id } %>
+<% target = vacation.budget_set? && vacation.budget.positive? ? vacation.budget : nil %>
+<% funded = target && vacation.funds >= target %>
+<% can_pledge = vacation.finances_editable? && vacation.participant?(current_user) %>
+
+<section id="funding" class="app-card p-5 space-y-3">
+  <div class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Funding</span>
+    <% if target %>
+      <span class="text-xs shrink-0 <%= funded ? "text-app-success" : "text-app-muted" %>">
+        <%= funded ? "Fully funded" : "#{money(target - vacation.funds)} short" %>
+      </span>
+    <% end %>
+  </div>
+
+  <div class="flex flex-wrap items-baseline gap-2">
+    <%= money_figure(vacation.funds, variant: :sm) %>
+    <span class="text-sm text-app-muted">
+      pledged by <%= pledges.size %> of <%= vacation.participant_list.size %>
+    </span>
+  </div>
+
+  <% if target %>
+    <div class="meter">
+      <div class="meter-fill <%= "meter-success" if funded %>"
+           style="width: <%= finance_meter_pct(vacation.funds, target) %>%"></div>
+    </div>
+  <% end %>
+
+  <ul class="app-divide">
+    <li>
+      <% row = capture do %>
+        <%= user_avatar(current_user, classes: "h-9 w-9 text-xs") %>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium truncate">Your pledge</span>
+          <span class="block text-xs text-app-muted truncate">
+            <% if mine && target %>
+              <%= finance_pct(mine.amount, target).round %>% of the target
+            <% elsif mine %>
+              Promised toward the trip
+            <% elsif can_pledge %>
+              Say what you'll put in
+            <% else %>
+              Nothing promised
+            <% end %>
+          </span>
+        </span>
+        <span class="shrink-0 text-sm font-semibold"><%= mine ? money(mine.amount) : "—" %></span>
+        <% if can_pledge %>
+          <span class="card-pill shrink-0"><%= mine ? "Change" : "Pledge" %></span>
+        <% end %>
+      <% end %>
+
+      <% if can_pledge %>
+        <%= link_to new_vacation_pledge_path(vacation), data: { turbo_frame: "modal" },
+              class: "flex items-center gap-3 py-3 hover:opacity-80 transition" do %>
+          <%= row %>
+        <% end %>
+      <% else %>
+        <div class="flex items-center gap-3 py-3"><%= row %></div>
+      <% end %>
+    </li>
+
+    <% if vacation.anonymous_pledges? %>
+      <li class="flex items-center gap-2 py-3 text-sm text-app-muted">
+        <%= icon(:users, classes: "h-4 w-4 shrink-0") %>
+        Individual pledge amounts are hidden on this trip.
+      </li>
+    <% else %>
+      <% others.each do |member| %>
+        <% pledge = by_user[member.id] %>
+        <li class="flex items-center gap-3 py-3">
+          <%= user_avatar(member, classes: "h-9 w-9 text-xs") %>
+          <span class="min-w-0 flex-1 text-sm truncate"><%= member.display_name %></span>
+          <span class="shrink-0 text-sm <%= pledge ? "font-semibold" : "text-app-muted" %>">
+            <%= pledge ? money(pledge.amount) : "No pledge yet" %>
+          </span>
+        </li>
+      <% end %>
+    <% end %>
+  </ul>
+</section>

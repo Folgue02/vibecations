@@ -122,12 +122,14 @@ class DetailSheetSelfsufficientTest < ApplicationSystemTestCase
     assert_selector "dialog[open] [data-controller='map']"
     assert_selector "dialog[open] .form-sheet-foot" # …and the actions come back with it
 
-    # …and so does the sheet header's back affordance.
+    # "Back to details" is the ONLY way back: the header used to reveal a second
+    # back arrow while the pane was up, which read as two competing controls.
     within("dialog[open]") { first("[data-sheet-gallery-target='thumb']").click }
     assert_selector "dialog[open] [data-sheet-gallery-target='image']"
-    find("dialog[open] [data-sheet-back]").click
+    assert_equal 1, all("dialog[open] .form-sheet-body button", text: /Back/i, visible: :all).size
+    assert_no_selector "dialog[open] .form-sheet-head button[aria-label='Back']", visible: :all
+    within("dialog[open]") { click_button "Back to details" }
     assert_selector "dialog[open] [data-controller='map']"
-    assert_selector "dialog[open] [data-sheet-back]", visible: :hidden
 
     # Esc in the photo pane steps back to the detail rather than closing the sheet.
     within("dialog[open]") { first("[data-sheet-gallery-target='thumb']").click }

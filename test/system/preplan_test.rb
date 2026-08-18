@@ -23,19 +23,19 @@ class PreplanTest < ApplicationSystemTestCase
     visit vacation_path(trip)
 
     click_button "Finances"
+    click_link "Edit target"
     fill_in "vacation[budget]", with: "900"
-    click_button "Save"
+    within("dialog[open]") { click_button "Save target" }
     assert_text "Budget saved."
 
     click_button "Finances"
-    within "#pledges" do
-      fill_in "pledge-entry", with: "60"
-      click_button "Add pledge"
-    end
+    find("#funding a[href$='/pledges/new']").click
+    fill_in "pledge[amount]", with: "60"
+    within("dialog[open]") { click_button "Add pledge" }
     assert_text "Your pledge was saved."
 
     click_button "Finances"
-    assert_text "€60.00" # the funds tally reflects the pledge
+    within("#funding") { assert_text "€60" } # the funds figure reflects the pledge
   end
 
   test "a date proposal renders a calendar with the day count, and voting toggles" do

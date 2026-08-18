@@ -14,12 +14,6 @@
     <%# Mobile-only drag handle; hidden on desktop by .sheet-grabber. %>
     <div class="sheet-grabber" aria-hidden="true"></div>
     <div class="form-sheet-head">
-      <%# Inert for every modal until something inside the body reveals it: the
-          stay sheet's photo pane unhides it and listens for its click to step
-          back to the detail (see sheet_gallery_controller). %>
-      <button type="button" data-sheet-back hidden class="link-nav shrink-0" aria-label="Back">
-        <%= icon(:chevron, classes: "h-5 w-5 rotate-180") %>
-      </button>
       <% if local_assigns[:heading] %>
         <div class="flex-1 min-w-0"><%= local_assigns[:heading] %></div>
       <% else %>

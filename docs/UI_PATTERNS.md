@@ -93,9 +93,9 @@ Two things follow from having exactly **one** frame:
     lightbox dialog, which no longer exists. While the pane is up the controller stamps
     `[data-sheet-pane="photo"]` on the dialog, and CSS hides `.form-sheet-foot`
     off that — one attribute on a node the controller already holds
-    (`this.dialog`), rather than a second cross-element selector. `shared/_modal` carries an inert `[data-sheet-back]` button in its
-    header; the gallery controller unhides it and wires its click, because it
-    sits outside the controller's own element. Esc in the pane steps back
+    (`this.dialog`), rather than a second cross-element selector. The pane's own
+    "Back to details" is the only way back — the header keeps just its close
+    control, so the two never compete. Esc in the pane steps back
     (`preventDefault` on the keydown suppresses the dialog's close request).
   - **Map + directions** — `maps/_location_disclosure` makes the location line
     itself the toggle (the shared `disclosure` controller, rendered collapsed:
@@ -158,6 +158,37 @@ participant**, so per-reader styling can't happen server-side (see Gotchas) — 
 `own-message` controller adds `.is-own` client-side by comparing a
 `current-user-id` meta tag.
 
+**Grouping is client-side too**, and for a second reason: the server doesn't know
+what the reader already has above a new row, and rows arrive one at a time.
+`message_group_controller`, mounted on `#messages`, walks the list on connect and
+on every `childList` mutation and stamps `.is-first` / `.is-last` on each `.msg`.
+Everything it needs is stamped on the row by `MessagesHelper#message_row_data`:
+`data-msg-sender`, `data-msg-day`, and `data-msg-day-label`. Consequences worth
+keeping:
+
+- **Appending a message only changes classes on the row above it.** Nothing is
+  re-rendered, so a broadcast, a prepended "load earlier" page and a Turbo
+  restore all run the same pass.
+- **Day dividers are rebuilt from scratch** on every pass (removed, then
+  re-inserted), so repeated recomputes can't stack duplicates. There is always
+  one above the **first** row, not only at changes — otherwise the oldest visible
+  message has no date until "load earlier" reveals an older day, and a divider
+  then appears retroactively above a row that was already on screen.
+- **Grouping never asks which side a row is on.** `.is-own` is applied by a
+  different controller; depending on it would be an ordering race. The side
+  classes only *mirror* the corner rules.
+- **The day key is absolute and server-side; only the wording is client-side.**
+  `data-msg-day` is resolved in the app's zone — the browser must never derive a
+  message's day from its own clock — and `data-msg-day-label` is an absolute
+  label ("Monday, Aug 17"). The controller upgrades that to "Today" / "Yesterday"
+  when the key matches the reader's date. Baking "Today" server-side is a lie the
+  moment the page outlives the day: at 00:01 every row still says it, and "load
+  earlier" stamps it above what is now yesterday.
+- **Spacing carries the structure** — `#messages` has no `space-y-*`; each row's
+  `padding-top` comes from its grouping class.
+- **`chat-scroll` re-pins on a settled frame**, so the two controllers on
+  `#messages` don't have to be ordered (see Gotchas).
+
 ## Locations
 
 Any location with coordinates is a button opening `maps/_directions_modal`
@@ -188,13 +219,13 @@ the map and `maps/_directions_buttons` behind its location line
 - **Frame-scoped redirects**: a destroy that redirects elsewhere (e.g. deleting a
   trip → the vacations list) needs `data-turbo-frame="_top"`, or the response is
   rendered *inside* the modal frame.
-- **A Stimulus action can only bind to the controller's own subtree.** The detail
-  sheet's back button lives in `shared/_modal`'s header, which is a *sibling* of
-  the body the gallery controller is mounted in — `data-action="sheet-gallery#back"`
-  there silently does nothing. Reach it in `connect()`
+- **A Stimulus action can only bind to the controller's own subtree.**
+  `shared/_modal`'s header is a *sibling* of the body a sheet's controller is
+  mounted in, so `data-action="sheet-gallery#…"` there silently does nothing.
+  Reach such a node in `connect()`
   (`this.element.closest("dialog").querySelector(…)`) and add/remove the listener
-  yourself. The alternative — putting the controller on the dialog — would apply
-  it to every modal in the app.
+  yourself — or, better, keep the control inside the controller's own element.
+  Putting the controller on the dialog instead would apply it to every modal.
 - **A Turbo Stream aimed at a missing id is a silent no-op**, which makes it a
   cheap way to update an optional second surface: `reactions/toggle` replaces the
   card *and* the sheet's reaction block, and the sheet one just doesn't fire when
@@ -238,6 +269,36 @@ the map and `maps/_directions_buttons` behind its location line
   discards the change and the record survives. Pass `include_id: false` and render
   `f.hidden_field :id` inside the row yourself. Cost lines shipped broken this way.
 
+- **A MutationObserver that edits its own subtree re-enters itself.**
+  `message_group` inserts and removes day dividers inside the very element it
+  observes for `childList`. Disconnect the observer for the duration of the pass
+  and re-observe in a `finally`, or the first divider insert loops forever.
+- **Don't order two MutationObservers on one element — make the second one
+  idempotent.** `#messages` carries both `message-group` and `chat-scroll`, and a
+  message that opens a new calendar day grows the list *twice* in one tick: the
+  row, then the divider `message-group` inserts above it. Measured, `chat-scroll`
+  ran first, pinned to `scrollHeight` 997, and the divider then made it 1062 — the
+  arriving message sat 65px below the fold. Listing the controllers in the other
+  order is not a fix you can rely on. `chat-scroll#pinToBottom` instead pins
+  immediately *and* again in a `requestAnimationFrame`, which is after every
+  observer callback for that tick and after layout.
+- **A scroll event measures the DOM as it is when it's *delivered*, not when you
+  scrolled.** The re-pin above only runs `if (this.pinned)`, so scrolling away is
+  never overridden — and that is exactly what makes the `pinning` flag
+  load-bearing rather than decoration. The scroll event from the *immediate* pin
+  is dispatched in the next rendering step, by which time the divider has landed,
+  so `chat-scroll`'s "am I near the bottom?" handler sees a 65px gap, concludes
+  the reader scrolled away, clears `pinned`, and cancels the very re-pin meant to
+  close that gap. `pinning` makes the handler ignore the controller's own
+  scrolling for that frame, so `pinned` keeps meaning "the reader is following
+  along" rather than "our own scroll landed short". Verified both ways: delete
+  the guard and `chat_test`'s day-crossing case fails at *"was 65px short"*.
+  The pairing is the point: an *unconditional* re-pin passes the same test, but
+  then the flag guards nothing — so don't "simplify" one without the other. The
+  reader-scrolled-away case is held by `onMutations`, which never calls
+  `pinToBottom` unless `pinned`; the `if (this.pinned)` inside the frame only
+  covers a scroll that lands mid-pin.
+
 ### Third-party
 
 - **Cropper.js measures its container the instant the dialog opens** — that
@@ -262,6 +323,30 @@ the map and `maps/_directions_buttons` behind its location line
 - **A form that saves inside an overlay ends with a Turbo page refresh, not a
   navigation**, so Capybara has nothing to wait for. Sync on the flash
   (`assert_text "Event added"`) before asserting on the refreshed page.
+- **Headless Chrome reports `hover: hover` even under a mobile device override.**
+  `Emulation.setDeviceMetricsOverride(mobile: true)` does *not* flip the `hover` /
+  `pointer` media features, and `Emulation.setEmulatedMedia`'s `features` list
+  doesn't accept them either — so a `@media (hover: none)` branch silently never
+  renders and "I checked mobile" is false for it. What does work is
+  `execute_cdp("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 5)`
+  — re-measured, that *does* make `matchMedia('(hover: none)').matches` true.
+  Assert that before trusting a screenshot of a touch-only branch. Better still,
+  don't have one: a `@media (hover: none)` block is a whole second layout that
+  every phone user gets and almost nothing exercises. The chat's tap-to-reveal
+  timestamps ship as *one* layout that hover merely adds a trigger to.
+- **A Capybara `visit` that only changes the URL fragment doesn't reload the
+  page**, so a controller whose `connect()` reads `location.hash` (the trip
+  page's `tabs`) never re-runs and the panel you asked for stays hidden. Symptom:
+  "Unable to find visible css …" for markup you can see in the source. Click the
+  tab instead — and click it *after* the save has settled, because the Turbo
+  refresh that follows a save re-renders every panel with its server-side
+  `hidden` and morphing doesn't re-run `connect()`.
+- **A flash toast is invisible for its first frame and gone after 4.5s.** It
+  animates from `opacity: 0` (which Selenium reports as not displayed) and
+  auto-dismisses, so `assert_text "Saved"` can fail *both* too early and too
+  late, unhelpfully reporting "found 1 time including non-visible text". To sync
+  on a save landing rather than to assert the wording, use
+  `assert_selector ".toast", text: "…", visible: :all`.
 - **`window.resize_to` can't go narrower than ~500px** in headless Chrome. Asking
   for 390 silently gives you 500, so "I checked mobile" can be false. That's still
   under `sm` (640), so breakpoint logic is genuinely exercised — but crowding at a
@@ -281,3 +366,14 @@ the map and `maps/_directions_buttons` behind its location line
 - **Preloading for rosters**: `Vacation#participants` queries per call. Use
   `#participant_list` (built from loaded associations) in lists, and preload
   `:author, { memberships: :user }`.
+- **Never split a formatted money string on its punctuation.** `money_figure`
+  once peeled the cents off with `/(?=[.,]\d+\z)/`; in JPY (precision 0) that
+  matched the *thousands* separator, so ¥154,300 rendered as a display-size
+  "¥154" with a muted ",300" — wrong by 1000×, and invisible to a suite whose
+  fixtures are all EUR. Decide from `Currency.spec(code)[:precision]`; zero
+  precision means one span. Anything reading a number back out of rendered text
+  has the same hazard.
+- **A clamped percentage is a bar width, not a sentence.** `finance_meter_pct`
+  caps at 100 so a `.meter-fill` can't overflow its track; reusing it in prose
+  made an over-pledge read "100% of the target". `finance_pct` is the uncapped
+  twin — use it wherever the number is words rather than pixels.
