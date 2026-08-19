@@ -1,0 +1,15 @@
+<%# Mobile trip identity. The hero lives on Home only, so every other tab keeps
+    the trip named on screen through this sticky bar — which is also the only
+    route back to Home (there is no Home slot in the bottom bar). It is hidden
+    while Home is the open panel — server-side on load, by the tabs controller
+    after a switch. Local: vacation. %>
+<div class="trip-bar" data-tabs-target="tripbar" <%= raw("hidden") if trip_active_tab == "home" %>>
+  <a href="#home" class="trip-bar-pill" data-tab-name="home" data-action="tabs#select" aria-label="Trip home">
+    <%= render "vacations/trip_thumb", vacation: vacation %>
+    <span class="min-w-0 flex-1">
+      <span class="trip-id-name"><%= vacation.name %></span>
+      <%= vacation_phase_line(vacation) %>
+    </span>
+    <span class="trip-bar-home"><%= icon(:home) %> Home</span>
+  </a>
+</div>

@@ -115,7 +115,7 @@ class VacationsController < ApplicationController
   private
 
   def edit_modal
-    { title: "Edit vacation", partial: "vacations/form", locals: { vacation: @vacation } }
+    { tab: "home", title: "Edit vacation", partial: "vacations/form", locals: { vacation: @vacation } }
   end
 
   def trip_date_range(vacation)

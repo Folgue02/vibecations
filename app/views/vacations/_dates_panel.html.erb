@@ -1,7 +1,7 @@
 <%# Preplan "Dates" tab. Everyone has one proposal of their own, shown as an
     editable card ("Your proposal"); other people's are read-only cards you vote
     on. Editing your proposal resets its votes (handled server-side). %>
-<div data-tabs-target="panel" data-tab-name="dates" class="space-y-6">
+<div data-tabs-target="panel" data-tab-name="dates" class="space-y-6" <%= trip_panel_hidden("dates") %>>
   <% mine = @date_proposals.find { |p| p.proposed_by_id == current_user.id } %>
   <% others = @date_proposals.reject { |p| p.proposed_by_id == current_user.id } %>
   <% total = @vacation.participants.count %>

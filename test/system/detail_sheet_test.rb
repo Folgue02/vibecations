@@ -14,17 +14,19 @@ class DetailSheetTest < ApplicationSystemTestCase
   test "an event card opens its detail in a sheet without leaving the trip page" do
     sign_in_as users(:alice)
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
     within("##{dom_id(@event)}") { click_link "Colosseum" }
 
     assert_selector "dialog[open]"
     assert_equal 1, all("dialog[open]").size
-    assert_selector "h1", text: @beach.name # the trip shell is still underneath
-    assert_current_path vacation_path(@beach)
+    assert_selector ".trip-block", text: @beach.name # the trip shell is still underneath
+    assert_current_path vacation_path(@beach, tab: "events")
   end
 
   test "editing from the event sheet swaps its content in place and saves" do
     sign_in_as users(:alice)
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
     within("##{dom_id(@event)}") { click_link "Colosseum" }
     within("dialog[open]") { click_link "Edit" }
 
@@ -64,6 +66,7 @@ class DetailSheetTest < ApplicationSystemTestCase
     sparse = @beach.events.create!(name: "Limoncello tasting", kind: :activity)
     sign_in_as users(:alice)
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
     within("##{dom_id(sparse)}") { click_link "Limoncello tasting" }
 
     within "dialog[open] .form-sheet-body" do
@@ -80,6 +83,7 @@ class DetailSheetTest < ApplicationSystemTestCase
   test "only the missing facts get a shortcut chip" do
     sign_in_as users(:alice)
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
     within("##{dom_id(@event)}") { click_link "Colosseum" }
 
     within "dialog[open] .form-sheet-body" do
@@ -92,6 +96,7 @@ class DetailSheetTest < ApplicationSystemTestCase
     @beach.memberships.create!(user: users(:carol), role: :tourist, status: :accepted)
     sign_in_as users(:carol)
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
     within("##{dom_id(@event)}") { click_link "Colosseum" }
 
     within "dialog[open]" do

@@ -24,7 +24,7 @@ class MembershipsFlowTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Membership.count } do
       post vacation_memberships_path(@beach), params: { user_id: @carol.id }
     end
-    assert_redirected_to @beach
+    assert_redirected_to vacation_path(@beach) # no referrer: the Home fallback
   end
 
   test "a non-participant cannot invite" do
@@ -102,6 +102,6 @@ class MembershipsFlowTest < ActionDispatch::IntegrationTest
     assert_difference -> { Membership.count }, -1 do
       delete membership_path(memberships(:bob_in_beach))
     end
-    assert_redirected_to @beach
+    assert_redirected_to vacation_path(@beach) # no referrer: the Home fallback
   end
 end

@@ -51,7 +51,7 @@ class PledgesFlowTest < ActionDispatch::IntegrationTest
     assert_difference -> { @beach.pledges.count }, 1 do
       post vacation_pledges_path(@beach), params: { pledge: { amount: "40" } }
     end
-    assert_redirected_to vacation_path(@beach, anchor: "finances")
+    assert_redirected_to vacation_path(@beach, tab: "finances")
   end
 
   test "a non-participant cannot pledge" do

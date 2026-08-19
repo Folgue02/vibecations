@@ -49,7 +49,7 @@ class TravelPlansController < ApplicationController
   end
 
   def travel_tab
-    vacation_path(@vacation, anchor: "travel")
+    vacation_path(@vacation, tab: "travel")
   end
 
   def set_vacation

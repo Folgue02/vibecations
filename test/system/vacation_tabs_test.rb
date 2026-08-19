@@ -7,13 +7,72 @@ class VacationTabsTest < ApplicationSystemTestCase
     sign_in_as @alice
   end
 
-  test "clicking a tab switches the visible panel" do
+  test "opening a trip lands on Home, which is the only tab that shows the hero" do
     visit vacation_path(@beach)
-    assert_selector "[data-tabs-target='panel'][data-tab-name='events']", visible: true
+
+    assert_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+    assert_selector ".trip-hero", visible: true
+    assert_no_selector "[data-tabs-target='panel'][data-tab-name='events']", visible: true
+    # Home is reached through the trip block / trip bar, never a nav row or a
+    # bottom-bar slot.
+    assert_no_selector "nav .section-link", text: "Home"
+    assert_no_selector ".bottom-tab", text: "Home", visible: :all
+  end
+
+  test "clicking a tab switches the visible panel and drops the hero" do
+    visit vacation_path(@beach)
 
     click_button "Stays"
     assert_selector "[data-tabs-target='panel'][data-tab-name='stays']", visible: true
-    assert_no_selector "[data-tabs-target='panel'][data-tab-name='events']", visible: true
+    assert_no_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+    assert_no_selector ".trip-hero", visible: true
+
+    click_button "Events"
+    assert_selector "[data-tabs-target='panel'][data-tab-name='events']", visible: true
+    assert_no_selector "[data-tabs-target='panel'][data-tab-name='stays']", visible: true
+  end
+
+  test "the sidebar trip block links back to Home and marks itself active there" do
+    visit vacation_path(@beach)
+    assert_selector ".trip-block.tab-active", text: @beach.name
+
+    click_button "Travel"
+    assert_no_selector ".trip-block.tab-active"
+
+    find(".trip-block").click
+    assert_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+    assert_selector ".trip-block.tab-active"
+    assert_equal "home", URI.parse(page.current_url).fragment
+  end
+
+  test "the mobile trip bar names the trip on every tab but Home" do
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+                                    width: 390, height: 850, deviceScaleFactor: 2, mobile: true)
+    visit vacation_path(@beach)
+    assert_no_selector ".trip-bar", visible: true # Home has the hero instead
+
+    click_button "Stays"
+    assert_selector ".trip-bar .trip-id-name", text: @beach.name
+    assert_selector ".trip-bar", text: "Home"
+
+    find(".trip-bar-pill").click
+    assert_selector ".trip-hero", visible: true
+    assert_no_selector ".trip-bar", visible: true
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "a deep link to a tab or an item lands on that tab, not on Home" do
+    visit vacation_path(@beach, anchor: "stays")
+    assert_selector "[data-tabs-target='panel'][data-tab-name='stays']", visible: true
+    assert_no_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+
+    event = @beach.events.create!(name: "Colosseum", kind: :activity,
+                                  starts_at: Time.zone.local(2026, 8, 2, 10))
+    visit event_path(event)
+    assert_selector "dialog[open]", text: "Colosseum"
+    assert_selector "[data-tabs-target='panel'][data-tab-name='events']", visible: true
+    assert_no_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
   end
 
   test "the Now tab appears only while on course" do
@@ -43,5 +102,131 @@ class VacationTabsTest < ApplicationSystemTestCase
 
     assert_text "is now on course"
     assert @beach.reload.on_course?
+  end
+
+  # Repro A: a modal save adopts the tab's URL, so the *next* plain redirect is a
+  # different URL and full-renders. Before the tab moved into ?tab=, that second
+  # write dumped you back on Home.
+  test "a modal save and then a plain delete both stay on Events" do
+    event = @beach.events.create!(name: "Colosseum", kind: :activity,
+                                  starts_at: Time.zone.local(2026, 8, 2, 10))
+    other = @beach.events.create!(name: "Forum", kind: :activity,
+                                  starts_at: Time.zone.local(2026, 8, 2, 14))
+    visit vacation_path(@beach)
+    click_button "Events"
+
+    within("##{dom_id(event)}") { click_link "Edit" }
+    within("dialog[open]") do
+      fill_in "Name", with: "Colosseum tour"
+      find("button[type=submit]").click
+    end
+    assert_text "Colosseum tour"
+    assert_selector "[data-tabs-target='panel'][data-tab-name='events']", visible: true
+
+    accept_confirm { within("##{dom_id(other)}") { click_button "Remove" } }
+    assert_selector ".toast", text: "Event removed", visible: :all
+    assert_selector "[data-tabs-target='panel'][data-tab-name='events']", visible: true
+    assert_no_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+  end
+
+  # Repro B: the same write reached by a deep link rather than by clicking the
+  # tab. The fragment is on Turbo's location, so the redirect is a fresh URL.
+  test "voting from a deep-linked Dates tab stays on Dates" do
+    trip = @alice.vacations.create!(name: "Someday", status: :preplan)
+    bob = users(:bob)
+    trip.memberships.create!(user: bob, role: :tourist, status: :accepted)
+    trip.date_proposals.create!(proposed_by: bob, start_date: Date.new(2026, 9, 1),
+                                end_date: Date.new(2026, 9, 7))
+
+    visit vacation_path(trip, anchor: "dates")
+    assert_selector "[data-tabs-target='panel'][data-tab-name='dates']", visible: true
+
+    find("button[title='Vote for these dates']").click
+    assert_selector "button[title='Remove your vote']", text: "1"
+    assert_selector "[data-tabs-target='panel'][data-tab-name='dates']", visible: true
+    assert_no_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+  end
+
+  test "a modified click on the trip block is left to the browser" do
+    visit vacation_path(@beach)
+    click_button "Travel"
+
+    # Selenium's modifier-click doesn't actually deliver metaKey to the page, so
+    # the click is synthesised. dispatchEvent returns false when a listener
+    # called preventDefault, which is exactly the question here.
+    swallowed = ->(modified) do
+      page.evaluate_script(<<~JS)
+        !document.querySelector(".trip-block").dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: #{modified} }))
+      JS
+    end
+
+    assert_equal false, swallowed.call(true),
+                 "a cmd-click must reach the browser so Home can open in a new tab"
+    assert_no_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+
+    assert_equal true, swallowed.call(false) # a plain click is ours
+    assert_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+  end
+
+  # A membership write is made from the desktop rail or the mobile panel, and
+  # the panel is `lg:hidden` — so naming `tab=members` would land desktop on a
+  # blank column. The redirect goes back where it came from instead.
+  test "a membership write from the desktop rail leaves the reader on a rendered page" do
+    page.driver.browser.manage.window.resize_to(1250, 950)
+    visit vacation_path(@beach)
+    click_button "Events"
+
+    within(".members-rail") { find("button[aria-label^='Actions for']").click }
+    accept_confirm { within("dialog[open]") { click_button "Remove from trip" } }
+
+    assert_selector ".toast", text: "Member removed", visible: :all
+    assert_operator main_column_text_length, :>, 0,
+                    "the trip's main column must not be blank after a membership write"
+    assert_selector "[data-tabs-target='panel'][data-tab-name='events']", visible: true
+  end
+
+  test "a bookmarked members tab doesn't leave desktop blank" do
+    page.driver.browser.manage.window.resize_to(1250, 950)
+    visit vacation_path(@beach, tab: "members")
+
+    # The panel exists but is display:none above lg, so the controller heals to Home.
+    assert_operator main_column_text_length, :>, 0
+    assert_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+  end
+
+  test "a tab that doesn't exist in this phase lands on Home" do
+    visit vacation_path(@beach, tab: "summary") # beach is in planning
+    assert_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+    assert_selector ".trip-hero", visible: true
+  end
+
+  private
+
+  # The panels' own column — `main` also holds the sidebar and the members rail,
+  # so measuring that would report text even when the reader sees nothing.
+  def main_column_text_length
+    page.evaluate_script("document.querySelector('.trip-main').innerText.trim().length")
+  end
+
+  test "widening past the members breakpoint does not leave a blank column" do
+    # The Members panel is lg:hidden (desktop shows the rail instead), so a
+    # tablet rotated from portrait to landscape while on it would otherwise be
+    # left looking at nothing. The server can't answer a viewport question, so
+    # the fallback has to re-run on resize as well as on load.
+    sign_in_as users(:alice)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+      width: 390, height: 850, deviceScaleFactor: 2, mobile: true)
+    visit vacation_path(vacations(:beach), tab: "members")
+    assert_selector "[data-tab-name='members']"
+
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    page.driver.browser.manage.window.resize_to(1250, 950)
+
+    assert_selector "[data-tab-name='home']", visible: true
+    main = page.evaluate_script(
+      "(document.querySelector('.trip-main')||document.querySelector('.trip-grid > div.min-w-0')).innerText.trim().length"
+    )
+    assert main.positive?, "the trip's main column was blank after widening past the members breakpoint"
   end
 end

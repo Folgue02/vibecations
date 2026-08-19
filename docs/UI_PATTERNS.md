@@ -62,7 +62,7 @@ redirect for non-frame requests.
 
 The same `turbo_frame_request?` trick renders a page *inside* another page's
 layout. Opening a trip conversation loads it into the trip page's `#chat` frame,
-so the sidebar, hero and member rail never unload; opening the same URL directly
+so the sidebar, trip bar and member rail never unload; opening the same URL directly
 still renders the standalone conversation page.
 
 Reach for this whenever "this shouldn't have navigated away" — extract the shared
@@ -132,6 +132,40 @@ Two things follow from having exactly **one** frame:
   edit form in the same `#modal` frame (no inline editing). The label list comes
   from `event_missing_facts` / `stay_missing_facts`, and the block is gated on
   `editable_by?`.
+
+## Tabs are a URL parameter
+
+The trip page's panels are chosen **server-side**, from `?tab=`:
+
+- `TripPage#trip_tab_param` validates it against `trip_tabs_for(@vacation)` —
+  the tabs that exist **in this trip's phase**, so `?tab=events` on a preplan
+  trip falls back to `home` rather than shipping a page with no panel visible.
+  `load_trip_page` sets `@active_tab`; `render_overlay` overrides it with the
+  modal spec's `tab:` so a deep-linked sheet opens over its own tab.
+- The view asks `trip_panel_hidden(name)` / `trip_tab_active_class(name)`
+  (`VacationsHelper`), so the HTML ships with exactly one panel visible, the
+  right nav row lit and the trip bar already hidden on Home. No flash, and it's
+  assertable without a browser (`test/integration/trip_tab_landing_test.rb`).
+- **Every redirect that lands on the trip page names its tab** —
+  `vacation_path(v, tab: "events")` — because a fragment cannot survive a
+  redirect (see Gotchas). Two deliberate exceptions:
+  - **Phase transitions** (`start` / `finish` / `reopen` / `begin_planning`)
+    land on Home, where the phase cards are.
+  - **Membership writes use `redirect_back fallback_location:`**, because the
+    roster is two surfaces at two widths — the `members` panel is `lg:hidden`
+    and the desktop rail shows the same thing. **Never redirect to a tab that a
+    breakpoint can hide**: the server can't see the viewport, and naming it
+    lands desktop on a blank column. `members` is the only such panel today.
+    `tabs_controller` also heals it client-side (`showRenderable`), which covers
+    a bookmarked `?tab=members` opened on a wide screen.
+- `tabs_controller` only handles switching after load and a `#name` deep link
+  (which the server can't see). `select()` writes **both** `?tab=` and the
+  fragment, so a Turbo refresh — which re-fetches the current URL — comes back to
+  the same panel. A modified click (cmd/ctrl/shift/alt) is left to the browser:
+  these controls are real `<a href="#home">` links.
+
+`notifications/show` uses the same controller with no server-side half; it just
+adopts whichever panel was rendered visible.
 
 ## Flash is a toast
 
@@ -226,6 +260,21 @@ the map and `maps/_directions_buttons` behind its location line
   (`this.element.closest("dialog").querySelector(…)`) and add/remove the listener
   yourself — or, better, keep the control inside the controller's own element.
   Putting the controller on the dialog instead would apply it to every modal.
+- **A fragment can never survive a redirect, so don't make one carry state.**
+  Turbo submits with `fetch` and then visits `response.url`; a fetch response URL
+  never carries a fragment, and the server never sees one in the first place. So
+  `redirect_to vacation_path(v, anchor: "dates")` arrives as a bare
+  `/vacations/5` and anything reading `location.hash` falls back to its default.
+  Compensating client-side is a trap: it only works while Turbo's current
+  location *has* no fragment (then the redirect looks like a same-URL refresh and
+  morphs, so the controller instance survives). After a deep link — or after a
+  `turbo_stream.refresh` adopted a hashed URL — the same redirect is a *different*
+  URL, full-renders, and `connect()` sees an empty hash. The fix is a **query
+  param**: the trip page takes `?tab=events`, picks the open panel server-side
+  (`TripPage#trip_tab_param`, rendering every other panel `hidden`), and every
+  trip-scoped redirect names the tab that owns its action. See *Tabs are a URL
+  parameter* above.
+
 - **A Turbo Stream aimed at a missing id is a silent no-op**, which makes it a
   cheap way to update an optional second surface: `reactions/toggle` replaces the
   card *and* the sheet's reaction block, and the sheet one just doesn't fire when
@@ -258,6 +307,43 @@ the map and `maps/_directions_buttons` behind its location line
   `form_class: "button_to btn-sheet-form"` so the form stretches and the button
   fills it. Symptom: a `link_to` and a `button_to` styled identically come out
   different widths.
+- **Writing `backdrop-filter` before its `-webkit-` alias kills the blur.**
+  Write the pair in the usual order
+
+  ```css
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);   /* ← unprefixed first: the pair collapses */
+  ```
+
+  and Lightning CSS collapses the two into **only** the prefixed alias, which
+  Chrome no longer accepts (measured, HeadlessChrome 151:
+  `CSS.supports("backdrop-filter: blur(1px)")` → `true`,
+  `CSS.supports("-webkit-backdrop-filter: blur(1px)")` → `false`). Declare the
+  **unprefixed property alone** and the build emits both, correctly — that is
+  why `.form-sheet-head` / `-foot` are the only surfaces in the app that
+  actually blur (`getComputedStyle(…).backdropFilter` → `blur(8px)`, against
+  `none` for `.app-card`, `.app-topbar` and everything else that writes the
+  pair). Order is what decides it, not the alias itself — writing `-webkit-`
+  *first* also survives — but every pair in this codebase is unprefixed-first,
+  so here the fix really is one deleted line per rule.
+
+  Count it in the **build**, not the source — and note a plain
+  `grep -o "backdrop-filter:…"` is useless, since `-webkit-backdrop-filter:`
+  contains that string and every hit looks unprefixed. Keep the prefix in the
+  match:
+
+  ```bash
+  perl -ne 'while(/(-webkit-)?backdrop-filter:[^;}]*/g){print "$&\n"}' \
+    app/assets/builds/tailwind.css | sort | uniq -c
+  # 13 -webkit-backdrop-filter:…   ← dead
+  #  2 backdrop-filter:blur(8px)   ← the two that work
+  ```
+
+  The fix is one deleted line per rule, but restoring blur on the top bar, the
+  bottom bar and every card is a **visual change nobody has asked for** — leave
+  it to the maintainer. `.trip-bar` sidesteps it with an opaque background,
+  because it is the one surface whose legibility depended on the blur.
+
 - **Masks beat coloured SVGs** for anything tinted by a token: `.app-check`'s tick
   is a mask filled with `--on-accent`, because some themes (sunset) need a *dark*
   tick on a light accent.
@@ -335,10 +421,11 @@ the map and `maps/_directions_buttons` behind its location line
   every phone user gets and almost nothing exercises. The chat's tap-to-reveal
   timestamps ship as *one* layout that hover merely adds a trigger to.
 - **A Capybara `visit` that only changes the URL fragment doesn't reload the
-  page**, so a controller whose `connect()` reads `location.hash` (the trip
-  page's `tabs`) never re-runs and the panel you asked for stays hidden. Symptom:
-  "Unable to find visible css …" for markup you can see in the source. Click the
-  tab instead — and click it *after* the save has settled, because the Turbo
+  page.** The trip page's `tabs` controller now also listens for `hashchange`, so
+  a second `visit vacation_path(v, anchor: "stays")` does switch panel — but any
+  *other* controller reading `location.hash` in `connect()` still won't re-run.
+  Symptom: "Unable to find visible css …" for markup you can see in the source.
+  Click the tab instead — and click it *after* the save has settled, because the Turbo
   refresh that follows a save re-renders every panel with its server-side
   `hidden` and morphing doesn't re-run `connect()`.
 - **A flash toast is invisible for its first frame and gone after 4.5s.** It

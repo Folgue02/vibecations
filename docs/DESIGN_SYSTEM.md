@@ -18,7 +18,9 @@ Decisions already made. Don't relitigate them without a reason:
   **right members rail**; mobile a **contextual bottom bar**
   (Events · Stays · Travel · Chat · More).
 - **Trip page** — a full-bleed **hero** with the photo bleeding to the edges and
-  dissolving into the page; sections are a sidebar, not tabs.
+  dissolving into the page; sections are a sidebar, not tabs. The hero lives on
+  the **Home** panel only — every other section keeps trip identity in a compact
+  control (sticky bar on mobile, the sidebar's trip block on desktop).
 - **Imagery** is reserved for the **hero**, **stays** and **dashboard cards**.
   Everywhere else is type + tokens.
 - **Forms** are **floating-label** fields inside **modals / bottom-sheets**.
@@ -36,6 +38,17 @@ Decisions already made. Don't relitigate them without a reason:
 --success --warning --danger
 ```
 
+Two non-colour tokens live in `:root` alongside them: `--app-header-row` (the
+top bar's height, applied by `.app-topbar-row`) and `--app-header-h`
+(`= row + its 1px border`). Four things derive from `--app-header-h`: the sticky
+trip bar's `top`, both trip-page rails (`lg:top-(--app-header-h)` +
+`lg:h-[calc(100vh-var(--app-header-h))]`) and the layout's `<main>` min-height.
+Changing the header's height moves those four — it is **not** yet true of every
+header-relative offset in the app (`settings/_nav`'s `md:top-20` is still a
+literal), so convert as you touch them. The hero overlay's `top-14` is
+**not** one of these — it insets the overlay from the top of the *hero*, which
+happens to be the same number by coincidence.
+
 Views style themselves through **semantic component classes**, not raw utilities:
 
 | Class | Use |
@@ -49,10 +62,11 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `btn` + `btn-primary` / `btn-ghost` / `btn-muted` / `btn-danger` | buttons |
 | `chip`, `chip-accent`, `price-tag`, `suggestion-chip`, `role-badge`, `nav-count` | small labels |
 | `trip-card`, `trip-card-scrim` | dashboard trip cards |
-| `trip-hero`, `trip-hero-scrim`, `trip-hero-fallback`, `hero-chip`, `hero-btn` | the trip hero |
+| `trip-hero`, `trip-hero-scrim`, `trip-hero-fallback`, `hero-chip`, `hero-btn` | the trip hero (Home only) |
+| `trip-bar` + `trip-bar-pill` / `trip-bar-home`, `trip-block` + `trip-block-home`, and the shared `trip-thumb` / `trip-id-name` / `trip-id-phase` / `trip-id-dot` | the compact trip identity controls — the sticky mobile bar and the desktop sidebar block, both links to Home |
 | `bubble`, `bubble-other`, `msg` (+ `.is-first` / `.is-last` / `.is-own` / `.is-revealed`), `msg-body`, `msg-avatar`, `msg-author-line`, `msg-line`, `msg-time`, `system-row`, `system-line`, `chat-day` | chat |
 | `profile-cover`, `stat-tile`, `avatar-ring` | profiles + avatar stacks |
-| `toolbar`, `toolbar-divider`, `segmented`, `section-link`, `bottom-tab` | chrome |
+| `toolbar`, `toolbar-divider`, `segmented`, `section-link`, `bottom-tab`, `app-topbar` / `app-topbar-row` | chrome |
 | `text-app-muted` / `text-app-success` / `text-app-warning` | text colour |
 | `link-accent` / `link-nav` / `link-danger` | links by intent |
 | `app-modal` (+ `app-modal-plain`), `form-modal` | dialogs — see [UI_PATTERNS.md](UI_PATTERNS.md) |
@@ -118,7 +132,21 @@ class — don't inline hex.
    one number, and the title above it already says which. A floating label would
    force that number down to body size and make the sheet read like a form with
    one lonely row. Every *other* field in the app keeps the floating label.
-6. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
+6. **The trip bar is opaque, not frosted.** Most "frosted" surfaces here aren't
+   blurred in Chrome at all — writing the `-webkit-backdrop-filter` alias by hand
+   makes the build drop the real property (see UI_PATTERNS gotchas). Everywhere
+   else that is invisible, because those surfaces have an opaque layer beneath
+   them; the trip bar has the page scrolling directly under it, so it takes the
+   opaque `linear-gradient(var(--surface), var(--surface)), var(--bg-base)`
+   stack `.app-topbar` uses and asks for no blur. Keep it opaque even once the
+   blur is fixed app-wide: a sticky strip over live content wants a hard edge.
+7. **The phase dot uses tokens, `VACATION_STATUS_META[:color]` doesn't.** The dot
+   in the trip bar / sidebar block reads its colour from
+   `VacationsHelper::VACATION_PHASE_TOKEN` (`--warning` / `--accent` /
+   `--success` / `--muted`). The older `:color` hex on `VACATION_STATUS_META`
+   still drives `vacation_status_badge` and the hero chip, which sit on
+   theme-neutral chrome. New surfaces should take the token.
+8. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
    theme-neutral because they must match the Leaflet pins. They're defined once
    in `:root` and **kept in sync with `MapsHelper`**, which needs the raw values
    server-side to build marker payloads. The detail sheet's `.sheet-tile` reuses

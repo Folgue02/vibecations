@@ -12,16 +12,16 @@ class MembershipsController < ApplicationController
 
     friend = current_user.friends.find_by(id: params[:user_id])
     if friend.nil?
-      return redirect_to @vacation, alert: "You can only invite your friends."
+      return redirect_back_to_roster alert: "You can only invite your friends."
     end
 
     membership = @vacation.memberships.build(
       user: friend, role: role, status: :pending, invited_by: current_user
     )
     if membership.save
-      redirect_to @vacation, notice: "Invitation sent to #{friend.display_name}."
+      redirect_back_to_roster notice: "Invitation sent to #{friend.display_name}."
     else
-      redirect_to @vacation, alert: membership.errors.full_messages.to_sentence
+      redirect_back_to_roster alert: membership.errors.full_messages.to_sentence
     end
   end
 
@@ -31,9 +31,9 @@ class MembershipsController < ApplicationController
     return head :forbidden unless allowed_to_set_role?(role_param)
 
     if @membership.update(role: role_param)
-      redirect_to @vacation, notice: "#{@membership.user.display_name} is now a #{@membership.role_label.downcase}."
+      redirect_back_to_roster notice: "#{@membership.user.display_name} is now a #{@membership.role_label.downcase}."
     else
-      redirect_to @vacation, alert: "Couldn't change the role."
+      redirect_back_to_roster alert: "Couldn't change the role."
     end
   end
 
@@ -49,7 +49,7 @@ class MembershipsController < ApplicationController
       redirect_to vacations_path, notice: "You left #{@vacation.name}."
     else
       SystemMessage.post(@vacation, current_user, "removed #{member.display_name} from the trip")
-      redirect_to @vacation, notice: "Member removed."
+      redirect_back_to_roster notice: "Member removed."
     end
   end
 
@@ -71,6 +71,18 @@ class MembershipsController < ApplicationController
   end
 
   private
+
+  # The roster is two different surfaces: the Members *panel* on mobile and the
+  # right rail on desktop, where that panel is `lg:hidden` and would render a
+  # blank column. The server can't see the viewport, so a membership write
+  # returns you where you were rather than naming a tab — which is also simply
+  # more correct, since these are invoked from a rail, a panel or a dialog.
+  # The fallback is the trip's Home, the one panel that renders at every width.
+  # (Accepting an invitation deliberately lands on Home instead: you are
+  # arriving at the trip, and the referrer is usually the notifications page.)
+  def redirect_back_to_roster(**flash_args)
+    redirect_back fallback_location: vacation_path(@vacation), **flash_args
+  end
 
   def set_vacation
     @vacation = Vacation.find(params[:vacation_id])

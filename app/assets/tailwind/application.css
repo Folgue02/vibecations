@@ -22,6 +22,11 @@
   --kind-place: #059669;
   --kind-activity: #d97706;
   --kind-stay: #4f46e5;
+  /* App header: the row's height and the header's total height (row + its 1px
+     bottom border). Anything sticking to the underside of the header offsets by
+     --app-header-h, so a change to either value moves both. */
+  --app-header-row: 3.5rem;
+  --app-header-h: calc(var(--app-header-row) + 1px);
   --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-display: "Sora", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
@@ -1105,6 +1110,9 @@ input:checked + .vibe-chip {
 =========================================================================== */
 @layer components {
   /* ---- App shell ------------------------------------------------------- */
+  .app-topbar-row {
+    height: var(--app-header-row);
+  }
   .app-topbar {
     background: linear-gradient(var(--surface), var(--surface)), var(--bg-base);
     border-bottom: 1px solid var(--surface-border);
@@ -1277,6 +1285,151 @@ input:checked + .vibe-chip {
       opacity: 1;
       max-height: 9rem;
     }
+  }
+
+  /* ---- Trip identity: the mobile trip bar + the sidebar trip block ------
+     The hero lives on Home only. Every other tab states which trip you are in
+     through one of these two controls, and they are the only route back to
+     Home — there is deliberately no Home row in the sidebar nav and no Home
+     slot in the mobile bottom bar. */
+
+  /* Mobile: a strip that sticks directly under the app header, so trip identity
+     survives any scroll depth. The background is **opaque** (the same
+     surface-over-base stack .app-topbar uses) because the page scrolls directly
+     under it: a translucent bar would need a working backdrop blur, and the
+     hand-written -webkit- alias makes the build drop the real property (see
+     UI_PATTERNS gotchas). Don't add one here even once that's fixed.
+     `display` is declared outside the media query on purpose (see UI_PATTERNS). */
+  .trip-bar {
+    display: none;
+    position: sticky;
+    top: var(--app-header-h);
+    z-index: 30;
+    padding: 0.5rem 0.75rem;
+    background: linear-gradient(var(--surface), var(--surface)), var(--bg-base);
+    border-bottom: 1px solid var(--surface-border);
+  }
+  @media (max-width: 1023.98px) {
+    .trip-bar {
+      display: block;
+    }
+  }
+
+  /* The tappable pill inside the strip: raised surface, not a heading. */
+  .trip-bar-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.4rem 0.5rem 0.4rem 0.4rem;
+    border-radius: 1rem;
+    background: var(--surface);
+    border: 1px solid var(--surface-border);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+    transition: transform 90ms ease, box-shadow 90ms ease, background-color 90ms ease,
+      border-color 90ms ease;
+  }
+  .trip-bar-pill:active {
+    background: color-mix(in oklab, var(--accent) 12%, var(--surface));
+    border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+    box-shadow: none;
+    transform: scale(0.985);
+  }
+  /* The "Home" chip: names the destination rather than relying on a glyph. */
+  .trip-bar-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex: 0 0 auto;
+    padding: 0.3rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+  .trip-bar-home svg {
+    height: 0.85rem;
+    width: 0.85rem;
+  }
+
+  /* Desktop: the sidebar's TRIP slot is the same control. */
+  .trip-block {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.6rem;
+    border-radius: 0.9rem;
+    border: 1px solid transparent;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .trip-block:hover {
+    background-color: color-mix(in oklab, var(--text) 6%, transparent);
+  }
+  .trip-block.tab-active {
+    background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+    border-color: color-mix(in oklab, var(--accent) 32%, transparent);
+  }
+  .trip-block-home {
+    flex: 0 0 auto;
+    color: var(--muted);
+    transition: color 0.15s;
+  }
+  .trip-block.tab-active .trip-block-home {
+    color: var(--accent);
+  }
+
+  /* Shared innards of both controls. */
+  .trip-thumb {
+    position: relative;
+    overflow: hidden;
+    flex: 0 0 auto;
+    height: 2.125rem;
+    width: 2.125rem;
+    border-radius: 0.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in oklab, var(--accent) 20%, transparent);
+    color: color-mix(in oklab, var(--accent) 80%, var(--text));
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+  .trip-thumb img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+  }
+  .trip-id-name {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.9rem;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .trip-id-phase {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.15rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .trip-id-dot {
+    flex: 0 0 auto;
+    height: 5px;
+    width: 5px;
+    border-radius: 9999px;
   }
 
   /* ---- Cards + tiles --------------------------------------------------- */

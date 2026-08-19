@@ -23,7 +23,7 @@ class ConversationsController < ApplicationController
   # (it would be born read-only).
   def create
     if @vacation.finished?
-      return redirect_to vacation_path(@vacation, anchor: "chat"),
+      return redirect_to vacation_path(@vacation, tab: "chat"),
                          alert: "This trip is finished — no new threads."
     end
 
@@ -34,7 +34,7 @@ class ConversationsController < ApplicationController
     if @conversation.save
       redirect_to conversation_path(@conversation)
     else
-      redirect_to vacation_path(@vacation, anchor: "chat"),
+      redirect_to vacation_path(@vacation, tab: "chat"),
                   alert: @conversation.errors.full_messages.to_sentence
     end
   end

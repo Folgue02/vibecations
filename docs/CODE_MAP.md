@@ -54,7 +54,7 @@ changing the file — and keep it true afterwards.
 
 | Concern | Gives | Used by |
 |---|---|---|
-| `TripPage` | `render_overlay(modal)` — answers with a trip-scoped detail/form: a Turbo frame request gets the dialog alone, direct navigation gets the **trip page with that dialog open**. `load_trip_page(vacation)` is the half that fills in every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads). | `VacationsController` (show + edit), `Events`, `Stays`, `TravelPlans`, `Budgets`, `Pledges` |
+| `TripPage` | `render_overlay(modal)` — answers with a trip-scoped detail/form: a Turbo frame request gets the dialog alone, direct navigation gets the **trip page with that dialog open**. `load_trip_page(vacation)` is the half that fills in every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads), and sets `@active_tab` from `?tab=` (`trip_tab_param`, validated against `trip_tabs_for(vacation)` — the panels that exist in that trip's phase — default `home`). | `VacationsController` (show + edit), `Events`, `Stays`, `TravelPlans`, `Budgets`, `Pledges` |
 
 **Opening a dialog server-side: `@modal`.** The layout's `#modal` turbo-frame
 renders an overlay when a controller sets a **modal spec**
@@ -75,7 +75,16 @@ The specs themselves are built by helpers next to the views they name —
 `event_sheet_modal`, `event_form_modal`, `event_edit_modal`, their `stay_` twins,
 and `FinancesHelper`'s `budget_form_modal` / `pledge_form_modal` — so the title,
 the partial and its locals stay next to the markup they describe rather than in
-the controller. `TravelPlansController` builds its one spec inline.
+the controller. `TravelPlansController` builds its one spec inline. **Every spec
+carries `tab:`**, the panel it belongs to: `render_overlay` uses it both for the
+`canonical_path` it writes into the address bar and for `@active_tab`.
+
+**Which panel the trip page opens** is decided server-side and read in the view
+through `VacationsHelper#trip_active_tab` / `trip_panel_hidden(name)` /
+`trip_tab_active_class(name)`. Any redirect that lands on the trip page should
+name its tab (`vacation_path(v, tab: "stays")`); phase transitions deliberately
+don't, so they land on Home, and `MembershipsController` uses `redirect_back`
+because its roster is a panel on mobile and a rail on desktop. See UI_PATTERNS, *Tabs are a URL parameter*.
 
 **The finances panel** (`app/views/finances/`) is `_tab` → `_planned_cost`,
 `_funding`, `_breakdown`, plus `_amount_form` (+ `_amount_form_actions` for the

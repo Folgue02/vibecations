@@ -26,7 +26,7 @@ class ReactionsController < ApplicationController
     @manageable = @reactable.vacation.manages_events?(current_user)
     respond_to do |format|
       format.turbo_stream
-      format.html { redirect_to @reactable.vacation }
+      format.html { redirect_to vacation_path(@reactable.vacation, tab: @reactable.is_a?(Stay) ? "stays" : "events") }
     end
   end
 

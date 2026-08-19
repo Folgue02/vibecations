@@ -10,6 +10,7 @@ class EventModalTest < ApplicationSystemTestCase
 
   test "adding an activity via the modal closes it and refreshes the itinerary" do
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
     first(:link, "Add activity").click
 
     within "dialog[open]" do
@@ -25,6 +26,7 @@ class EventModalTest < ApplicationSystemTestCase
     event = @beach.events.create!(name: "Colosseum", kind: :activity,
                                   starts_at: Time.zone.local(2026, 8, 2, 10))
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
     within("##{dom_id(event)}") { click_link "Edit" }
 
     within "dialog[open]" do

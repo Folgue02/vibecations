@@ -45,7 +45,7 @@ class PledgesController < ApplicationController
   private
 
   def finances_tab
-    vacation_path(@vacation, anchor: "finances")
+    vacation_path(@vacation, tab: "finances")
   end
 
   def set_vacation

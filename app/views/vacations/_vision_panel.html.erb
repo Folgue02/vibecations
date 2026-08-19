@@ -1,6 +1,6 @@
 <%# Preplan "Vision" tab. Same shape as Dates: your vision is an editable card,
     others' are read-only cards you vote on. Editing yours resets its votes. %>
-<div data-tabs-target="panel" data-tab-name="vision" class="space-y-6" hidden>
+<div data-tabs-target="panel" data-tab-name="vision" class="space-y-6" <%= trip_panel_hidden("vision") %>>
   <% mine = @visions.find { |v| v.proposed_by_id == current_user.id } %>
   <% others = @visions.reject { |v| v.proposed_by_id == current_user.id } %>
   <% total = @vacation.participants.count %>

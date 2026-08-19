@@ -10,6 +10,7 @@ class EventReactionsTest < ApplicationSystemTestCase
 
   test "picking a reaction updates the card in place" do
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
 
     within "#event_#{@event.id}" do
       click_button "React"
@@ -26,6 +27,7 @@ class EventReactionsTest < ApplicationSystemTestCase
   test "choosing the held reaction again removes it" do
     @event.reactions.create!(user: @bob, reaction: "fun")
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
     assert_selector "#event_#{@event.id}", text: "👍 1"
 
     within "#event_#{@event.id}" do

@@ -235,7 +235,7 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
                  cost_lines_attributes: { "0" => { category: "tickets", amount: "30" } } }
       }
     end
-    assert_redirected_to @beach
+    assert_redirected_to vacation_path(@beach, tab: "events")
   end
 
   test "a member can add a timed event with a duration and an emoji" do
@@ -246,7 +246,7 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
         start_at_local: "2026-08-02T09:00", end_mode: "duration", duration_amount: "3"
       }
     }
-    assert_redirected_to @beach
+    assert_redirected_to vacation_path(@beach, tab: "events")
     event = @beach.events.order(:created_at).last
     assert_equal "Coral Bay", event.location
     assert_equal "🏊", event.emoji
@@ -263,7 +263,7 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
       event: { name: "Deep snorkeling", start_at_local: "2026-08-02T09:00",
                end_mode: "duration", duration_amount: "2" }
     }
-    assert_redirected_to @beach
+    assert_redirected_to vacation_path(@beach, tab: "events")
     assert_equal "Deep snorkeling", event.reload.name
     assert_equal Time.zone.local(2026, 8, 2, 11, 0), event.ends_at
   end
@@ -359,7 +359,7 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_difference -> { Event.count }, -1 do
       delete event_path(event)
     end
-    assert_redirected_to @beach
+    assert_redirected_to vacation_path(@beach, tab: "events")
   end
 
   # ---- Adding activities under a suggested place -------------------------
@@ -375,7 +375,7 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     sign_in @bob # guide (manager)
     post vacation_events_path(@beach),
          params: { event: { kind: "activity", name: "Colosseum", parent_id: place.id } }
-    assert_redirected_to vacation_path(@beach)
+    assert_redirected_to vacation_path(@beach, tab: "events")
 
     activity = @beach.events.find_by!(name: "Colosseum")
     assert activity.confirmed?, "a manager's activity is confirmed"
@@ -388,7 +388,7 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     sign_in @bob
     post vacation_events_path(@beach),
          params: { suggest: "1", event: { kind: "activity", name: "Colosseum", parent_id: place.id } }
-    assert_redirected_to vacation_path(@beach)
+    assert_redirected_to vacation_path(@beach, tab: "events")
 
     activity = @beach.events.find_by!(name: "Colosseum")
     assert activity.suggested?, "an explicitly-suggested activity stays a suggestion"

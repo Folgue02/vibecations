@@ -14,6 +14,7 @@ class MapTest < ApplicationSystemTestCase
 
   test "the Events Map view pins located events and stays" do
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
     click_button "Map" # List / Map segmented toggle inside the Events panel
     assert_selector "[data-controller='map'].leaflet-container" # Leaflet initialised
     assert_selector ".map-pin", minimum: 3                      # activity + place + stay

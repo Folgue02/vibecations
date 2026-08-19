@@ -62,7 +62,7 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
                 price: "100", per_day: "1" }
       }
     end
-    assert_redirected_to @beach
+    assert_redirected_to vacation_path(@beach, tab: "stays")
     assert_equal 300, @beach.stays.last.total_cost
   end
 

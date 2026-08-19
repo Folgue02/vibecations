@@ -83,6 +83,7 @@ class DetailSheetSelfsufficientTest < ApplicationSystemTestCase
   test "a located event sheet nests no dialog and shows the map with its directions buttons" do
     sign_in_as users(:alice)
     visit vacation_path(@beach)
+    click_button "Events" # the trip page lands on Home
     within("##{dom_id(@event)}") { click_link "Colosseum" }
 
     assert_selector "dialog[open]"

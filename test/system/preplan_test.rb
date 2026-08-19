@@ -47,6 +47,7 @@ class PreplanTest < ApplicationSystemTestCase
     sign_in_as alice # Alice sees Bob's proposal as an "others" card she can vote on
 
     visit vacation_path(trip)
+    click_button "Dates" # the trip page lands on Home
     assert_text "September 2026"                                                    # calendar page
     assert_selector "[data-tabs-target='panel'][data-tab-name='dates']", text: "7"  # inclusive day count
 
@@ -60,6 +61,7 @@ class PreplanTest < ApplicationSystemTestCase
     sign_in_as alice
 
     visit vacation_path(trip)
+    click_button "Dates" # the trip page lands on Home
     # Native date inputs are awkward to type into via Selenium — set them directly.
     page.execute_script(<<~JS)
       document.querySelector("#your-date-proposal input[name='date_proposal[start_date]']").value = "2026-09-10"

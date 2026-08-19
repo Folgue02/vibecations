@@ -38,7 +38,7 @@ class StaysController < ApplicationController
     if @stay.save
       attach_photos
       SystemMessage.post(@vacation, current_user, "#{@stay.suggested? ? 'suggested' : 'added'} the stay “#{@stay.name}”")
-      respond_saved to: @vacation, notice: @stay.suggested? ? "Suggestion sent to the guides." : "Stay added."
+      respond_saved to: vacation_path(@vacation, tab: "stays"), notice: @stay.suggested? ? "Suggestion sent to the guides." : "Stay added."
     else
       render_overlay new_modal, status: :unprocessable_entity
     end
@@ -52,7 +52,7 @@ class StaysController < ApplicationController
     purge_selected_photos
     if @stay.update(stay_params)
       attach_photos
-      respond_saved to: @vacation, notice: "Stay updated."
+      respond_saved to: vacation_path(@vacation, tab: "stays"), notice: "Stay updated."
     else
       render_overlay helpers.stay_edit_modal(@stay), status: :unprocessable_entity
     end
@@ -63,14 +63,14 @@ class StaysController < ApplicationController
     name = @stay.name
     @stay.destroy
     SystemMessage.post(@vacation, current_user, "#{phrase} “#{name}”")
-    redirect_to @vacation, notice: @stay.suggested? ? "Suggestion dismissed." : "Stay removed."
+    redirect_to vacation_path(@vacation, tab: "stays"), notice: @stay.suggested? ? "Suggestion dismissed." : "Stay removed."
   end
 
   # A guide/author accepts a tourist's suggested stay into the plan.
   def approve
     @stay.update!(status: :confirmed)
     SystemMessage.post(@vacation, current_user, "approved the stay “#{@stay.name}”")
-    redirect_to @vacation, notice: "Suggestion approved."
+    redirect_to vacation_path(@vacation, tab: "stays"), notice: "Suggestion approved."
   end
 
   private

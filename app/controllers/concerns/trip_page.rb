@@ -12,6 +12,18 @@
 module TripPage
   extend ActiveSupport::Concern
 
+  # The panels vacations/show renders, by phase. The open panel is chosen
+  # server-side from ?tab= (see #trip_tab_param) — a fragment never reaches the
+  # server, so it cannot survive the redirect that follows a write.
+  #
+  # Phase matters: a preplan trip has no events panel at all, so ?tab=events
+  # there must fall back to Home rather than ship a page with nothing visible.
+  # `members` is mobile-only markup (the desktop rail shows the same roster), so
+  # nothing ever *redirects* to it — see MembershipsController.
+  COMMON_TABS = %w[home finances chat members].freeze
+  PREPLAN_TABS = %w[dates vision].freeze
+  PLANNED_TABS = %w[events stays travel].freeze
+
   private
 
   # Answers with +modal+ (a spec — see shared/_modal_slot) as an overlay.
@@ -26,16 +38,37 @@ module TripPage
     # is corrected to match it — otherwise Turbo's post-save refresh re-fetches
     # this URL and the overlay springs straight back open.
     #
-    # The tab anchor matters: the trip page picks its panel from the URL hash, so
-    # a deep link that drops it would land you on the default tab after saving.
-    # Pass `tab:` in the modal spec for anything that doesn't live under Events.
-    @modal = modal.merge(canonical_path: vacation_path(@vacation, anchor: modal[:tab]))
+    # The tab matters: the trip page picks its panel from ?tab=, so a deep link
+    # that dropped it would land you on Home (the default) after saving. Every
+    # modal spec therefore carries a `tab:`.
+    @modal = modal.merge(canonical_path: vacation_path(@vacation, tab: modal[:tab]))
     load_trip_page(@vacation)
+    @active_tab = modal[:tab] if modal[:tab].present?
     render template: "vacations/show", status: status
+  end
+
+  # The panel the page opens on. Home is the landing tab, so anything the
+  # request doesn't name — or names for a phase this trip isn't in — falls back
+  # to it.
+  def trip_tab_param
+    trip_tabs_for(@vacation).include?(params[:tab]) ? params[:tab] : "home"
+  end
+
+  def trip_tabs_for(vacation)
+    tabs = COMMON_TABS.dup
+    if vacation.preplan?
+      tabs + PREPLAN_TABS
+    else
+      tabs += PLANNED_TABS
+      tabs << "now" if vacation.on_course?
+      tabs << "summary" if vacation.finished?
+      tabs
+    end
   end
 
   def load_trip_page(vacation)
     @vacation = vacation
+    @active_tab = trip_tab_param
     @general_conversation = @vacation.general_conversation
     @threads = @vacation.threads.includes(:created_by)
     @chat_unread = ConversationRead.unread_counts(current_user, [ @general_conversation.id, *@threads.map(&:id) ])

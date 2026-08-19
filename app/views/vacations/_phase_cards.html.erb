@@ -1,0 +1,77 @@
+<%# The trip's phase controls: the preplan "Start planning" card and the
+    lifecycle prompts that move a trip on to its next phase.
+
+    They live on **Home only**. Changing phase is a trip-level act that no tab
+    owns, so Home is the one place it belongs — and it is the deliberate
+    exception to the plan's "Home shows, tabs do" rule (see TRIP_HOME_PLAN).
+    Locals: vacation, is_author, can_manage_lifecycle. %>
+<% if vacation.preplan? || can_manage_lifecycle %>
+  <div class="px-4 sm:px-6 mt-8 space-y-8">
+    <%# ---- Preplan readiness ---- %>
+    <% if vacation.preplan? %>
+      <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-4 text-sm">
+          <span class="flex items-center gap-1.5">
+            <%= icon(vacation.start_date? ? :check : :x, classes: "h-4 w-4 #{vacation.start_date? ? "text-app-success" : "text-app-muted"}") %>
+            Dates <%= vacation.start_date? ? "locked in" : "not chosen" %>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <%= icon(vacation.description? ? :check : :x, classes: "h-4 w-4 #{vacation.description? ? "text-app-success" : "text-app-muted"}") %>
+            Vision <%= vacation.description? ? "locked in" : "not chosen" %>
+          </span>
+        </div>
+        <% if is_author %>
+          <%= button_to begin_planning_vacation_path(vacation), method: :patch,
+                class: "btn btn-primary btn-sm shrink-0 #{"opacity-50 pointer-events-none" unless vacation.can_begin_planning?}",
+                disabled: !vacation.can_begin_planning? do %>
+            <%= icon(:check) %> Start planning
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%# ---- Lifecycle prompts (author, or guides if allowed) ---- %>
+    <% if can_manage_lifecycle %>
+      <% if vacation.planning? %>
+        <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <span class="flex items-center gap-2">
+            <%= icon(:clock, classes: "h-5 w-5 link-accent") %>
+            <%= vacation.start_due? ? "The start date has arrived — ready to begin the trip?" : "This trip hasn't started yet." %>
+          </span>
+          <%= button_to start_vacation_path(vacation), method: :patch,
+                class: "btn #{vacation.start_due? ? 'btn-primary' : 'btn-muted'} btn-sm shrink-0" do %>
+            <%= icon(:check) %> <%= vacation.start_due? ? "Start trip" : "Start early" %>
+          <% end %>
+        </div>
+      <% elsif vacation.on_course? %>
+        <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <span class="flex items-center gap-2">
+            <%= icon(:pin, classes: "h-5 w-5 link-accent") %>
+            <%= vacation.finish_due? ? "This trip has reached its end — wrap it up?" : "This trip is on course." %>
+          </span>
+          <div class="flex items-center gap-2 shrink-0">
+            <%= button_to finish_vacation_path(vacation), method: :patch,
+                  class: "btn #{vacation.finish_due? ? 'btn-primary' : 'btn-muted'} btn-sm",
+                  form: { data: { turbo_confirm: "Finish this trip? It becomes read-only afterwards." } } do %>
+              <%= icon(:check) %> Finish trip
+            <% end %>
+            <%= button_to revert_to_planning_vacation_path(vacation), method: :patch, class: "btn btn-muted btn-sm" do %>
+              <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %> Back to planning
+            <% end %>
+          </div>
+        </div>
+      <% elsif vacation.finished? %>
+        <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <span class="flex items-center gap-2">
+            <%= icon(:check, classes: "h-5 w-5 link-accent") %>
+            This trip is finished. Reopen it to change the dates or edit the plan.
+          </span>
+          <%= button_to reopen_vacation_path(vacation), method: :patch, class: "btn btn-muted btn-sm shrink-0" do %>
+            <%= icon(:clock, classes: "h-4 w-4") %> Reopen to on course
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+  </div>
+<% end %>

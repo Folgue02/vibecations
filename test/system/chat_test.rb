@@ -83,7 +83,7 @@ class ChatTest < ApplicationSystemTestCase
 
     assert_selector "dialog[open]", text: event.name   # the detail sheet, not a broken frame
     assert_no_text "Content missing"
-    assert_selector ".trip-hero"                        # still on the trip page
+    assert_selector ".trip-block", text: @beach.name    # still on the trip page
   end
 
   test "Enter selects the suggestion instead of submitting when the menu is open" do
@@ -113,7 +113,7 @@ class ChatTest < ApplicationSystemTestCase
 
     # The channel renders inside the trip page's #chat frame, so the shell stays.
     assert_selector "turbo-frame#chat h1", text: "General"
-    assert_selector ".trip-hero"                                   # hero still there
+    assert_selector ".trip-block", text: @beach.name               # trip identity still there
     assert_selector "nav .section-link", text: "Chat"              # sidebar still there
 
     # Posting works while embedded, and the message lands in the frame.
@@ -125,7 +125,7 @@ class ChatTest < ApplicationSystemTestCase
     click_link "Threads"
     assert_selector "turbo-frame#chat", text: "General"
     assert_no_selector "turbo-frame#chat h1", text: "General"
-    assert_selector ".trip-hero"
+    assert_selector ".trip-block", text: @beach.name
   end
 
   test "a message seen live while viewing is marked read" do

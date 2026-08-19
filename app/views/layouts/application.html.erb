@@ -38,7 +38,7 @@
 
     <% if content_for?(:full_bleed) %>
       <%# Full-bleed pages own their layout (breadcrumbs rendered inside). %>
-      <main class="min-h-[calc(100vh-3.5rem)]"><%= yield %></main>
+      <main class="min-h-[calc(100vh-var(--app-header-h))]"><%= yield %></main>
     <% else %>
       <main class="container mx-auto max-w-5xl px-5 py-8">
         <%= render "layouts/breadcrumbs" %>

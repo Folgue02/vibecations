@@ -58,7 +58,7 @@ class EventsController < ApplicationController
       noun = @event.place? ? "place" : "activity"
       SystemMessage.post(@vacation, current_user, "#{@event.suggested? ? 'suggested' : 'added'} the #{noun} “#{@event.name}”")
       SystemMessage.post(@vacation, current_user, "approved the place “#{place.name}”") if approve_place
-      respond_saved to: @vacation, notice: create_notice(approve_place ? place : nil)
+      respond_saved to: vacation_path(@vacation, tab: "events"), notice: create_notice(approve_place ? place : nil)
     else
       render_overlay new_modal, status: :unprocessable_entity
     end
@@ -76,7 +76,7 @@ class EventsController < ApplicationController
 
   def update
     if @event.update(event_params)
-      respond_saved to: @vacation, notice: "Event updated."
+      respond_saved to: vacation_path(@vacation, tab: "events"), notice: "Event updated."
     else
       render_overlay helpers.event_edit_modal(@event), status: :unprocessable_entity
     end
@@ -88,14 +88,14 @@ class EventsController < ApplicationController
     name = @event.name
     @event.destroy
     SystemMessage.post(@vacation, current_user, "#{phrase} “#{name}”")
-    redirect_to @vacation, notice: @event.suggested? ? "Suggestion dismissed." : "Event removed."
+    redirect_to vacation_path(@vacation, tab: "events"), notice: @event.suggested? ? "Suggestion dismissed." : "Event removed."
   end
 
   # A guide/author accepts a tourist's suggestion into the plan.
   def approve
     @event.update!(status: :confirmed)
     SystemMessage.post(@vacation, current_user, "approved the #{@event.place? ? 'place' : 'activity'} “#{@event.name}”")
-    redirect_to @vacation, notice: "Suggestion approved."
+    redirect_to vacation_path(@vacation, tab: "events"), notice: "Suggestion approved."
   end
 
   private

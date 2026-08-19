@@ -2,6 +2,7 @@ module EventsHelper
   # The overlay spec (see shared/_modal_slot) for an event's detail sheet.
   def event_sheet_modal(event)
     {
+      tab: "events",
       title: event.name,
       partial: "events/detail_compact", locals: { event: event },
       heading: { partial: "shared/sheet_heading", locals: {
@@ -17,6 +18,7 @@ module EventsHelper
   def event_form_modal(vacation, event, suggest: nil)
     suggesting = !vacation.manages_events?(current_user) || suggest.present?
     {
+      tab: "events",
       title: "#{suggesting ? 'Suggest' : 'Add'} #{event.place? ? 'a place' : 'an activity'}",
       partial: "events/new_body", locals: { vacation: vacation, event: event, suggesting: suggesting }
     }
@@ -24,7 +26,7 @@ module EventsHelper
 
   # The overlay spec for the edit form.
   def event_edit_modal(event)
-    { title: "Edit event", partial: "events/form", locals: { vacation: event.vacation, event: event } }
+    { tab: "events", title: "Edit event", partial: "events/form", locals: { vacation: event.vacation, event: event } }
   end
 
   # Turbo-confirm text for removing an event. A place spells out that its

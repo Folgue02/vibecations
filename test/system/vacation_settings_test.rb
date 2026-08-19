@@ -9,10 +9,11 @@ class VacationSettingsTest < ApplicationSystemTestCase
 
   test "the author disables reactions from settings and the react control disappears" do
     visit vacation_path(@beach)
-    click_button "Events"
+    click_button "Events" # the trip page lands on Home
     assert_button "React" # available by default
 
-    click_link "Settings" # the gear in the trip header
+    find(".trip-block").click # back to Home, where the hero and its gear live
+    click_link "Settings"     # the gear in the trip header
     uncheck "Enable reactions"
     click_button "Save settings"
     assert_text "Settings saved."

@@ -54,7 +54,7 @@ class DateProposalsController < ApplicationController
   private
 
   def dates_tab
-    vacation_path(@vacation, anchor: "dates")
+    vacation_path(@vacation, tab: "dates")
   end
 
   def set_vacation

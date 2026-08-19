@@ -10,7 +10,7 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
   test "a guide can set the budget" do
     sign_in @bob
     patch vacation_budget_path(@beach), params: { vacation: { budget: "1500" } }
-    assert_redirected_to vacation_path(@beach, anchor: "finances")
+    assert_redirected_to vacation_path(@beach, tab: "finances")
     assert_equal 1500, @beach.reload.budget
   end
 
@@ -167,7 +167,7 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
     @beach.update!(status: :preplan)
     sign_in @bob # guide
     patch vacation_budget_path(@beach), params: { vacation: { budget: "800" } }
-    assert_redirected_to vacation_path(@beach, anchor: "finances")
+    assert_redirected_to vacation_path(@beach, tab: "finances")
     assert_equal 800, @beach.reload.budget
   end
 

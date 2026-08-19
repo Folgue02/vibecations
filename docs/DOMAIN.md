@@ -71,13 +71,31 @@ being underway, to finished.
   optional banner photo, a start date (required except in **preplan**), and an
   optional end date (open-ended trips are allowed). End date, if set, must be ≥
   start date.
-- The trip page opens with a full-bleed **hero banner** (banner photo or an
-  accent gradient) holding the status/date pills, title, description and member
+- The trip page is a set of **section panels** (Events, Stays, Travel, Finances,
+  Chat, …) plus a **Home** panel. Opening a trip lands on **Home**; a link that
+  names a tab, or that opens an item, lands on that tab instead and is never
+  redirected. The open panel is named by a `?tab=` parameter, which is what a
+  redirect after any write carries: removing a stay comes back to Stays, a date
+  vote to Dates, a pledge to Finances, and so on. Two things don't name a tab:
+  changing the trip's **phase** lands on Home, where the phase controls live,
+  and a **membership change returns you to the page you were on**, since the
+  roster is a panel on mobile and the side rail on desktop.
+- **Home carries the full-bleed hero banner** (banner photo or an accent
+  gradient) holding the status/date pills, title, description and member
   avatar-stack; its only chrome is the top-right action row (warnings, and
   Settings/Edit for the author) — getting back to the trip list is the top bar's
   job. On desktop the description sits permanently under the title; on
   mobile it's hidden until you **tap the title**, which unfurls it inside the
-  banner (scrollable) and tucks the avatars away.
+  banner (scrollable) and tucks the avatars away. No other panel shows the hero.
+- **Home is also where the trip's phase is changed**: the preplan "Start
+  planning" card and the lifecycle prompts ("The start date has arrived — ready
+  to begin the trip?", "…wrap it up?", "Reopen it…") sit under the hero, and
+  nowhere else. They are author-only (guides too, where the trip allows it).
+- **Every other panel states the trip through a compact trip control** — on
+  mobile a sticky bar under the app header (trip photo, name, phase dot + label,
+  and a "Home" chip), on desktop the sidebar's trip block, which is highlighted
+  while you're on Home. That control is the **only** route to Home: Home is not a
+  sidebar nav row and takes no slot in the mobile bottom bar.
 - **Two ways to create one** (buttons on the vacations index): **"New vacation"**
   (dates + description now → starts in *planning*, the normal flow) or **"Start an
   idea"** (dateless → starts in *preplan*, where the group decides dates and a
@@ -87,10 +105,11 @@ being underway, to finished.
 
 - A dateless trip where the group figures out **when** and **what** before
   committing. It uses the **normal vacation page** (same header + members side
-  panel), just with fewer tabs: **Dates**, **Vision**, and **Chat** — the
-  itinerary/stays/map/finances tabs are hidden (so no date-dependent code runs on
-  a dateless trip). Members management (invite, promote/demote guide↔tourist,
-  remove) works as usual from the side panel.
+  panel), just with fewer tabs: **Home**, **Dates**, **Vision**, **Finances** and
+  **Chat** — the itinerary, stays and travel tabs are hidden (so no
+  date-dependent code runs on a dateless trip), while Finances stays, because a
+  budget and pledges don't need dates. Members management (invite,
+  promote/demote guide↔tourist, remove) works as usual from the side panel.
 - **Anyone (including tourists) gets one proposal each** for the dates and one for
   the vision. In each panel, **your own proposal is an editable card** (a form —
   empty to create, pre-filled to edit) shown at the top; **everyone else's are
@@ -274,8 +293,8 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   mirroring the card. Editing/removing is available from **both** the card and
   the sheet.
 - **The detail is a sheet over the trip page**, never a page of its own (bottom
-  sheet on mobile, centred modal on desktop) — the trip shell (hero, sidebar,
-  bottom bar) stays put. **Edit** inside the sheet replaces its content with the
+  sheet on mobile, centred modal on desktop) — the trip shell (trip bar, sidebar,
+  bottom bar) stays put, on the Events tab that owns the item. **Edit** inside the sheet replaces its content with the
   form in place; saving closes it and refreshes the itinerary. The sheet never
   opens a second dialog on top of itself: the gallery swaps the sheet's body for
   a photo pane, and the reaction picker expands in place instead of in a modal.
@@ -524,7 +543,7 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   showing its creator). Any participant can create a thread (a titled topic
   channel); no new threads once the trip is finished.
 - Opening a channel from the Chat tab renders it **in place, inside the trip
-  shell** (sidebar, hero and member rail stay put) via a Turbo frame, with a
+  shell** (sidebar, trip bar and member rail stay put) via a Turbo frame, with a
   **Threads** button to step back to the list. Opening a channel URL directly —
   and every direct message — still renders the standalone conversation page.
 - Messages render as **chat bubbles**: yours sit right in the accent colour (no
@@ -671,7 +690,8 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   interactivity (tabs, dialogs/modals, dropdown menu, emoji picker, list filter,
   suggestions), and Turbo Streams for in-place updates (e.g. event reactions).
   No front-end framework.
-- Inline SVG icons via the `icon(name)` helper; tabs deep-link via the URL hash.
+- Inline SVG icons via the `icon(name)` helper; the trip page's open tab is a
+  `?tab=` parameter (a `#fragment` still deep-links, client-side).
 
 ### Image uploads
 

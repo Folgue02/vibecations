@@ -34,12 +34,12 @@
     <%# Embedded: step back to the thread list inside the same frame, so the trip
         shell (sidebar, hero, bottom bar) never unloads. %>
     <% if embedded %>
-      <%= link_to vacation_path(vacation, anchor: "chat"), class: "btn btn-ghost btn-sm shrink-0",
+      <%= link_to vacation_path(vacation, tab: "chat"), class: "btn btn-ghost btn-sm shrink-0",
             data: { turbo_frame: "chat" } do %>
         <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %> Threads
       <% end %>
     <% else %>
-      <%= link_to (conversation.direct? ? conversations_path : vacation_path(vacation, anchor: "chat")),
+      <%= link_to (conversation.direct? ? conversations_path : vacation_path(vacation, tab: "chat")),
             class: "btn btn-ghost btn-sm shrink-0" do %>
         <%= icon(:chevron, classes: "h-4 w-4 rotate-180") %> Back
       <% end %>

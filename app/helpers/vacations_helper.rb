@@ -22,6 +22,49 @@ module VacationsHelper
   # Lifecycle phases in chronological order (preplan is opt-in at creation).
   PHASE_ORDER = %w[preplan planning on_course finished].freeze
 
+  # The theme token each phase's dot takes in the compact trip controls (the
+  # mobile trip bar and the sidebar trip block). A token, not a hex, so the dot
+  # reads right in all seven themes — VACATION_STATUS_META's `color` is the
+  # older theme-neutral hex used by the badge and the hero chip.
+  VACATION_PHASE_TOKEN = {
+    "preplan" => "--warning", "planning" => "--accent",
+    "on_course" => "--success", "finished" => "--muted"
+  }.freeze
+
+  # ---- Trip page tabs ---------------------------------------------------
+  # The open panel is decided server-side (TripPage#trip_tab_param reads ?tab=),
+  # so a redirect after a write lands on the tab that owns the action and the
+  # page never flashes the wrong panel. The tabs controller only takes over for
+  # switching and for a `#name` deep link.
+
+  def trip_active_tab
+    @active_tab.presence || "home"
+  end
+
+  # `hidden` for every panel but the open one. Returns a safe string so it can
+  # be interpolated straight into the tag.
+  def trip_panel_hidden(name)
+    raw("hidden") unless trip_active_tab == name
+  end
+
+  # Appended to a tab control's class list; the controller toggles the same
+  # class on click.
+  def trip_tab_active_class(name)
+    " tab-active" if trip_active_tab == name
+  end
+
+  # Phase dot + label line shared by the trip bar and the sidebar trip block.
+  def vacation_phase_line(vacation)
+    meta = VACATION_STATUS_META.fetch(vacation.status)
+    token = VACATION_PHASE_TOKEN.fetch(vacation.status)
+    content_tag :span, class: "trip-id-phase" do
+      safe_join([
+        content_tag(:span, "", class: "trip-id-dot", style: "background-color: var(#{token})"),
+        meta[:label]
+      ])
+    end
+  end
+
   # Two mini month calendars (start month + end month, de-duped) with the range
   # highlighted — the visual for a date proposal.
   def date_range_calendars(from, to)

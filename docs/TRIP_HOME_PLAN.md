@@ -46,12 +46,18 @@ people at what they can do next.
 - **Coverage strip appears on both Home and Events.**
 - **Only the guidance differs between a tourist and an organiser.** Nothing else
   on Home changes by role.
+- **The phase controls are the one exception to "Home shows, tabs do".** The
+  preplan "Start planning" card and the lifecycle prompts (start / finish /
+  back to planning / reopen) live on Home and nowhere else: changing phase is a
+  trip-level act and no tab owns it. They render from
+  `vacations/_phase_cards`. Don't "correct" them into a tab, and don't take them
+  as licence for other actions on Home.
 
 ## Stages
 
 Tackle in order. Each is a separate task with its own verification pass.
 
-### 1. Trip bar + hero relocation
+### 1. Trip bar + hero relocation — ✅ shipped
 
 Hero out of every tab. Sticky compact trip bar on mobile (photo · name · phase
 dot · Home chip); the desktop sidebar's trip block becomes the same control, with
@@ -62,6 +68,14 @@ Independent of everything below, and it fixes the original complaint on its own.
 **Done when:** no tab but Home renders the hero; trip identity survives any scroll
 depth at 390px; the bar is a real link with a visible pressed state; long trip
 names and missing photos both look right.
+
+Landed as: a `home` panel wrapping the hero and the phase cards, the
+`.trip-bar` / `.trip-block` controls, and the open panel moving into a `?tab=`
+parameter the server reads (`TripPage#trip_tab_param`) — a fragment cannot
+survive the redirect that follows a write, so it could not carry this. Every
+trip-scoped redirect names the tab that owns its action; `tabs_controller` is
+left with switching and `#name` deep links. Home takes no nav row and no
+bottom-bar slot, as decided.
 
 ### 2. Home shell + phase blocks
 

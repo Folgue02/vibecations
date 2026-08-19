@@ -53,7 +53,7 @@ class VisionsController < ApplicationController
   private
 
   def vision_tab
-    vacation_path(@vacation, anchor: "vision")
+    vacation_path(@vacation, tab: "vision")
   end
 
   def set_vacation

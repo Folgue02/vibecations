@@ -150,7 +150,7 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Conversation.count } do
       post vacation_conversations_path(@beach), params: { conversation: { title: "" } }
     end
-    assert_redirected_to vacation_path(@beach, anchor: "chat")
+    assert_redirected_to vacation_path(@beach, tab: "chat")
   end
 
   test "no new threads once the trip is finished" do
@@ -159,7 +159,7 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Conversation.count } do
       post vacation_conversations_path(@beach), params: { conversation: { title: "Too late" } }
     end
-    assert_redirected_to vacation_path(@beach, anchor: "chat")
+    assert_redirected_to vacation_path(@beach, tab: "chat")
   end
 
   test "posting to a finished thread is locked, but the general channel stays open" do
