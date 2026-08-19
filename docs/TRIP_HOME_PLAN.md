@@ -1,0 +1,158 @@
+# Trip Home — plan
+
+> **Live plan, not history.** Stages are tackled one at a time; tick them off here
+> as they land. When the last one ships, move this file to
+> [history/](history) with a banner and fold the behaviour into
+> [DOMAIN.md](DOMAIN.md).
+
+## Why
+
+The full-bleed hero banner sits on top of **every** trip tab — 320px on a phone,
+448px on desktop — so switching tabs means scrolling past the same photo every
+time. Scrolled into Events on mobile there is then *nothing* on screen naming the
+trip you are in.
+
+Fixing that needs somewhere for the hero to live, which is the opening for a
+thing the app lacks: a page that states what's going on with the trip and points
+people at what they can do next.
+
+## Decisions — settled, don't relitigate
+
+- **Home replaces the existing `Now` (on course) and `Summary` (finished) tabs.**
+  It exists in all four phases.
+- **The hero lives only on Home.** Every other tab gets a compact trip bar: a
+  sticky pill on mobile (photo, name, phase dot, an explicit "Home" chip), and the
+  sidebar's `TRIP / <name>` block on desktop.
+- **The trip bar is the only route to Home.** Home takes no mobile tab slot — the
+  bottom bar keeps its current five.
+- **Home shows, tabs do.** Every widget links into the tab that owns it. No
+  editing happens on Home; editing lives in sheets/modals as everywhere else.
+- **Landing:** opening a trip lands on Home. A deep link to a tab or an item lands
+  on that tab, never redirected.
+- **Countdown and "day 5 of 8" are a chip in the hero**, not their own cards.
+- **Money on Home is one bar**: the target is the axis, plan cost is the fill,
+  pledge and target are marks. The axis grows to whichever of the three is
+  largest, so an overshooting plan pushes the target mark inward instead of
+  pinning at the end. One figure, linking to Finances — the breakdown stays there.
+- **Guidance ("What you can do") is partitioned by role**, not stacked: an
+  organiser sees different verbs, not a superset. Max three rows.
+- Guidance items appear only when **capability × novelty**: you're allowed to do
+  it *and* you haven't yet. They drop off as you act, so the block empties itself.
+  It's dismissible, stored per user across all trips, restorable from settings.
+- **Dismissing hides tuition only.** Operational content ("Carol arrives
+  tomorrow") is never inside the dismissible block.
+- **Warnings keep categories; no severity levels.** The "Needs attention" card
+  groups by the existing category, and severity is not being introduced.
+- **Coverage strip appears on both Home and Events.**
+- **Only the guidance differs between a tourist and an organiser.** Nothing else
+  on Home changes by role.
+
+## Stages
+
+Tackle in order. Each is a separate task with its own verification pass.
+
+### 1. Trip bar + hero relocation
+
+Hero out of every tab. Sticky compact trip bar on mobile (photo · name · phase
+dot · Home chip); the desktop sidebar's trip block becomes the same control, with
+an active state when you're on Home. Nothing else moves.
+
+Independent of everything below, and it fixes the original complaint on its own.
+
+**Done when:** no tab but Home renders the hero; trip identity survives any scroll
+depth at 390px; the bar is a real link with a visible pressed state; long trip
+names and missing photos both look right.
+
+### 2. Home shell + phase blocks
+
+The page itself: hero (with the countdown/progress chip), the grid, and the
+per-phase widgets below. Absorbs and deletes `Now` and `Summary`.
+
+**Load the trip's data once** into a single object the widgets read from. Home
+touches events, stays, travel, pledges, reactions and messages on one screen; the
+Finances panel alone measures 112 queries, and a widget-fetches-its-own-data build
+would multiply that. Retrofitting this later costs far more than building it now.
+
+Widgets per phase (five or so visible; sparse variants are a first-class state):
+
+| Phase | Widgets |
+|---|---|
+| **Preplan** | Waiting on (who hasn't voted) · Where it stands (date + vision front-runners with margins) · Members · Chat teaser · Guidance |
+| **Planning** | Needs attention (warnings) · Money · Plan coverage · Suggestions waiting (organiser) / your suggestions (member) · Chat teaser · Guidance |
+| **On course** | Right now · Today · Arrivals & departures · Tonight's stay · Chat teaser · Guidance |
+| **Finished** | Final spend · Best loved · Photo mosaic · Trip totals · Who came · Guidance |
+
+**Done when:** all four phases render, each with a full and a nearly-empty variant
+(no photo, no budget, two members, nothing scheduled); a trip in its first hour
+does not look broken.
+
+### 3. Coverage strip
+
+Two stacked tracks per day — a thin night bar and a taller activity block.
+Presence is filled, absence is a dashed hole, so a gap is a shape before it is a
+sentence. Three densities: ~8 days (day numbers), ~14 (labels survive, gaps
+narrow), 60 (day numbers drop, weeks get air, month rule beneath).
+
+Desktop hovers a segment to reveal the day. **Touch has no hover:** tapping
+*selects* a day and opens its contents in a panel below, which is what makes
+several activities per day reachable. Selection persists.
+
+Goes on Home **and** Events.
+
+### 4. Guidance service + settings
+
+The 18 items (see the design's `WhatToDo`), the capability × novelty rules, the
+dismissal preference on `User`, and the settings toggle to restore it.
+
+Novelty is derived from existing tables — has this person ever proposed, voted,
+posted, suggested, reacted, pledged, shared travel. **No new tracking is needed.**
+
+**Done when:** the same trip shows different items to a tourist and an organiser;
+items disappear as they're done; the empty state ("You're all set") renders as a
+real state; dismissal persists across trips and can be turned back on.
+
+## Constraints discovered in the code
+
+Facts a designer can't infer, verified against the models:
+
+- **`VacationWarnings#all` returns `[]` during preplan** by design. Preplan's Home
+  has no "needs attention" card at all — that's correct, not a bug.
+- **Reactions can be switched off per trip** (`reactions_enabled?`), and
+  `Event#reactable?` / `Stay#reactable?` also return false once the trip is
+  finished. Guidance must respect both: no "react to…" item on a trip with
+  reactions off, and none at all in the finished phase.
+- **`CostLine` hangs off an Event or the Vacation — never a Stay**, which carries
+  its own `price` / `per_day`. This is why there is no per-day cost figure.
+- **Pledges are cleaned up when a membership is destroyed**, so Funds never counts
+  someone who isn't on the trip.
+- **`Vote` is single-choice per user per proposal *kind* per trip**, so "who hasn't
+  voted" is participants minus voters, per kind.
+- Per-person days in "Who came" come from shared travel plans and are **blank for
+  anyone who never shared one** — accepted.
+
+## Out of scope — deliberately
+
+Don't add these back; each was considered and cut.
+
+- **Reacting to a finished trip.** The design proposed it; the model forbids it and
+  we're keeping that. *Possible future:* reactions on events plus a rating once the
+  trip is over — a separate feature, not this one.
+- **"Since your last visit"** — would need per-member last-seen tracking. Dropped.
+  "Recently added" (latest, not new-to-you) was also cut as redundant with chat.
+- **Check-in / RSVP.** Doesn't exist; not being built here.
+- **A per-day cost figure.** Undefined while lodging is priced separately.
+- **A "get directions" link.** No map integration; the old plan for it is stale and
+  names deleted files.
+- **Severity levels on warnings.**
+- **Recently added · Next up · Travel readiness** — better answered by chat,
+  coverage and a guidance item respectively.
+- **Reactions and photos as planning-phase widgets** — reactions belong in
+  guidance, photos earn a mosaic only in the finished phase.
+- **Named-but-uninvited people.** The design's "two people you named haven't been
+  sent a link" describes a concept the app doesn't have; invitations go to friends
+  and are pending or accepted.
+
+## Open
+
+- The design drops **Travel from the Finished tab set**. Not yet confirmed —
+  decide before stage 2.

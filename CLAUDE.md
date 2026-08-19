@@ -15,6 +15,7 @@ image processor.
 | [docs/UI_PATTERNS.md](docs/UI_PATTERNS.md) | Any Turbo/Stimulus/CSS work. Patterns **and the gotcha list**. |
 | [docs/VACATION_LIFECYCLE.md](docs/VACATION_LIFECYCLE.md) | Anything touching trip phases. |
 | [docs/PRACTICES.md](docs/PRACTICES.md) · [docs/SETUP.md](docs/SETUP.md) | Conventions; getting it running. |
+| [docs/TRIP_HOME_PLAN.md](docs/TRIP_HOME_PLAN.md) | **While it's live.** The staged plan for the trip Home page — settled decisions, what's deliberately out. |
 | [docs/history/](docs/history) | Finished plans + the founding spec. History, **not** current truth. |
 
 ## Working with agents
