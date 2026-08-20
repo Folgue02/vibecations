@@ -4,10 +4,14 @@ module MessagesHelper
   MENTION_PARTS = /\A([@#$])\[(user|event|stay):(\d+)\]\z/
   TYPE_BY_KEY = { "user" => "User", "event" => "Event", "stay" => "Stay" }.freeze
 
-  # Renders a message body, turning mention markers into chips and HTML-escaping
-  # everything else. User mentions are plain highlighted chips; event/stay
-  # mentions deep-link to their tab on the trip page. A reference whose target no
-  # longer exists (or is missing) renders as a muted "broken" chip.
+  # A message body as plain text, for a preview that already sits inside a link
+  # (Home's chat teaser): mention markers become their labels, never anchors —
+  # an <a> inside an <a> is invalid and the inner one would swallow the click.
+  def message_preview(message)
+    refs = message.message_references.index_by { |r| [ r.referenceable_type, r.referenceable_id ] }
+    message.body.to_s.split(MENTION_MARKER).map { |part| mention_plain(part, refs) }.join
+  end
+
   # Candidates for the inline mention picker, as plain hashes the Stimulus
   # controller reads. People (@) carry their friend code + avatar so duplicate
   # names can be told apart; in a vacation channel, the trip's events (#) and
@@ -50,6 +54,10 @@ module MessagesHelper
     day.year == Date.current.year ? day.strftime("%A, %b %-d") : day.strftime("%b %-d, %Y")
   end
 
+  # Renders a message body, turning mention markers into chips and HTML-escaping
+  # everything else. User mentions are plain highlighted chips; event/stay
+  # mentions deep-link to their tab on the trip page. A reference whose target no
+  # longer exists (or is missing) renders as a muted "broken" chip.
   def message_body_html(message)
     refs = message.message_references.index_by { |r| [ r.referenceable_type, r.referenceable_id ] }
     parts = message.body.to_s.split(MENTION_MARKER)
@@ -57,6 +65,17 @@ module MessagesHelper
   end
 
   private
+
+  def mention_plain(part, refs)
+    match = part.match(MENTION_PARTS)
+    return part unless match
+
+    sigil, key, id = match[1], match[2], match[3].to_i
+    target = refs[[ TYPE_BY_KEY[key], id ]]&.referenceable
+    return "#{sigil}unknown" if target.nil?
+
+    "#{sigil}#{key == 'user' ? target.display_name : target.name}"
+  end
 
   def mention_fragment(part, refs)
     match = part.match(MENTION_PARTS)

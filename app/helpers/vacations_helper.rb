@@ -41,6 +41,36 @@ module VacationsHelper
     @active_tab.presence || "home"
   end
 
+  # Panel names as people read them (nav rows, Home's "Open Stays" lines).
+  TRIP_TAB_LABELS = {
+    "home" => "Home", "events" => "Events", "stays" => "Stays", "travel" => "Travel",
+    "finances" => "Finances", "chat" => "Chat", "dates" => "Dates", "vision" => "Vision",
+    "members" => "Members", "now" => "Now", "summary" => "Summary"
+  }.freeze
+
+  def trip_tab_label(name)
+    TRIP_TAB_LABELS.fetch(name.to_s, name.to_s.humanize)
+  end
+
+  # A link that opens another panel of the trip page. The href is the real ?tab=
+  # URL the server reads — so it survives a new tab, a copied link and a reader
+  # with no JS — while a plain click is taken by tabs#select and switches panel
+  # without a round trip. Home's cards are all built from this.
+  def trip_tab_link_to(vacation, tab, html_options = {}, &block)
+    data = (html_options[:data] || {}).merge(tab_name: tab, action: "tabs#select")
+    link_to vacation_path(vacation, tab: tab), **html_options.merge(data: data), &block
+  end
+
+  # The hero's countdown pill — solid, so it's the loudest chip in the row.
+  # Nothing to say (no dates, or a phase whose pacing isn't stated yet) renders
+  # nothing rather than an empty chip.
+  def trip_pace_chip(home)
+    label = home&.pace_label
+    return if label.blank?
+
+    content_tag :span, label, class: "hero-chip hero-chip-solid"
+  end
+
   # `hidden` for every panel but the open one. Returns a safe string so it can
   # be interpolated straight into the tag.
   def trip_panel_hidden(name)

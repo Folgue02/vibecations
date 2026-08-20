@@ -164,6 +164,14 @@ The trip page's panels are chosen **server-side**, from `?tab=`:
   the same panel. A modified click (cmd/ctrl/shift/alt) is left to the browser:
   these controls are real `<a href="#home">` links.
 
+- **A link that opens another panel is both things at once.**
+  `VacationsHelper#trip_tab_link_to` writes the real `?tab=` href *and*
+  `data-action="tabs#select"` + `data-tab-name`, so a copied URL, a middle click
+  and a reader with no JS all work, while a plain click switches panel in place
+  with no round trip. Home's cards are built from it. Note it deliberately does
+  **not** set `data-tabs-target="tab"`: that target list is what gets
+  `.tab-active` toggled onto it, which belongs to nav controls, not to cards.
+
 `notifications/show` uses the same controller with no server-side half; it just
 adopts whichever panel was rendered visible.
 
@@ -434,6 +442,19 @@ the map and `maps/_directions_buttons` behind its location line
   late, unhelpfully reporting "found 1 time including non-visible text". To sync
   on a save landing rather than to assert the wording, use
   `assert_selector ".toast", text: "…", visible: :all`.
+- **Don't filter `payload[:cached]` out of a query-count test.** It looks
+  obviously right and it silently throws most of the work away, because Rails'
+  query cache survives across requests *within one test* — so on the second and
+  later renders nearly every statement arrives flagged `cached: true` and your
+  counter reports a handful. (Measured here: a **first** render is 65 queries
+  with 23 cached; the same render repeated reports 3 once `cached` is filtered.)
+  Count everything except `payload[:name] in %w[SCHEMA TRANSACTION]`, and be
+  aware which render you are measuring.
+- **A query-count assertion wants two large samples, not one small and one
+  large.** Some call sites re-ask for the same rows a constant number of extra
+  times, so going from 2 events to 14 moves the count by a couple even with no
+  N+1 at all. Compare *n* against *2n* and assert equality: a per-row query
+  still shows up, a constant doesn't. See `trip_home_queries_test`.
 - **`window.resize_to` can't go narrower than ~500px** in headless Chrome. Asking
   for 390 silently gives you 500, so "I checked mobile" can be false. That's still
   under `sm` (640), so breakpoint logic is genuinely exercised — but crowding at a

@@ -62,7 +62,7 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `btn` + `btn-primary` / `btn-ghost` / `btn-muted` / `btn-danger` | buttons |
 | `chip`, `chip-accent`, `price-tag`, `suggestion-chip`, `role-badge`, `nav-count` | small labels |
 | `trip-card`, `trip-card-scrim` | dashboard trip cards |
-| `trip-hero`, `trip-hero-scrim`, `trip-hero-fallback`, `hero-chip`, `hero-btn` | the trip hero (Home only) |
+| `trip-hero`, `trip-hero-scrim`, `trip-hero-fallback`, `hero-chip` (+ `-solid` / `-dashed`), `hero-btn` | the trip hero (Home only) |
 | `trip-bar` + `trip-bar-pill` / `trip-bar-home`, `trip-block` + `trip-block-home`, and the shared `trip-thumb` / `trip-id-name` / `trip-id-phase` / `trip-id-dot` | the compact trip identity controls — the sticky mobile bar and the desktop sidebar block, both links to Home |
 | `bubble`, `bubble-other`, `msg` (+ `.is-first` / `.is-last` / `.is-own` / `.is-revealed`), `msg-body`, `msg-avatar`, `msg-author-line`, `msg-line`, `msg-time`, `system-row`, `system-line`, `chat-day` | chat |
 | `profile-cover`, `stat-tile`, `avatar-ring` | profiles + avatar stacks |
@@ -75,6 +75,7 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `act-tile`, `banner-gradient`, `mention`, `vibe-chip` | activity tiles, photo-less banners, @mentions, profile tags |
 | `caps-label` | small-caps section label (the generic twin of `sheet-kind`) |
 | `money-figure` (+ `-sm`, `-minor`), `app-card-accent`, `meter` / `meter-fill` (+ `-warning` / `-success` / `-thin`), `card-pill`, `amount-field` / `amount-prefix` / `amount-input`, `preset-chip` | the finances panel and its overlay (the meter is also the trip sidebar's budget glance — one owner for the clamping rule) |
+| `home-grid` + `home-half`, `home-card`, `axis` / `axis-mark` (+ `-funds`) / `axis-key` (+ `-funds`) | the trip Home panel's card grid and its money bar |
 
 Buttons take a `btn-sm` modifier. The full set — including internal sub-parts not
 listed here (`form-sheet-body`, `hero-overlay`, `trip-card-media`, …) — lives in
@@ -86,9 +87,11 @@ class — don't inline hex.
 
 ### The only sanctioned exceptions
 
-1. **Hero chrome** (`.trip-hero-scrim`, `.hero-chip`, `.hero-btn`) is
-   deliberately theme-neutral: it's light text over photography, and reads the
-   same in every theme.
+1. **Hero chrome** (`.trip-hero-scrim`, `.hero-chip` and its `-solid` /
+   `-dashed` variants, `.hero-btn`) is deliberately theme-neutral: it's light
+   text over photography, and reads the same in every theme. `-solid` is the
+   pace chip (a white pill, so the countdown carries), `-dashed` the "add a
+   cover photo" invitation.
 2. **`.btn-sheet` is off the button scale, on purpose.** The detail sheet's
    footer buttons (Edit / Remove, Approve / Edit / Reject) are ~46px tall,
    `1rem`-rounded, and split the footer's width equally — bigger than `.btn` and
@@ -146,7 +149,27 @@ class — don't inline hex.
    `--success` / `--muted`). The older `:color` hex on `VACATION_STATUS_META`
    still drives `vacation_status_badge` and the hero chip, which sit on
    theme-neutral chrome. New surfaces should take the token.
-8. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
+8. **Home's grid is declared in CSS, never with grid utilities.** `.home-grid`
+   is six columns on desktop and one on a phone, and its children span the full
+   row unless they carry `.home-half`. A `lg:col-span-3` utility on a card would
+   outrank the class (see UI_PATTERNS gotchas) and the collapse to one column
+   would stop working. It also sets `grid-auto-flow: dense` on purpose: a wide
+   card that can't fit beside a half card leaves a gap, and dense packing lets a
+   later half card backfill it — which is what keeps a sparse trip from reading
+   as a page full of holes. The visual order can therefore differ from the DOM
+   order by at most "a small card moved up one row"; that is accepted.
+9. **The money bar composes `.meter`, it doesn't replace it.** Home's one-bar
+   money card is `.axis` (a positioned wrapper) around the ordinary
+   `.meter` / `.meter-fill`, plus `.axis-mark` ticks. A tick carries its position
+   as an inline **`--at` custom property**, and insets itself by that same
+   fraction of its own width (`translateX(calc(-1 * var(--at)))`) so a mark at
+   either end tucks inside the track instead of half-overhanging its rounded cap.
+   That transform looks removable and is not — and don't reach for
+   `[style*="left: 100%"]` to special-case the ends, because the view emits a
+   rounded float (`100.0%`) and such a selector silently never fires. The track,
+   the fill and the clamping rule keep their one owner; only the marks are new. `.axis-key` is the mark's twin in the line
+   beneath, so a tick can be named without crowding labels onto the bar.
+10. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
    theme-neutral because they must match the Leaflet pins. They're defined once
    in `:root` and **kept in sync with `MapsHelper`**, which needs the raw values
    server-side to build marker payloads. The detail sheet's `.sheet-tile` reuses

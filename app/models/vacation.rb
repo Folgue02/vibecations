@@ -134,8 +134,11 @@ class Vacation < ApplicationRecord
   end
 
   # ---- Finances ----------------------------------------------------------
+  # A zero target is no target: nothing can be "over" it, it can't be an axis,
+  # and treating it as set made Home say "no target set" while the warnings said
+  # the plan was over budget — on the same screen.
   def budget_set?
-    budget.present?
+    budget.present? && budget.positive?
   end
 
   def stays_total

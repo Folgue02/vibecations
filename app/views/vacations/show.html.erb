@@ -162,6 +162,16 @@
                     <%= @vacation.start_date.strftime("%b %-d") %><% if @vacation.end_date %> – <%= @vacation.end_date.strftime("%b %-d, %Y") %><% end %>
                   <% else %>Dates to be decided<% end %>
                 </span>
+                <%# The pace chip: solid, so the countdown is the loudest thing in
+                    the row. Absent when the phase has no pacing to state yet. %>
+                <%= trip_pace_chip(@trip_home) %>
+                <% if !@vacation.banner_photo.attached? && is_author %>
+                  <%# Only offered to someone who can actually do it. It opens the
+                      trip's ordinary edit form — the same one the pencil opens. %>
+                  <%= link_to edit_vacation_path(@vacation), class: "hero-chip hero-chip-dashed", data: { turbo_frame: "modal" } do %>
+                    <%= icon(:plus, classes: "h-3.5 w-3.5") %> Add a cover photo
+                  <% end %>
+                <% end %>
               </div>
               <% if @vacation.description.present? %>
                 <h1 class="min-w-0">
@@ -195,6 +205,7 @@
     </header>
     <%= render "vacations/phase_cards", vacation: @vacation, is_author: is_author,
           can_manage_lifecycle: can_manage_lifecycle %>
+    <%= render "vacations/home_cards", vacation: @vacation, home: @trip_home %>
     </div><%# /home panel %>
 
     <div class="px-4 sm:px-6 mt-8 space-y-8">

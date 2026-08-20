@@ -27,6 +27,9 @@ people at what they can do next.
   bottom bar keeps its current five.
 - **Home shows, tabs do.** Every widget links into the tab that owns it. No
   editing happens on Home; editing lives in sheets/modals as everywhere else.
+  **Two sanctioned exceptions**, both trip-level acts that no tab owns: the
+  **phase cards** (start/finish/reopen), and the hero's **"Add a cover photo"**
+  chip, which is author-only and appears only while there's no banner.
 - **Landing:** opening a trip lands on Home. A deep link to a tab or an item lands
   on that tab, never redirected.
 - **Countdown and "day 5 of 8" are a chip in the hero**, not their own cards.
@@ -77,7 +80,7 @@ trip-scoped redirect names the tab that owns its action; `tabs_controller` is
 left with switching and `#name` deep links. Home takes no nav row and no
 bottom-bar slot, as decided.
 
-### 2. Home shell + phase blocks
+### 2. Home shell + phase blocks — **2a shipped**, 2b outstanding
 
 The page itself: hero (with the countdown/progress chip), the grid, and the
 per-phase widgets below. Absorbs and deletes `Now` and `Summary`.
@@ -99,6 +102,27 @@ Widgets per phase (five or so visible; sparse variants are a first-class state):
 **Done when:** all four phases render, each with a full and a nearly-empty variant
 (no photo, no budget, two members, nothing scheduled); a trip in its first hour
 does not look broken.
+
+**2a (shell + planning) — ✅ shipped.** The single data object is **`TripHome`**
+(`app/services/trip_home.rb`), a read model built in `TripPage#load_trip_page`
+from the collections it has already loaded — the widgets ask *it*, never the
+database. It sits in `app/services/` beside `VacationWarnings`, the closest
+precedent, rather than in a new directory; it is built **eagerly** on every trip
+page render, because Home's panel ships in the HTML on every tab. Cost is pinned
+by two tests (`test/services/trip_home_test.rb`,
+`test/integration/trip_home_queries_test.rb`).
+
+The layout is `.home-grid` (six columns / one, wide + `.home-half`, dense
+packing) holding the hero's new pace chip and the five planning cards. The money
+bar **composes** the existing `.meter` family and adds only `.axis-mark` — the
+meter could not express marks, but it did not need bending to hold the track.
+The Plan coverage card renders its label, summary and link with a marked slot
+where stage 3's strip goes.
+
+**2b, still to do:** the preplan / on-course / finished widget sets, and
+absorbing the `Now` and `Summary` tabs. Those phases render only the hero and
+the phase controls today. Stage 4's guidance block has no slot on the page yet
+— deliberately not stubbed.
 
 ### 3. Coverage strip
 
@@ -168,5 +192,7 @@ Don't add these back; each was considered and cut.
 
 ## Open
 
-- The design drops **Travel from the Finished tab set**. Not yet confirmed —
-  decide before stage 2.
+Nothing blocking. Settled since: **Travel stays in the Finished tab set** — the
+design dropped it, but removing a tab from a finished trip hides data people
+already entered, and Home's "Who came" summarises travel rather than replacing
+it.

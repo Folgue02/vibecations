@@ -1201,6 +1201,20 @@ input:checked + .vibe-chip {
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
   }
+  /* The pace chip: the one hero chip that is solid rather than glassy, so the
+     countdown reads as the loudest thing in the row. Theme-neutral like the
+     rest of the hero chrome (light text over photography). */
+  .hero-chip-solid {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: rgba(255, 255, 255, 0.94);
+    color: #14161c;
+  }
+  /* The "add a cover photo" invitation, shown only to someone who may edit the
+     trip: an outline, so it reads as a hole to fill rather than a fact. */
+  .hero-chip-dashed {
+    background: rgba(255, 255, 255, 0.06);
+    border-style: dashed;
+  }
   .hero-btn {
     display: inline-flex;
     align-items: center;
@@ -1989,5 +2003,86 @@ input:checked + .vibe-chip {
   .preset-chip span {
     color: var(--muted);
     font-weight: 500;
+  }
+
+  /* ---- Trip home ------------------------------------------------------
+     The Home panel's card grid and the one thing it needs that the finances
+     panel didn't: a bar with marks on its axis. */
+
+  /* Six columns on desktop, one on a phone. Wide cards take the full row,
+     .home-half takes half of it. Declared here rather than with grid utilities
+     because a utility would outrank the class (see UI_PATTERNS gotchas), and
+     `dense` lets a later half-card backfill the gap a wide card leaves — which
+     is what keeps a sparse trip from reading as a page full of holes. */
+  .home-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+  }
+  .home-grid > * {
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 1024px) {
+    .home-grid > .home-half {
+      grid-column: span 3 / span 3;
+    }
+  }
+
+  /* A Home card is a door into the tab that owns it: the whole surface is the
+     link, so it lifts on hover rather than growing a "view more" control. */
+  .home-card {
+    display: block;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .home-card:hover {
+    border-color: color-mix(in oklab, var(--accent) 40%, var(--surface-border));
+    background-color: color-mix(in oklab, var(--accent) 5%, var(--surface));
+  }
+
+  /* The money bar. One axis running to whichever of cost / target / pledged is
+     largest: the plan's cost is the .meter-fill (it moves every time someone
+     adds an activity), the target and the pledged total are marks on the same
+     axis. The track and the fill are the ordinary .meter family — only the
+     marks are new, so the clamping rule still has one owner. */
+  .axis {
+    position: relative;
+  }
+  /* The view sets `--at` to where the mark sits, and the mark shifts itself back
+     by that same fraction of its own width: 0% shifts nothing, 100% shifts a
+     whole width, 50% half. So a mark always sits *inside* the track — at either
+     end it tucks in rather than half-overhanging the rounded cap, which reads as
+     clipped. Don't reach for `[style*="left: 100%"]`: the view emits a rounded
+     float ("100.0%"), so value-matching selectors silently never fire. */
+  .axis-mark {
+    position: absolute;
+    top: -0.25rem;
+    bottom: -0.25rem;
+    left: var(--at);
+    width: 2px;
+    transform: translateX(calc(-1 * var(--at)));
+    border-radius: 9999px;
+    background-color: var(--text);
+  }
+  .axis-mark-funds {
+    background-color: var(--success);
+  }
+  /* The mark's twin in the line beneath, so a tick can be named without
+     crowding labels onto the bar itself. */
+  .axis-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .axis-key::before {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 0.75rem;
+    border-radius: 9999px;
+    background-color: var(--text);
+  }
+  .axis-key-funds::before {
+    background-color: var(--success);
   }
 }

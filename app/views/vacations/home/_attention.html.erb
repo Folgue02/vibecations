@@ -1,0 +1,30 @@
+<%# Home's lead card: the trip's warnings, one row per nudge, grouped by the
+    category they already carry (no severity levels — see TRIP_HOME_PLAN). Each
+    row links into the tab that fixes it, so the card itself isn't a link.
+
+    Rendered only when there *are* warnings — an empty "nothing needs attention"
+    card would be noise, and VacationWarnings#all is empty in preplan by design.
+    Locals: vacation, home. %>
+<section class="app-card app-card-accent p-5 space-y-3" data-home-card="attention">
+  <span class="caps-label">Needs attention · <%= home.warnings.count %></span>
+
+  <ul class="app-divide">
+    <% home.warnings.by_category.each do |category, list| %>
+      <% meta = warning_category_meta(category) %>
+      <% list.each do |warning| %>
+        <li>
+          <%= trip_tab_link_to vacation, meta[:tab], class: "flex items-start gap-3 py-3 transition hover:opacity-80" do %>
+            <span class="mt-0.5 shrink-0 text-app-warning"><%= icon(meta[:icon], classes: "h-5 w-5") %></span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-medium"><%= warning.message %></span>
+              <span class="block text-xs text-app-muted mt-0.5">
+                <%= meta[:label] %> · Open <%= trip_tab_label(meta[:tab]) %>
+              </span>
+            </span>
+            <%= icon(:chevron, classes: "h-4 w-4 mt-1 shrink-0 text-app-muted") %>
+          <% end %>
+        </li>
+      <% end %>
+    <% end %>
+  </ul>
+</section>

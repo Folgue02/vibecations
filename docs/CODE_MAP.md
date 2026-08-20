@@ -40,6 +40,7 @@ changing the file — and keep it true afterwards.
 | `Warnings` / `VacationWarnings` | A reusable collector for soft, informational nudges. Subclass `Warnings`, declare checks with a category. Add a check to surface a new nudge. |
 | `Geocoding` | Provider-agnostic location search. The app never names a provider; swap it in `config/initializers/geocoding.rb` or inject one in a test. |
 | `MentionParser` | Turns typed `@user` / `#event` / `$stay` into canonical `@[user:ID]` markers against a candidate set. |
+| `TripHome` | The read model behind the trip **Home** panel. Handed the collections `load_trip_page` already loaded, it derives cost, funds, the money axis, coverage, suggestions and the pace chip **in Ruby** — no widget fetches for itself. Its only query is the chat teaser's. |
 
 ## Model concerns
 
@@ -98,6 +99,26 @@ the string's shape — a JPY thousands separator is not a decimal point),
 same number uncapped, for prose), and `finance_presets` — the one-tap chip
 values, all computed server-side, so `amount_preset_controller.js` only writes
 what it is handed.
+
+**The Home panel and `TripHome`.** Home's widgets live in
+`app/views/vacations/home/` (`_attention`, `_money`, `_coverage`,
+`_suggestions`, `_chat`), dispatched by `vacations/_home_cards`. They read
+**only** from `@trip_home` — a `TripHome` built in `load_trip_page` from the
+already-loaded events, stays, pledges and warnings. That matters because Home's
+panel **ships in the HTML on every tab** (the tabs controller only unhides it),
+so its cost is paid on every trip page render; `Vacation#cost` / `#funds` ask
+the database on every call, which is why `TripHome` re-derives them instead.
+Two tests hold the line: `test/services/trip_home_test.rb` (the object answers
+every widget's question with zero queries) and
+`test/integration/trip_home_queries_test.rb` (a page-level ceiling, plus "twice
+the itinerary, same count"). **Add a widget by adding a question to `TripHome`,
+not a query to a partial.**
+
+Every card links into its tab through **`VacationsHelper#trip_tab_link_to`**,
+which writes the real `?tab=` URL *and* the `tabs#select` action — so a copied
+link works and a plain click switches panel without a round trip.
+`WarningsHelper::WARNING_CATEGORIES` carries a `tab:` per category, which is how
+each "Needs attention" row knows where its fix lives.
 
 ## The model graph's non-obvious bits
 

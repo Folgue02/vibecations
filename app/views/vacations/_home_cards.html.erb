@@ -1,0 +1,30 @@
+<%# The Home panel's widgets: what's going on with the trip, stated in cards that
+    are each a door into the tab that owns them. Nothing here is editable —
+    "Home shows, tabs do" (the phase cards above are the one sanctioned
+    exception; see TRIP_HOME_PLAN).
+
+    Only the planning phase is built so far. Preplan, on-course and finished keep
+    rendering what they render today until stage 2b.
+
+    Every card reads from one object, `home` (a TripHome), which is handed the
+    collections the controller already loaded — no widget queries for itself.
+    Locals: vacation, home. %>
+<% if vacation.planning? %>
+  <div class="px-4 sm:px-6 mt-8">
+    <div class="home-grid">
+      <%# Order is the design's. Cards with nothing to say are absent rather than
+          empty, and .home-grid packs densely so their gap closes up. %>
+      <% if home.warnings.any? %>
+        <%= render "vacations/home/attention", vacation: vacation, home: home %>
+      <% end %>
+      <%= render "vacations/home/money", vacation: vacation, home: home %>
+      <%= render "vacations/home/coverage", vacation: vacation, home: home %>
+      <% if home.suggestions? %>
+        <%= render "vacations/home/suggestions", vacation: vacation, home: home %>
+      <% end %>
+      <% if home.recent_messages.any? %>
+        <%= render "vacations/home/chat", vacation: vacation, home: home %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

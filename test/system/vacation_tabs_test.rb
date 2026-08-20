@@ -32,6 +32,21 @@ class VacationTabsTest < ApplicationSystemTestCase
     assert_no_selector "[data-tabs-target='panel'][data-tab-name='stays']", visible: true
   end
 
+  # Home's cards are real ?tab= links, so a copied URL and a middle click both
+  # work — but a plain click is taken by the tabs controller and switches panel
+  # in place, with no round trip and no hero reload.
+  test "a Home card opens its tab without leaving the page" do
+    visit vacation_path(@beach)
+    page.execute_script("window.__stayedPut = true")
+
+    find("[data-home-card='coverage']").click
+
+    assert_selector "[data-tabs-target='panel'][data-tab-name='stays']", visible: true
+    assert_no_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
+    assert page.evaluate_script("window.__stayedPut === true"), "the card navigated instead of switching"
+    assert_includes page.current_url, "tab=stays"
+  end
+
   test "the sidebar trip block links back to Home and marks itself active there" do
     visit vacation_path(@beach)
     assert_selector ".trip-block.tab-active", text: @beach.name

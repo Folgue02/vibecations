@@ -1,15 +1,17 @@
 module WarningsHelper
+  # `tab` is the trip panel that *fixes* this kind of warning — Home's "Needs
+  # attention" card sends each row there (see vacations/home/_attention).
   WARNING_CATEGORIES = {
-    stays: { label: "Stays", icon: :home },
-    budget: { label: "Budget", icon: :money },
-    funding: { label: "Funding", icon: :money },
-    reactions: { label: "Reactions", icon: :bolt },
-    schedule: { label: "Schedule", icon: :calendar },
-    dates: { label: "Trip dates", icon: :calendar }
+    stays: { label: "Stays", icon: :home, tab: "stays" },
+    budget: { label: "Budget", icon: :money, tab: "finances" },
+    funding: { label: "Funding", icon: :money, tab: "finances" },
+    reactions: { label: "Reactions", icon: :bolt, tab: "events" },
+    schedule: { label: "Schedule", icon: :calendar, tab: "events" },
+    dates: { label: "Trip dates", icon: :calendar, tab: "events" }
   }.freeze
 
   def warning_category_meta(category)
-    WARNING_CATEGORIES.fetch(category, { label: category.to_s.humanize, icon: :warning })
+    WARNING_CATEGORIES.fetch(category, { label: category.to_s.humanize, icon: :warning, tab: "home" })
   end
 
   # A red "Outside trip dates" chip with a warning sign and an explanatory hover,

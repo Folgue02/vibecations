@@ -1,0 +1,36 @@
+<%# Plan coverage: how much of the trip actually has a bed and something to do.
+    Nights come from confirmed stays; "days with nothing on them" counts any
+    confirmed, dated item — places included, so this line agrees with what the
+    Events tab shows for the same day.
+
+    The two-track coverage strip lands here in **stage 3** (see TRIP_HOME_PLAN);
+    the slot below is where it goes. Until then this is the label, the summary
+    line and the door into Stays. Locals: vacation, home. %>
+<%= trip_tab_link_to vacation, "stays", class: "home-card app-card p-5 space-y-3", data: { home_card: "coverage" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Plan coverage</span>
+    <span class="text-xs text-app-muted shrink-0 inline-flex items-center gap-1">
+      Open Stays <%= icon(:chevron, classes: "h-3.5 w-3.5") %>
+    </span>
+  </span>
+
+  <span class="block text-sm">
+    <% if !home.coverage_known? %>
+      <span class="text-app-muted">This trip has no end date yet, so its nights and days can't be counted.</span>
+    <% elsif home.fully_covered? %>
+      Every night has a place to stay, and every day has something on it.
+    <% else %>
+      <% parts = [] %>
+      <% if (n = home.uncovered_nights.size).positive? %>
+        <% parts << "#{pluralize(n, "night")} uncovered" %>
+      <% end %>
+      <% if (d = home.empty_days.size).positive? %>
+        <% parts << "#{pluralize(d, "day")} with nothing on #{d == 1 ? "it" : "them"}" %>
+      <% end %>
+      <%= parts.join(" · ") %>
+    <% end %>
+  </span>
+
+  <%# ---- STAGE 3 SLOT: the two-track coverage strip goes here. ---- %>
+  <span class="block" data-coverage-strip-slot></span>
+<% end %>

@@ -7,8 +7,10 @@
 # param, no extra request. `load_trip_page` is the half that fills in every ivar
 # vacations/show reads.
 #
-# The preplan branch returns early, exactly as vacations#show did: a trip that
-# hasn't been dated yet has no events, stays or travel plans to load.
+# The preplan branch loads nothing itinerary-shaped, exactly as vacations#show
+# did: a trip that hasn't been dated yet has no events, stays or travel plans.
+# Either way it ends by building @trip_home (see TripHome), the single object
+# the Home panel's widgets read from.
 module TripPage
   extend ActiveSupport::Concern
 
@@ -78,15 +80,24 @@ module TripPage
     if @vacation.preplan?
       @date_proposals = @vacation.date_proposals.includes(:proposed_by, votes: :user).order(:start_date)
       @visions = @vacation.visions.includes(:proposed_by, votes: :user).order(:created_at)
-      return
+    else
+      @events = @vacation.events
+                         .includes(:suggested_by, :children, :parent, :cost_lines, reactions: { user: { avatar_attachment: :blob } })
+                         .order(Arel.sql("starts_at IS NULL, starts_at ASC"))
+      @stays = @vacation.stays
+                        .includes(:suggested_by, { photos_attachments: :blob }, { cover_photo_attachment: :blob },
+                                  reactions: { user: { avatar_attachment: :blob } })
+                        .order(:start_date)
+      @travel_plans = @vacation.travel_plans.includes(user: { avatar_attachment: :blob }).order(:arrival_on)
+      @vacation.cost_lines.load # the trip's own general lines — TripHome sums them in Ruby
     end
 
-    @events = @vacation.events
-                       .includes(:suggested_by, :children, :parent, :cost_lines, reactions: { user: { avatar_attachment: :blob } })
-                       .order(Arel.sql("starts_at IS NULL, starts_at ASC"))
-    @stays = @vacation.stays
-                      .includes(:suggested_by, { photos_attachments: :blob }, reactions: { user: { avatar_attachment: :blob } })
-                      .order(:start_date)
-    @travel_plans = @vacation.travel_plans.includes(user: { avatar_attachment: :blob }).order(:arrival_on)
+    # The Home panel ships in the HTML on *every* tab (the tabs controller only
+    # unhides it), so this is built for every trip page render. It re-derives
+    # what it can from the collections above rather than asking again — see
+    # TripHome.
+    @trip_home = TripHome.new(vacation: @vacation, user: current_user, warnings: @warnings,
+                              events: @events || [], stays: @stays || [], pledges: @pledges,
+                              conversation: @general_conversation, chat_unread: @chat_unread)
   end
 end

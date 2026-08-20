@@ -1,0 +1,57 @@
+<%# Money: one bar, not two. The target is the axis, the plan's cost is the fill
+    (it moves every time someone adds an activity, so it takes the headline
+    figure), and the target and the pledged total are marks on the same axis —
+    which runs to whichever of the three is largest, so an overshooting plan
+    pushes the target mark inward instead of pinning it at the end.
+
+    Four states: no target (no axis, just the figure and — only for someone who
+    may set one — a prompt), no pledges (fill + target mark), pledged (both
+    marks), over target (figure and fill in the warning tone).
+    The breakdown stays in Finances, which the whole card links to.
+    Locals: vacation, home. %>
+<% target = home.target? %>
+<%= trip_tab_link_to vacation, "finances", class: "home-card home-half app-card p-5 space-y-3", data: { home_card: "money" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Money</span>
+    <span class="text-xs shrink-0 <%= home.over_target? ? "text-app-warning" : "text-app-muted" %>">
+      <%= target ? "of #{money(home.budget)} target" : "No target set" %>
+    </span>
+  </span>
+
+  <%# money_figure carries its own display size — never pair it with a text-size
+      utility (utilities outrank the component layer). A colour utility is fine. %>
+  <span class="block <%= "text-app-warning" if home.over_target? %>">
+    <%= money_figure(home.cost) %>
+  </span>
+
+  <% if target %>
+    <span class="axis block">
+      <span class="meter block">
+        <span class="meter-fill block <%= "meter-warning" if home.over_target? %>"
+              style="width: <%= home.axis_pct(home.cost) %>%"></span>
+      </span>
+      <span class="axis-mark" style="--at: <%= home.axis_pct(home.budget) %>%"
+            title="<%= money(home.budget) %> target"></span>
+      <% if home.pledged? %>
+        <span class="axis-mark axis-mark-funds" style="--at: <%= home.axis_pct(home.funds) %>%"
+              title="<%= money(home.funds) %> pledged"></span>
+      <% end %>
+    </span>
+
+    <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-app-muted">
+      <span class="axis-key"><%= money(home.budget) %> target</span>
+      <% if home.pledged? %>
+        <span class="axis-key axis-key-funds"><%= money(home.funds) %> pledged</span>
+      <% end %>
+      <span class="<%= "text-app-warning" if home.over_target? %>">
+        <%= home.over_target? ? "#{money(home.cost - home.budget)} over" : "#{money(home.budget - home.cost)} left" %>
+      </span>
+    </span>
+  <% else %>
+    <%# No target, so no axis. Only someone who may set one is invited to. %>
+    <span class="block text-sm text-app-muted">
+      <% if home.pledged? %><%= money(home.funds) %> pledged. <% end %>
+      <%= vacation.manages_finances?(current_user) ? "Set a target to measure the plan against." : "No budget target yet." %>
+    </span>
+  <% end %>
+<% end %>

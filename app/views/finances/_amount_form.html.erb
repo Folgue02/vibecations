@@ -13,7 +13,11 @@
     A brand-new pledge starts empty so the placeholder shows: Pledge#amount
     defaults to 0, which would otherwise render as a real, dark "0". A rejected
     one keeps what was typed, next to the error. %>
-<% current = budget ? vacation.budget : (pledge.persisted? || pledge.errors.any? ? pledge.amount : nil) %>
+<%# A zero budget is no target (Vacation#budget_set?), so the field starts blank
+    rather than showing a 0 the card behind it calls "No target set" — the same
+    reasoning that keeps a brand-new pledge blank. %>
+<% current = budget ? (vacation.budget_set? ? vacation.budget : nil)
+                    : (pledge.persisted? || pledge.errors.any? ? pledge.amount : nil) %>
 <% current = current.to_i if current && current == current.to_i %>
 <% form_args = if budget
      { model: vacation, url: vacation_budget_path(vacation), method: :patch }

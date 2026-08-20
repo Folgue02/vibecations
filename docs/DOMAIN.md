@@ -81,12 +81,54 @@ being underway, to finished.
   and a **membership change returns you to the page you were on**, since the
   roster is a panel on mobile and the side rail on desktop.
 - **Home carries the full-bleed hero banner** (banner photo or an accent
-  gradient) holding the status/date pills, title, description and member
-  avatar-stack; its only chrome is the top-right action row (warnings, and
-  Settings/Edit for the author) — getting back to the trip list is the top bar's
-  job. On desktop the description sits permanently under the title; on
-  mobile it's hidden until you **tap the title**, which unfurls it inside the
-  banner (scrollable) and tucks the avatars away. No other panel shows the hero.
+  gradient) holding the status/date pills, a **pace chip**, the title,
+  description and member avatar-stack; its only chrome is the top-right action
+  row (warnings, and Settings/Edit for the author) — getting back to the trip
+  list is the top bar's job. On desktop the description sits permanently under
+  the title; on mobile it's hidden until you **tap the title**, which unfurls it
+  inside the banner (scrollable) and tucks the avatars away. No other panel shows
+  the hero.
+  - The **pace chip** is solid rather than glassy, so the countdown is the
+    loudest thing in the chip row. While planning it reads *"6 days to go"* /
+    *"1 day to go"* / *"Starts today"* / *"Start date passed"*. The other phases
+    don't state a pace yet.
+  - A trip with **no banner photo** offers **"+ Add a cover photo"** as a dashed
+    chip beside them — only to someone who may edit the trip, and it just opens
+    the trip's ordinary edit form.
+- **Home states what's going on with the trip**, in a grid of cards below the
+  hero — six columns on desktop, one on a phone; the wide cards take a full row.
+  **Every card is a door into the tab that owns it**: the whole card is a link
+  and nothing on Home is editable. A card with nothing to say is **absent**, not
+  empty, so a brand-new trip reads as calm rather than broken. During
+  **planning** the cards are:
+  1. **Needs attention** — the trip's warnings, one row per nudge, grouped by
+     the category they already carry (there are no severity levels). Each row
+     links into the tab that fixes it. Absent when nothing is wrong — which is
+     always the case in preplan, where there are no warnings by design.
+  2. **Money** — **one bar, not two**. The target is the axis, the plan's Cost is
+     the fill (it takes the headline figure, because it moves whenever someone
+     adds an activity), and the target and the pledged total are **marks** on the
+     same axis. The axis runs to whichever of the three is largest, so an
+     overshooting plan pushes the target mark inward rather than pinning it at
+     the end. With no target there is no axis at all — just the figure, and an
+     invitation to set one shown only to someone who may. Over target, the figure
+     and the fill take the warning tone. Links to Finances, which keeps the
+     breakdown.
+  3. **Plan coverage** — how many trip nights no confirmed stay covers, and how
+     many days have **nothing on them**. Any confirmed, dated item counts,
+     places included: a place on the itinerary is something planned for that day,
+     and counting only activities made this line disagree with what the Events
+     tab shows for the same day. An open-ended trip says its coverage can't be
+     counted. Links to Stays.
+  4. **Suggestions** — role-dependent, and absent when that person has nothing.
+     Someone who approves sees everything waiting on **them**; everyone else sees
+     their own proposals and what they're waiting for.
+  5. **Chat** — the last messages of the General channel with their author and a
+     relative time, plus the unread count across every channel. System log lines
+     are left out, exactly as they're left out of unread counts.
+
+  Preplan, on-course and finished trips keep their existing Home (hero + phase
+  controls) until their own widgets land.
 - **Home is also where the trip's phase is changed**: the preplan "Start
   planning" card and the lifecycle prompts ("The start date has arrived — ready
   to begin the trip?", "…wrap it up?", "Reopen it…") sit under the hero, and
@@ -469,7 +511,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - The trip's money is framed as three numbers: **Cost** (what the plan costs,
   above), **Budget** (the optional target the author/guides set — the `budget`
   column), and **Funds** (what members have pledged). `over_budget?`/
-  `budget_remaining` compare cost to the budget.
+  `budget_remaining` compare cost to the budget. **A zero budget counts as no
+  target** (`budget_set?` requires a positive amount): nothing can be "over" it
+  and it can't be an axis, so the budget and funding warnings, the sidebar meter
+  and Home's money axis all treat it as unset rather than as a target of nothing.
 - **Pledges** (`Pledge`, one per user) are what each member will put toward the
   trip — the shared pot. **Funds** (`funds`) is their sum. A pledge is a plain
   **amount in the trip's currency**, made and changed in an overlay opened from

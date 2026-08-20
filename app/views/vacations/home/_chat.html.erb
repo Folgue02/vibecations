@@ -1,0 +1,36 @@
+<%# The chat teaser: the tail of the trip's General channel, plus an unread
+    count across every channel (the same number the Chat nav row badges).
+    System log lines are left out for the same reason they never mark a channel
+    unread — they're a record of what happened, not something anyone said.
+    Previews are plain text: an <a> inside this card's <a> would be invalid and
+    would swallow the click. Locals: vacation, home. %>
+<%= trip_tab_link_to vacation, "chat", class: "home-card home-half app-card p-5 space-y-3", data: { home_card: "chat" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Chat</span>
+    <% if home.unread_count.positive? %>
+      <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none shrink-0">
+        <%= home.unread_count %> unread
+      </span>
+    <% end %>
+  </span>
+
+  <%# No empty branch: _home_cards only renders this card when there is something
+      to show, because a card whose content is "there is no content" is exactly
+      what Home must never do. %>
+  <ul class="space-y-3">
+      <% home.recent_messages.each do |message| %>
+        <li class="flex items-start gap-2.5">
+          <%= user_avatar(message.user, classes: "h-7 w-7 text-[10px] mt-0.5") %>
+          <span class="min-w-0 flex-1">
+            <span class="flex items-baseline gap-2">
+              <span class="text-sm font-medium truncate"><%= message.user.display_name %></span>
+              <span class="text-xs text-app-muted shrink-0"><%= time_ago_in_words(message.created_at) %> ago</span>
+            </span>
+            <%# No `block` here: it overrides line-clamp's own display:-webkit-box and the
+                clamp silently stops working, which turns one long message into a 490px card. %>
+            <span class="text-sm text-app-muted line-clamp-2"><%= message_preview(message) %></span>
+          </span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

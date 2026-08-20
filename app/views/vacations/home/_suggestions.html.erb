@@ -1,0 +1,36 @@
+<%# Suggestions, seen from where the reader stands. Someone who approves
+    (manages_events?) sees what's waiting on **them**; everyone else sees their
+    own proposals and what they're waiting for. Absent when that person has
+    nothing either way, so a tourist is never shown a queue they can't clear.
+    Locals: vacation, home. %>
+<% approver = home.approver? %>
+<% shown = home.suggestions.first(TripHome::SUGGESTION_PREVIEW) %>
+<% rest = home.suggestions.size - shown.size %>
+<%= trip_tab_link_to vacation, home.suggestions_tab, class: "home-card home-half app-card p-5 space-y-3", data: { home_card: "suggestions" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label min-w-0 truncate">Suggestions</span>
+    <span class="text-xs text-app-muted shrink-0">
+      <%= approver ? "waiting on you" : "waiting on the guides" %>
+    </span>
+  </span>
+
+  <span class="block font-display text-2xl font-bold"><%= home.suggestions.size %></span>
+
+  <ul class="app-divide">
+    <% shown.each do |item| %>
+      <li class="flex items-center gap-2.5 py-2">
+        <%= user_avatar(item.suggested_by, classes: "h-7 w-7 text-[10px]") if item.suggested_by %>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium truncate"><%= item.name %></span>
+          <span class="block text-xs text-app-muted truncate">
+            <%= item.is_a?(Stay) ? "Stay" : item.kind.capitalize %><% if approver && item.suggested_by %> · <%= item.suggested_by.display_name %><% end %>
+          </span>
+        </span>
+      </li>
+    <% end %>
+  </ul>
+
+  <% if rest.positive? %>
+    <span class="block text-xs text-app-muted">and <%= rest %> more</span>
+  <% end %>
+<% end %>
