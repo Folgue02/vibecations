@@ -1,20 +1,22 @@
 <%# Plan coverage: how much of the trip actually has a bed and something to do.
     Nights come from confirmed stays; "days with nothing on them" counts any
     confirmed, dated item — places included, so this line agrees with what the
-    Events tab shows for the same day.
+    Events tab shows for the same day, and with the strip below it.
 
-    The two-track coverage strip lands here in **stage 3** (see TRIP_HOME_PLAN);
-    the slot below is where it goes. Until then this is the label, the summary
-    line and the door into Stays. Locals: vacation, home. %>
-<%= trip_tab_link_to vacation, "stays", class: "home-card app-card p-5 space-y-3", data: { home_card: "coverage" } do %>
-  <span class="flex items-baseline justify-between gap-3">
+    **This is the one Home card that is not itself a link.** The strip is a row
+    of buttons — a day you can select — and interactive controls cannot live
+    inside an anchor. The door into Stays is therefore the explicit chip in the
+    header rather than the whole surface. Don't "fix" it back to
+    trip_tab_link_to. Locals: vacation, home. %>
+<div class="home-card app-card p-5 space-y-3" data-home-card="coverage">
+  <div class="flex items-baseline justify-between gap-3">
     <span class="caps-label">Plan coverage</span>
-    <span class="text-xs text-app-muted shrink-0 inline-flex items-center gap-1">
+    <%= trip_tab_link_to vacation, "stays", class: "text-xs text-app-muted shrink-0 inline-flex items-center gap-1" do %>
       Open Stays <%= icon(:chevron, classes: "h-3.5 w-3.5") %>
-    </span>
-  </span>
+    <% end %>
+  </div>
 
-  <span class="block text-sm">
+  <p class="text-sm">
     <% if !home.coverage_known? %>
       <span class="text-app-muted">This trip has no end date yet, so its nights and days can't be counted.</span>
     <% elsif home.fully_covered? %>
@@ -29,8 +31,13 @@
       <% end %>
       <%= parts.join(" · ") %>
     <% end %>
-  </span>
+  </p>
 
-  <%# ---- STAGE 3 SLOT: the two-track coverage strip goes here. ---- %>
-  <span class="block" data-coverage-strip-slot></span>
-<% end %>
+  <%# The picture of the sentence above. An open-ended or undated trip has no
+      span to draw, and the line already says so. %>
+  <% if home.coverage_strip? %>
+    <div data-coverage-strip-slot>
+      <%= render "vacations/coverage_strip", vacation: vacation, home: home, scope: "home", frame: nil %>
+    </div>
+  <% end %>
+</div>

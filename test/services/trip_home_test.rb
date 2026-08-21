@@ -108,6 +108,127 @@ class TripHomeTest < ActiveSupport::TestCase
     assert_empty home.empty_days
   end
 
+  # ---- The coverage strip -----------------------------------------------
+
+  test "each day carries its night state, and the last day needs none" do
+    # Aug 1–8. A stay covering the nights of Aug 1 and Aug 2 only.
+    @vacation.stays.create!(name: "Villa", start_date: @vacation.start_date,
+                            end_date: @vacation.start_date + 2)
+
+    days = build.coverage_days
+    assert_equal 8, days.size
+    assert_equal [ :covered, :covered ], days.first(2).map(&:night)
+    assert_equal "Villa", days.first.stay.name
+    assert_equal [ :uncovered ] * 5, days[2..6].map(&:night)
+    assert_nil days[2].stay
+    # The check-out day is the trip's last: no night starts on it.
+    assert_equal :none, days.last.night
+  end
+
+  test "a suggested stay covers nothing and a suggested event plans nothing" do
+    @vacation.events.destroy_all
+    @vacation.stays.create!(name: "Maybe villa", start_date: @vacation.start_date,
+                            end_date: @vacation.start_date + 2,
+                            suggested_by: @bob, status: :suggested)
+    @vacation.events.create!(name: "Maybe museum", kind: :activity, all_day: true,
+                             starts_at: @vacation.start_date,
+                             suggested_by: @bob, status: :suggested)
+
+    day = build.coverage_days.first
+    assert_equal :uncovered, day.night
+    assert_empty day.items
+  end
+
+  test "a stay reaching outside the trip only covers the nights the strip draws" do
+    # A stay can only escape the trip's range by the trip shrinking under it,
+    # which is exactly how such a row appears in real data.
+    @vacation.stays.create!(name: "Long villa", start_date: @vacation.start_date,
+                            end_date: @vacation.end_date)
+    @vacation.update!(start_date: @vacation.start_date + 1, end_date: @vacation.end_date - 1)
+
+    days = build.coverage_days
+    assert_equal 6, days.size
+    assert_equal [ :covered ] * 5, days.first(5).map(&:night)
+    assert_equal :none, days.last.night
+  end
+
+  test "a multi-day item is on every day it spans, all-day items first" do
+    @vacation.events.destroy_all
+    @vacation.events.create!(name: "Coast leg", kind: :place, all_day: true,
+                             starts_at: @vacation.start_date, ends_at: @vacation.start_date + 2)
+    @vacation.events.create!(name: "Lunch", kind: :activity,
+                             starts_at: Time.zone.parse("#{@vacation.start_date} 13:00"))
+
+    days = build.coverage_days
+    assert_equal %w[Coast\ leg Lunch], days[0].items.map(&:name)
+    assert_equal %w[Coast\ leg], days[2].items.map(&:name)
+    assert_empty days[3].items
+    assert_equal "All day", build.coverage_time_label(days[0].items.first)
+    assert_equal "13:00", build.coverage_time_label(days[0].items.last)
+  end
+
+  test "the dots stop counting at three" do
+    @vacation.events.destroy_all
+    6.times { |i| activity("Thing #{i}", @vacation.start_date, "#{9 + i}:00", nil) }
+
+    day = build.coverage_days.first
+    assert_equal 6, day.items.size
+    assert_equal TripHome::COVERAGE_DOTS, build.coverage_dots(day)
+    assert_equal 0, build.coverage_dots(build.coverage_days.last)
+  end
+
+  test "density switches at its boundaries, and only the dense strip breaks weeks" do
+    { 1 => :roomy, 12 => :roomy, 13 => :tight, 20 => :tight, 21 => :dense, 60 => :dense }
+      .each do |days, density|
+      @vacation.update!(end_date: @vacation.start_date + days - 1)
+      home = build
+      assert_equal days, home.coverage_days.size
+      assert_equal density, home.coverage_density, "#{days} days should be #{density}"
+      assert_equal (density == :dense), home.coverage_weeks?
+    end
+  end
+
+  test "a one-day trip is one column with no night to cover" do
+    @vacation.update!(end_date: @vacation.start_date)
+    days = build.coverage_days
+    assert_equal 1, days.size
+    assert_equal :none, days.first.night
+  end
+
+  test "a trip with no dates has no strip at all" do
+    idea = Vacation.create!(name: "Idea", author: @alice, status: :preplan)
+    home = TripHome.new(vacation: idea, user: @alice, warnings: VacationWarnings.new(idea))
+    assert_not home.coverage_strip?
+    assert_empty home.coverage_days
+  end
+
+  test "an open-ended trip has no strip either" do
+    @vacation.update!(end_date: nil)
+    assert_not build.coverage_strip?
+  end
+
+  test "a dense strip spaces its weeks and rules its months on the same grid" do
+    # Aug 1 2026 is a Saturday, so the first week break falls after day 2.
+    @vacation.update!(start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 9, 29))
+    home = build
+
+    tracks = home.coverage_columns.split(" ")
+    assert_includes tracks, TripHome::COVERAGE_WEEK_GAP
+    # Day 3 sits past the first spacer.
+    assert_equal [ 1, 2, 4 ], home.coverage_days.first(3).map(&:column)
+
+    months = home.coverage_months
+    assert_equal %w[Aug Sep], months.map { |m| m[:label] }
+    assert_equal 1, months.first[:from]
+    assert_equal months.first[:to], months.last[:from]
+    assert_equal home.coverage_days.last.column + 1, months.last[:to]
+  end
+
+  test "a roomy strip is a plain equal-column grid" do
+    assert_equal "repeat(8, minmax(0, 1fr))", build.coverage_columns
+    assert_equal (1..8).to_a, build.coverage_days.map(&:column)
+  end
+
   # ---- Suggestions ------------------------------------------------------
 
   test "an approver sees everything waiting, a tourist only their own" do
@@ -400,6 +521,9 @@ class TripHomeTest < ActiveSupport::TestCase
       home.axis_pct(home.cost)
       home.uncovered_nights
       home.empty_days
+      home.coverage_days
+      home.coverage_columns
+      home.coverage_months
       home.suggestions
       home.pace_label
       # ---- stage 2b's questions, on the same terms ----

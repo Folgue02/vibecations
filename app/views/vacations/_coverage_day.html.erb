@@ -1,0 +1,57 @@
+<%# One day of the coverage strip, spelled out: the date, the night's stay, and
+    what is planned. Rendered once per day into the panel below the strip; the
+    hover pop is a clone of this same node, so there is one copy of the wording.
+
+    Locals: vacation, home, day (a TripHome::CoverageDay), frame (see
+    vacations/_coverage_strip). %>
+<p class="cov-date"><%= day.date.strftime("%A, %-d %b") %> <span class="text-app-muted">· day <%= day.number %></span></p>
+
+<p class="cov-stay is-<%= day.night %>">
+  <% case day.night %>
+  <% when :covered %>
+    <%= icon(:home, classes: "h-3.5 w-3.5 shrink-0") %>
+    <% if frame.present? %>
+      <%= link_to day.stay.name, stay_path(day.stay), class: "cov-link", data: { turbo_frame: frame } %>
+    <% else %>
+      <%= link_to day.stay.name, stay_path(day.stay), class: "cov-link" %>
+    <% end %>
+  <% when :uncovered %>
+    <%= icon(:warning, classes: "h-3.5 w-3.5 shrink-0") %>
+    <span>No stay booked for this night</span>
+  <% else %>
+    <%= icon(:calendar, classes: "h-3.5 w-3.5 shrink-0") %>
+    <span>Last day — no night needed</span>
+  <% end %>
+</p>
+
+<% if day.items.any? %>
+  <ul class="cov-items">
+    <% home.coverage_listed(day).each do |event| %>
+      <li>
+        <span class="cov-time"><%= home.coverage_time_label(event) %></span>
+        <span class="cov-emoji" aria-hidden="true"><%= event.display_emoji %></span>
+        <%# On Home this is a plain link: a full navigation to /events/:id lands
+            on the Events tab with the sheet open, which is where the item is
+            owned. On the Events tab the same link opens the sheet in place. %>
+        <% if frame.present? %>
+          <%= link_to event.name, event_path(event), class: "cov-link", data: { turbo_frame: frame } %>
+        <% else %>
+          <%= link_to event.name, event_path(event), class: "cov-link" %>
+        <% end %>
+      </li>
+    <% end %>
+    <% if (rest = home.coverage_unlisted(day)).positive? %>
+      <li class="cov-more"><%= trip_tab_link_to vacation, "events", class: "cov-link" do %>
+        and <%= pluralize(rest, "more") %>
+      <% end %></li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="cov-empty">
+    <% if frame.present? %>
+      Nothing planned.
+    <% else %>
+      <%= trip_tab_link_to vacation, "events", class: "cov-link" do %>Nothing planned — open Events<% end %>
+    <% end %>
+  </p>
+<% end %>

@@ -450,6 +450,25 @@ the map and `maps/_directions_buttons` behind its location line
   with 23 cached; the same render repeated reports 3 once `cached` is filtered.)
   Count everything except `payload[:name] in %w[SCHEMA TRANSACTION]`, and be
   aware which render you are measuring.
+- **A cloned popover is a second *visible* copy of everything inside it.** The
+  coverage strip's hover pop is a `cloneNode` of the day's row, so while it is up
+  the page can hold two visible links reading "Harbour walk", pointing at markup
+  you never wrote twice. `inert` + `aria-hidden` on the pop fix that for
+  assistive tech but not for Capybara, whose visibility check is CSS-only. Two
+  distinct traps, both measured:
+  - **Ambiguity.** Selecting a day dismisses the pop, so clicking a column is
+    *not* enough to produce it. What is: the panel open on one day while you
+    hover another that shares a multi-day item — then that item's link really is
+    on screen twice. Scope the click (`within(".cov-panel") { … }`).
+  - **The clone isn't clickable.** `.cov-pop` is `pointer-events: none`, so
+    hovering and then clicking the link you can see raises
+    `ElementClickInterceptedError`. The visible copy is the decoration; the real
+    control is in the panel below.
+- **A legend that reuses the real component classes counts itself.** The
+  strip's key is deliberately built from `.cov-night.is-covered` and friends, so
+  it can never drift from what the strip draws — which means
+  `assert_select ".cov-night.is-covered", 2` finds three. Scope state
+  assertions to `.cov-strip`.
 - **`evaluate_script` doesn't wait; Capybara's matchers do.** Sampling
   `innerText` right after an action that re-renders a panel can land in the frame
   after the element is un-hidden but before it has laid out, and read `""` — an

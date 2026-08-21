@@ -1,0 +1,82 @@
+<%# The coverage strip: one column per trip day, two stacked tracks.
+
+    The thin bar is the night *starting* that day — solid when a confirmed stay
+    covers it, a dashed hole in the danger tone when nothing does, and a quiet
+    neutral fill on the last day, which needs no night. The taller block is what
+    is planned: filled with up to three dots when the day has confirmed, dated
+    items, an empty dashed outline when it has none. A gap in the plan is meant
+    to be a *shape* you notice before you read anything.
+
+    Hover (or keyboard focus) pops the day's contents above its column; a click
+    selects the day and opens the same contents in the panel below, which is
+    what makes several items per day reachable on a phone, where there is no
+    hover. Both are the `coverage` Stimulus controller — the pop is a clone of
+    the panel's own row, so a day's markup is rendered exactly once.
+
+    Locals:
+      vacation — the trip
+      home     — the TripHome read model
+      scope    — "home" | "events"; only used to keep ids unique on a page that
+                 renders the strip twice
+      frame    — the Turbo frame an item row targets. "modal" on the Events tab,
+                 where a sheet over the itinerary is the established pattern;
+                 nil on Home, where a full navigation is what lands you on the
+                 Events tab with the sheet open ("Home shows, tabs do"). %>
+<% panel_id = "coverage-panel-#{scope}-#{vacation.id}" %>
+<div class="cov" data-controller="coverage" data-cov-density="<%= home.coverage_density %>">
+  <div class="cov-wrap">
+    <%# A toolbar with a roving tabindex, not sixty tab stops: the strip is one
+        stop, and the arrow keys walk the days inside it. %>
+    <div class="cov-strip" role="toolbar" aria-orientation="horizontal"
+         aria-label="Coverage, day by day" data-action="keydown->coverage#walk"
+         style="grid-template-columns: <%= home.coverage_columns %>">
+      <% home.coverage_days.each do |day| %>
+        <button type="button" class="cov-day" style="grid-column: <%= day.column %>"
+                data-coverage-target="day" data-day="<%= day.number %>"
+                tabindex="<%= day.number == 1 ? 0 : -1 %>"
+                aria-pressed="false" aria-controls="<%= panel_id %>"
+                aria-label="<%= coverage_day_summary(day) %>"
+                data-action="coverage#select mouseenter->coverage#peek mouseleave->coverage#unpeek focus->coverage#peek blur->coverage#unpeek">
+          <span class="cov-night is-<%= day.night %>"></span>
+          <span class="cov-act <%= "is-filled" if day.items.any? %>">
+            <% home.coverage_dots(day).times do %><span class="cov-dot"></span><% end %>
+          </span>
+          <span class="cov-num"><%= day.number %></span>
+        </button>
+      <% end %>
+
+      <%# The month rule shares the day grid, so a month always covers exactly
+          its own tracks — including the spacers that open between weeks. %>
+      <% if home.coverage_weeks? %>
+        <% home.coverage_months.each do |month| %>
+          <span class="cov-month" style="grid-column: <%= month[:from] %> / <%= month[:to] %>">
+            <span><%= month[:label] %></span>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+
+    <%# Filled by the controller with a clone of the hovered day's row. Purely
+        visual: the column's own aria-label carries the same facts. %>
+    <div class="cov-pop" data-coverage-target="pop" aria-hidden="true" inert hidden></div>
+  </div>
+
+  <ul class="cov-legend">
+    <li class="cov-key"><span class="cov-swatch cov-night is-covered"></span>Night covered</li>
+    <li class="cov-key"><span class="cov-swatch cov-night is-uncovered"></span>No stay</li>
+    <li class="cov-key"><span class="cov-swatch cov-act is-filled"></span>Has activities</li>
+    <li class="cov-key"><span class="cov-swatch cov-act"></span>Empty day</li>
+  </ul>
+
+  <div class="cov-panel" id="<%= panel_id %>" data-coverage-target="panel" hidden>
+    <button type="button" class="icon-btn cov-close h-7 w-7" data-action="coverage#close"
+            aria-label="Close day details" title="Close">
+      <%= icon(:x, classes: "h-4 w-4") %>
+    </button>
+    <% home.coverage_days.each do |day| %>
+      <div class="cov-detail" data-coverage-target="detail" data-day="<%= day.number %>" hidden>
+        <%= render "vacations/coverage_day", vacation: vacation, home: home, day: day, frame: frame %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -148,7 +148,7 @@ Right now simply isn't there when nothing is underway.
 Stage 4's guidance block still has no slot on the page — deliberately not
 stubbed.
 
-### 3. Coverage strip
+### 3. Coverage strip — ✅ shipped
 
 Two stacked tracks per day — a thin night bar and a taller activity block.
 Presence is filled, absence is a dashed hole, so a gap is a shape before it is a
@@ -160,6 +160,35 @@ Desktop hovers a segment to reveal the day. **Touch has no hover:** tapping
 several activities per day reachable. Selection persists.
 
 Goes on Home **and** Events.
+
+Landed as **one** partial (`vacations/_coverage_strip` + `_coverage_day`)
+rendered twice off the same `TripHome`, differing only in `scope` (id uniqueness)
+and `frame` (Events opens an item's sheet in place; Home navigates, which lands
+on the Events tab with the sheet open). Hover and selection are **one** Stimulus
+controller: pure CSS hover would have meant a second copy of every day's markup,
+and the pop has to be measured and clamped into the card anyway — so it is a
+`cloneNode` of the panel's own row, kept `inert` and `aria-hidden`.
+
+Three calls made here, for the record:
+
+- **The Plan coverage card stops being a link.** A strip of selectable days
+  cannot live inside an anchor, so the whole-surface link became a `<div>` with
+  an explicit "Open Stays" chip in its header, and `.home-card`'s hover lift is
+  now scoped to `a.home-card`. It is the only Home card like this.
+- **The activity track counts what `empty_days` counts** — any confirmed, dated
+  item, places included — rather than activities only. The strip sits directly
+  under the sentence that number produces; the two disagreeing would be worse
+  than a place occupying every day it spans.
+- **Density thresholds landed where the design put them** (≤12 / 13–20 / ≥21),
+  measured at 390px: twelve columns still carry a readable day number, twenty do
+  with tighter gaps, and past that they can't. Below `sm` the dense strip also
+  drops its dots — a 2px dot in a 4px column is noise, not a count.
+
+Not in the design and added anyway: the strip is a `role="toolbar"` with a
+**roving tabindex**, because sixty columns rendered twice would otherwise be a
+hundred and twenty tab stops. Arrow keys walk it, Enter selects, and each column's
+`aria-label` states the whole day, since the drawing says nothing to a screen
+reader.
 
 ### 4. Guidance service + settings
 

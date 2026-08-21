@@ -40,7 +40,7 @@ changing the file — and keep it true afterwards.
 | `Warnings` / `VacationWarnings` | A reusable collector for soft, informational nudges. Subclass `Warnings`, declare checks with a category. Add a check to surface a new nudge. |
 | `Geocoding` | Provider-agnostic location search. The app never names a provider; swap it in `config/initializers/geocoding.rb` or inject one in a test. |
 | `MentionParser` | Turns typed `@user` / `#event` / `$stay` into canonical `@[user:ID]` markers against a candidate set. |
-| `TripHome` | The read model behind the trip **Home** panel, in every phase. Handed the collections `load_trip_page` already loaded, it derives the pace chip, cost, funds, the money axis, coverage, suggestions, the preplan standings and who hasn't voted, what's on today and who's arriving, and the finished trip's best-loved / photos / totals / per-person days — all **in Ruby**. No widget fetches for itself; its only query is the chat teaser's. |
+| `TripHome` | The read model behind the trip **Home** panel, in every phase. Handed the collections `load_trip_page` already loaded, it derives the pace chip, cost, funds, the money axis, coverage, suggestions, the preplan standings and who hasn't voted, what's on today and who's arriving, the coverage strip's per-day tracks, and the finished trip's best-loved / photos / totals / per-person days — all **in Ruby**. No widget fetches for itself; its only query is the chat teaser's. |
 
 ## Model concerns
 
@@ -123,6 +123,18 @@ every widget's question with zero queries) and
 `test/integration/trip_home_queries_test.rb` (a page-level ceiling, plus "twice
 the itinerary, same count"). **Add a widget by adding a question to `TripHome`,
 not a query to a partial.**
+
+**The coverage strip** (`vacations/_coverage_strip` + `vacations/_coverage_day`,
+driven by `coverage_controller.js`) is rendered twice from the same `TripHome`:
+inside Home's `_coverage` card and above the Events tab's itinerary in
+`vacations/show`. The call sites differ only in two locals — `scope` (keeps the
+panel's id unique on a page that holds both) and `frame` (`"modal"` on Events,
+where a sheet over the itinerary is the pattern; nil on Home, where a full
+navigation is what lands you on the Events tab with the sheet open). Its per-day
+data is `TripHome#coverage_days`, built from **one** pass over the loaded stays
+and **one** over the loaded events — never a loop over days × items — plus
+`#coverage_density` / `#coverage_columns` / `#coverage_months` for the layout and
+`VacationsHelper#coverage_day_summary` for a column's accessible name.
 
 Every card links into its tab through **`VacationsHelper#trip_tab_link_to`**,
 which writes the real `?tab=` URL *and* the `tabs#select` action — so a copied

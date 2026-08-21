@@ -76,6 +76,7 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `caps-label` | small-caps section label (the generic twin of `sheet-kind`) |
 | `money-figure` (+ `-sm`, `-minor`), `app-card-accent`, `meter` / `meter-fill` (+ `-warning` / `-success` / `-thin`), `card-pill`, `amount-field` / `amount-prefix` / `amount-input`, `preset-chip` | the finances panel and its overlay (the meter is also the trip sidebar's budget glance — one owner for the clamping rule) |
 | `home-grid` + `home-half`, `home-card`, `axis` / `axis-mark` (+ `-funds`) / `axis-key` (+ `-funds`) | the trip Home panel's card grid and its money bar |
+| `cov` (+ `[data-cov-density]`), `cov-wrap`, `cov-strip`, `cov-day`, `cov-night` (+ `is-covered` / `is-uncovered` / `is-none`), `cov-act` (+ `is-filled`), `cov-dot`, `cov-num`, `cov-month`, `cov-pop`, `cov-legend` / `cov-key` / `cov-swatch`, `cov-panel` / `cov-close`, `cov-date`, `cov-stay`, `cov-items` / `cov-time` / `cov-emoji`, `cov-empty`, `cov-link` | the coverage strip (Home + Events) |
 
 Buttons take a `btn-sm` modifier. The full set — including internal sub-parts not
 listed here (`form-sheet-body`, `hero-overlay`, `trip-card-media`, …) — lives in
@@ -169,7 +170,27 @@ class — don't inline hex.
    rounded float (`100.0%`) and such a selector silently never fires. The track,
    the fill and the clamping rule keep their one owner; only the marks are new. `.axis-key` is the mark's twin in the line
    beneath, so a tick can be named without crowding labels onto the bar.
-10. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
+10. **The coverage strip never distinguishes a state by colour alone.** Covered
+   is `--accent` and the uncovered hole is a `--danger` tint, but in `sunset`
+   those two tokens are both warm (coral vs rose) and nearly indistinguishable
+   — so the *shape* is what carries it: filled-and-solid versus hollow-and-
+   dashed, in both tracks. Don't "tidy" the dashed borders away, and don't
+   reach for a literal red to force the contrast; the strip has to read in
+   seven palettes.
+11. **Density is one attribute, not a JS measurement.** `.cov[data-cov-density]`
+   is set server-side from `TripHome#coverage_density`, and every size that
+   changes with it is a CSS rule scoped to `.cov-strip` — scoped on purpose,
+   because the legend's swatches reuse the real `.cov-night` / `.cov-act`
+   classes and would otherwise resize with the strip. At the dense density the
+   grid gains fixed **spacer tracks** between weeks (`TripHome#coverage_columns`)
+   and every column carries an explicit `grid-column`, which is what lets the
+   month rule share the same grid and line up exactly. Day numbers are hidden
+   there, never dropped from the markup.
+12. **`.home-card`'s hover lift is scoped to `a.home-card`.** Plan coverage is
+   the one Home card that isn't a link — it holds a strip of selectable days,
+   and buttons can't live inside an anchor — and a surface that lifts under the
+   cursor without going anywhere is a lie.
+13. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
    theme-neutral because they must match the Leaflet pins. They're defined once
    in `:root` and **kept in sync with `MapsHelper`**, which needs the raw values
    server-side to build marker payloads. The detail sheet's `.sheet-tile` reuses

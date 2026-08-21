@@ -240,6 +240,29 @@
         <% end %>
       </div>
 
+      <%# The coverage strip as an overview of the itinerary below it. Row 1
+          already counts the days and the items, so this states only what is
+          *missing* — the two read as one thing. List view only: it is a picture
+          of the timeline, not of the map. %>
+      <% if @trip_home.coverage_strip? %>
+        <div class="app-card p-4 space-y-3" data-view-switch-target="listonly" data-events-coverage>
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="caps-label">Coverage</span>
+            <span class="text-xs text-app-muted shrink-0">
+              <% if @trip_home.fully_covered? %>
+                Every night booked, every day planned
+              <% else %>
+                <% gaps = [] %>
+                <% if (n = @trip_home.uncovered_nights.size).positive? %><% gaps << "#{pluralize(n, "night")} uncovered" %><% end %>
+                <% if (d = @trip_home.empty_days.size).positive? %><% gaps << "#{pluralize(d, "day")} empty" %><% end %>
+                <%= gaps.join(" · ") %>
+              <% end %>
+            </span>
+          </div>
+          <%= render "vacations/coverage_strip", vacation: @vacation, home: @trip_home, scope: "events", frame: "modal" %>
+        </div>
+      <% end %>
+
       <% located_events = @events.select(&:located?) %>
       <% located_stays = @stays.select(&:located?) %>
       <% has_located = located_events.any? || located_stays.any? %>

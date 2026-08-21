@@ -117,11 +117,15 @@ being underway, to finished.
      and the fill take the warning tone. Links to Finances, which keeps the
      breakdown.
   3. **Plan coverage** — how many trip nights no confirmed stay covers, and how
-     many days have **nothing on them**. Any confirmed, dated item counts,
-     places included: a place on the itinerary is something planned for that day,
-     and counting only activities made this line disagree with what the Events
-     tab shows for the same day. An open-ended trip says its coverage can't be
-     counted. Links to Stays.
+     many days have **nothing on them**, and beneath that the **coverage strip**
+     (below) drawing the same two facts day by day. Any confirmed, dated item
+     counts, places included: a place on the itinerary is something planned for
+     that day, and counting only activities made this line disagree with what
+     the Events tab shows for the same day. An open-ended or undated trip says
+     its coverage can't be counted and draws no strip. This is the **one Home
+     card that is not itself a link** — its days are selectable buttons, which
+     cannot live inside an anchor — so the door into Stays is an explicit chip
+     in its header.
   4. **Suggestions** — role-dependent, and absent when that person has nothing.
      Someone who approves sees everything waiting on **them**; everyone else sees
      their own proposals and what they're waiting for.
@@ -384,6 +388,48 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 - While a trip is **on course**, a **newly created** event must start in the
   future; **existing** events can be edited freely (you might be tidying up what
   already happened mid-trip).
+
+### The coverage strip
+
+A picture of what the trip has booked and planned, **one column per trip day**,
+on the trip's **Home** (inside Plan coverage) and at the top of the **Events**
+tab, above the itinerary. It draws exactly what Plan coverage's sentence counts,
+so the two can never disagree.
+
+Each column stacks two tracks:
+
+- **The night bar** — the night *starting* that day. **Covered** when a
+  confirmed stay includes it, an **open hole** (dashed, in the danger tone) when
+  none does, and **not applicable** on the trip's last day, which needs no night.
+  A **suggested** stay covers nothing, and a stay reaching outside the trip
+  covers only the nights inside it.
+- **The activity block** — filled, with up to three dots for roughly how much,
+  when the day carries confirmed, dated items; an empty dashed outline when it
+  carries none. A multi-day item counts on every day it spans. Absence is a
+  shape you notice before you read anything.
+
+Beneath each column is its day number. **Three densities by trip length**: up to
+12 days it is roomy; 13–20 the gaps narrow and the block shortens, but the
+numbers survive; from 21 the numbers go, the block shrinks, a gap opens between
+weeks and a **month rule** beneath does the labelling instead.
+
+**Hovering** a column (or reaching it with the keyboard) pops that day above it:
+the date, the night's stay — its name, "no stay booked for this night" or "last
+day — no night needed" — and the day's items with their times, or "Nothing
+planned". **Clicking or tapping selects** the day instead: the column takes a
+ring and the same content opens in a panel below the strip, and **stays** open,
+which is what makes a day with six activities reachable on a phone. Clicking the
+selected day again, or the panel's close control, puts it away.
+
+The strip is a row of buttons, so it works without a mouse: it takes **one tab
+stop**, the arrow keys (and Home/End) walk the days, and Enter or Space selects.
+Each column's accessible name states the whole day, because the drawing says
+nothing to a screen reader.
+
+An item's row links to the item. On **Home** that is a full navigation, landing
+on the Events tab with the item's sheet open ("Home shows, tabs do"); on the
+Events tab it opens the sheet in place. On Home, "Nothing planned" is itself a
+door into Events.
 
 ### Detail sheets (events & stays)
 

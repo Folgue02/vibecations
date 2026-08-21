@@ -94,6 +94,21 @@ module VacationsHelper
     "#{pluralize(standing.votes, "vote")} · ahead by #{standing.margin}"
   end
 
+  # A coverage column's accessible name. The two tracks are meaningless to a
+  # screen reader, so the whole day has to be sayable: which day it is, whether
+  # the night is covered, and how much is on it. `day` is a
+  # TripHome::CoverageDay.
+  def coverage_day_summary(day)
+    night = case day.night
+    when :covered then "stay: #{day.stay.name}"
+    when :uncovered then "no stay booked for this night"
+    else "last day, no night needed"
+    end
+    planned = day.items.any? ? pluralize(day.items.size, "item") + " planned" : "nothing planned"
+
+    "Day #{day.number}, #{day.date.strftime("%A %-d %B")}. #{night.upcase_first}. #{planned.upcase_first}."
+  end
+
   # `hidden` for every panel but the open one. Returns a safe string so it can
   # be interpolated straight into the tag.
   def trip_panel_hidden(name)

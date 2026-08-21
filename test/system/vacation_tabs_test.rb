@@ -39,12 +39,12 @@ class VacationTabsTest < ApplicationSystemTestCase
     visit vacation_path(@beach)
     page.execute_script("window.__stayedPut = true")
 
-    find("[data-home-card='coverage']").click
+    find("[data-home-card='money']").click
 
-    assert_selector "[data-tabs-target='panel'][data-tab-name='stays']", visible: true
+    assert_selector "[data-tabs-target='panel'][data-tab-name='finances']", visible: true
     assert_no_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
     assert page.evaluate_script("window.__stayedPut === true"), "the card navigated instead of switching"
-    assert_includes page.current_url, "tab=stays"
+    assert_includes page.current_url, "tab=finances"
   end
 
   test "the sidebar trip block links back to Home and marks itself active there" do

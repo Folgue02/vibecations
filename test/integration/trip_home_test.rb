@@ -116,7 +116,10 @@ class TripHomeCardsTest < ActionDispatch::IntegrationTest
   test "coverage says what is missing, and links to Stays" do
     sign_in @alice
     get vacation_path(@beach)
-    assert_select "[data-home-card='coverage'][href=?]", vacation_path(@beach, tab: "stays")
+    # The card itself is deliberately not a link — it holds a strip of
+    # selectable days, and buttons can't live inside an anchor. The door into
+    # Stays is the header chip.
+    assert_select "[data-home-card='coverage'] a[href=?]", vacation_path(@beach, tab: "stays")
     assert_select "[data-home-card='coverage']", text: /nights uncovered/
     assert_select "[data-home-card='coverage']", text: /with nothing on them/
     assert_select "[data-home-card='coverage'] [data-coverage-strip-slot]" # stage 3 goes here

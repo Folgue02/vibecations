@@ -184,6 +184,113 @@ class TripHome
     coverage_known? && uncovered_nights.empty? && empty_days.empty?
   end
 
+  # ---- The coverage strip -----------------------------------------------
+  # The same two facts the summary line states, drawn per day: a night bar (the
+  # night *starting* that day) and an activity block. Both are derived from one
+  # pass over the loaded stays and events — never per day, so a 60-day trip
+  # costs the same walk as an 8-day one.
+
+  # One column of the strip. `night` is :covered / :uncovered / :none (the last
+  # day of the trip needs no night, exactly as uncovered_nights counts it),
+  # `stay` the confirmed stay covering it, `items` everything confirmed and
+  # dated that falls on the day, and `column` the grid track it occupies —
+  # which is not the day number once week spacers are in play.
+  CoverageDay = Struct.new(:date, :number, :night, :stay, :items, :column, keyword_init: true)
+
+  # Where the three densities change over, in trip days. Chosen against a 390px
+  # phone, which is the width that runs out first: twelve columns still carry a
+  # day number at a readable size, twenty carry one only with tighter gaps and a
+  # shorter block, and past that the numbers have to go.
+  COVERAGE_TIGHT = 13
+  COVERAGE_DENSE = 21
+
+  # How many dots a busy day shows before it stops counting. The dots say
+  # "roughly how much", not how many — the panel says how many.
+  COVERAGE_DOTS = 3
+
+  # The air that opens between weeks at the dense density, as a grid track.
+  COVERAGE_WEEK_GAP = "0.28rem"
+
+  def coverage_days
+    @coverage_days ||= dated_range.nil? ? [] : build_coverage_days
+  end
+
+  # Nothing to draw: an undated or open-ended trip has no span to lay out.
+  def coverage_strip?
+    coverage_days.any?
+  end
+
+  def coverage_density
+    days = coverage_days.size
+    return :dense if days >= COVERAGE_DENSE
+    return :tight if days >= COVERAGE_TIGHT
+
+    :roomy
+  end
+
+  # Only the dense strip breaks weeks apart and rules the months beneath — at
+  # the other two the columns are wide enough to read as days on their own.
+  def coverage_weeks?
+    coverage_density == :dense
+  end
+
+  # The strip's grid-template-columns. Every day is an equal fraction; at the
+  # dense density a fixed spacer track is inserted after each Sunday, which is
+  # what lets the month rule below share this grid and line up exactly.
+  def coverage_columns
+    return "repeat(#{coverage_days.size}, minmax(0, 1fr))" unless coverage_weeks?
+
+    coverage_days.each_with_object([]) do |day, tracks|
+      tracks << "minmax(0, 1fr)"
+      tracks << COVERAGE_WEEK_GAP if week_break?(day)
+    end.join(" ")
+  end
+
+  # The month rule beneath a dense strip, in the same grid's track coordinates:
+  # `from`...`to` is a grid-column span, so a month always covers exactly its
+  # own days and the spacers between them.
+  def coverage_months
+    @coverage_months ||= begin
+      chunks = coverage_days.chunk_while { |a, b| a.date.month == b.date.month && a.date.year == b.date.year }.to_a
+      chunks.each_with_index.map do |days, index|
+        # A month runs up to where the *next* one begins, not to one past its own
+        # last day: a month that ends on a Sunday is followed by a week spacer,
+        # and stopping short of it left a visible break in the rule at some month
+        # boundaries and not others, depending on the weekday.
+        following = chunks[index + 1]&.first&.column
+        { label: days.first.date.strftime("%b"), from: days.first.column,
+          to: following || days.last.column + 1, days: days.size }
+      end
+    end
+  end
+
+  # How many items a day's panel lists before it defers to the Events tab. Also
+  # what stops page weight running away: every day's list is rendered twice (Home
+  # and Events) even though at most one is ever shown, so an unbounded list on a
+  # long trip full of trip-spanning places is measured in megabytes of HTML.
+  COVERAGE_ITEMS = 6
+
+  def coverage_listed(day)
+    day.items.first(COVERAGE_ITEMS)
+  end
+
+  def coverage_unlisted(day)
+    [ day.items.size - COVERAGE_ITEMS, 0 ].max
+  end
+
+  # How many dots the activity block shows: at most COVERAGE_DOTS.
+  def coverage_dots(day)
+    [ day.items.size, COVERAGE_DOTS ].min
+  end
+
+  # How the panel times one of a day's items. A place or an all-day activity has
+  # no clock position on the day, so it says so rather than printing 00:00.
+  def coverage_time_label(event)
+    return "All day" if event.all_day? || event.starts_at.blank?
+
+    event.starts_at.strftime("%H:%M")
+  end
+
   # ---- Suggestions ------------------------------------------------------
 
   # True when the reader is the one suggestions are waiting on.
@@ -465,6 +572,77 @@ class TripHome
     return nil if vacation.start_date.blank? || vacation.end_date.blank?
 
     @dated_range ||= (vacation.start_date..vacation.end_date)
+  end
+
+  # ---- The coverage strip, built once ------------------------------------
+
+  # Both tracks come from one pass over stays and one over events, indexed by
+  # date. Nothing here loops over days *and* items: a 60-day trip walks the
+  # itinerary exactly once, same as an 8-day one.
+  def build_coverage_days
+    covered = covered_nights
+    items = items_by_day
+    last = vacation.end_date
+
+    days = dated_range.each_with_index.map do |date, i|
+      CoverageDay.new(date: date, number: i + 1, stay: covered[date],
+                      night: (date == last ? :none : (covered.key?(date) ? :covered : :uncovered)),
+                      items: items[date] || [], column: i + 1)
+    end
+    place_coverage_columns(days)
+    days
+  end
+
+  # Which grid track each day sits in. Identical to its position until week
+  # spacers are inserted, after which every day past a Sunday shifts along one.
+  def place_coverage_columns(days)
+    return days if days.size < COVERAGE_DENSE
+
+    track = 1
+    days.each_with_index do |day, i|
+      day.column = track
+      track += 1
+      track += 1 if day.date.sunday? && i < days.size - 1
+    end
+    days
+  end
+
+  def week_break?(day)
+    day.date.sunday? && day.number < coverage_days.size
+  end
+
+  # The confirmed stay covering each night of the trip, first one wins. Clamped
+  # to the trip: a stay that starts before it or runs past its end covers only
+  # the nights the strip actually draws, and can't cost an unbounded walk.
+  def covered_nights
+    finish = vacation.end_date
+    stays.select(&:confirmed?).each_with_object({}) do |stay, index|
+      from = [ stay.start_date, vacation.start_date ].max
+      to = [ stay.end_date, finish ].min
+
+      # (from...to) is already empty when they cross, so a stay entirely outside
+      # the trip simply contributes nothing. Half-open, as uncovered_nights
+      # counts: check-out night belongs to wherever they sleep next.
+      (from...to).each { |night| index[night] ||= stay }
+    end
+  end
+
+  # Everything confirmed and dated, per day it falls on — the same set
+  # #empty_days counts, places included, so the strip and the sentence above it
+  # can never disagree. All-day items head a day; the rest run in time order.
+  def items_by_day
+    index = Hash.new { |hash, key| hash[key] = [] }
+    events.each do |event|
+      next unless event.confirmed? && event.starts_at.present?
+
+      from = [ event.starts_at.to_date, vacation.start_date ].max
+      to = [ (event.ends_at || event.starts_at).to_date, vacation.end_date ].min
+      next if to < from
+
+      (from..to).each { |date| index[date] << event }
+    end
+    index.each_value { |list| list.sort_by! { |e| [ e.all_day? ? 0 : 1, e.starts_at, e.id || 0 ] } }
+    index
   end
 
   # Mirrors Vacation#counted_cost_lines, but off the loaded events: a tourist's

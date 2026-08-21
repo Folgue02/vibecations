@@ -2035,7 +2035,10 @@ input:checked + .vibe-chip {
     display: block;
     transition: border-color 0.15s, background-color 0.15s;
   }
-  .home-card:hover {
+  /* Scoped to anchors on purpose: Plan coverage is a card and not a link (it
+     holds a strip of selectable days), and a surface that lifts under the
+     cursor without going anywhere is a lie. */
+  a.home-card:hover {
     border-color: color-mix(in oklab, var(--accent) 40%, var(--surface-border));
     background-color: color-mix(in oklab, var(--accent) 5%, var(--surface));
   }
@@ -2084,5 +2087,291 @@ input:checked + .vibe-chip {
   }
   .axis-key-funds::before {
     background-color: var(--success);
+  }
+
+  /* ---- The coverage strip ----------------------------------------------
+     One column per trip day, two stacked tracks: a thin night bar and a taller
+     activity block. Presence is filled, absence is a dashed hole, so a gap in
+     the plan is a shape before it is a sentence. Every colour is a token or a
+     color-mix of one — the strip has to read in all seven themes.
+
+     Density is one attribute on the root (.cov[data-cov-density]), set from
+     TripHome#coverage_density. Nothing here sizes itself in JS. */
+
+  .cov {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  /* The pop is positioned against this, so it can be clamped to the strip's
+     width rather than the viewport's. */
+  .cov-wrap {
+    position: relative;
+  }
+
+  /* Days are row 1, the month rule row 2 — one grid, so a month span always
+     covers exactly its own day tracks plus the week spacers between them.
+     grid-template-columns comes from the view (TripHome#coverage_columns). */
+  .cov-strip {
+    display: grid;
+    grid-auto-rows: min-content;
+    column-gap: 4px;
+    row-gap: 0.25rem;
+    align-items: end;
+  }
+
+  .cov-day {
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 2px;
+    border-radius: 5px;
+    cursor: pointer;
+    background: none;
+  }
+  .cov-day:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .cov-day[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  /* The night starting this day. Covered is solid accent; uncovered is a tinted
+     hole with a dashed danger border; the trip's last day needs no night at all
+     and takes a quiet neutral fill, so it reads as "not applicable" rather than
+     as a problem. */
+  .cov-night {
+    display: block;
+    height: 8px;
+    border-radius: 3px;
+  }
+  .cov-night.is-covered {
+    background-color: var(--accent);
+  }
+  .cov-night.is-uncovered {
+    background-color: color-mix(in oklab, var(--danger) 12%, transparent);
+    border: 1px dashed color-mix(in oklab, var(--danger) 70%, transparent);
+  }
+  .cov-night.is-none {
+    background-color: color-mix(in oklab, var(--muted) 25%, transparent);
+  }
+
+  /* What is planned. Filled + solid border when the day has confirmed, dated
+     items; transparent + dashed when it has nothing. */
+  .cov-act {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 26px;
+    border-radius: 5px;
+    border: 1px dashed color-mix(in oklab, var(--muted) 45%, transparent);
+  }
+  .cov-act.is-filled {
+    border-style: solid;
+    border-color: color-mix(in oklab, var(--accent) 50%, transparent);
+    background-color: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+  .cov-dot {
+    display: block;
+    width: 3px;
+    height: 3px;
+    border-radius: 9999px;
+    background-color: var(--accent);
+  }
+
+  .cov-num {
+    font-size: 0.625rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .cov-month {
+    grid-row: 2;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    border-top: 1px solid var(--surface-border);
+    padding-top: 0.2rem;
+    font-size: 0.625rem;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* Tighter: gaps narrow and the block shortens, but the day numbers survive. */
+  .cov[data-cov-density="tight"] .cov-strip {
+    column-gap: 2px;
+  }
+  .cov[data-cov-density="tight"] .cov-strip .cov-day {
+    padding: 1px;
+    gap: 2px;
+  }
+  .cov[data-cov-density="tight"] .cov-strip .cov-night {
+    height: 7px;
+  }
+  .cov[data-cov-density="tight"] .cov-strip .cov-act {
+    height: 19px;
+  }
+
+  /* Dense: the numbers go, the block shrinks, weeks get air (a spacer track the
+     view inserts) and the month rule beneath does the labelling instead. */
+  .cov[data-cov-density="dense"] .cov-strip {
+    column-gap: 1px;
+  }
+  .cov[data-cov-density="dense"] .cov-strip .cov-day {
+    padding: 1px 0;
+    gap: 2px;
+  }
+  .cov[data-cov-density="dense"] .cov-strip .cov-night {
+    height: 6px;
+    border-radius: 2px;
+  }
+  .cov[data-cov-density="dense"] .cov-strip .cov-act {
+    height: 15px;
+    border-radius: 3px;
+  }
+  .cov[data-cov-density="dense"] .cov-strip .cov-num {
+    display: none;
+  }
+  .cov[data-cov-density="dense"] .cov-strip .cov-dot {
+    width: 2px;
+    height: 2px;
+  }
+  /* Under sm a dense column is ~4px wide, and a 2px dot inside a 1px border is
+     noise rather than a count — the fill alone carries "this day has
+     something". Declared against the base `display: block` above, never as the
+     only display rule (see UI_PATTERNS gotchas). */
+  @media (max-width: 639px) {
+    .cov[data-cov-density="dense"] .cov-strip .cov-dot {
+      display: none;
+    }
+  }
+
+  /* The hover/focus pop. Visual only: inert and aria-hidden, because the column
+     it belongs to carries the same facts in its accessible name. */
+  .cov-pop {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    z-index: 30;
+  }
+  /* Flipped below its column when there isn't room above — the strip is the
+     first card on the Events tab, so "scrolled until the strip is near the top"
+     is the ordinary reading position, not a contrived one. */
+  .cov-more {
+    padding-top: 0.15rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .cov-pop[data-flip="below"] {
+    bottom: auto;
+    top: calc(100% + 0.5rem);
+  }
+  .cov-pop {
+    width: max-content;
+    max-width: min(20rem, 100%);
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--surface-border);
+    /* Opaque, for the same reason .trip-bar is: it floats over live content and
+       most "frosted" surfaces here aren't actually blurred (see UI_PATTERNS). */
+    background: linear-gradient(var(--surface), var(--surface)), var(--bg-base);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+  }
+
+  .cov-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
+  .cov-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.6875rem;
+    color: var(--muted);
+  }
+  /* A legend swatch is the real track class at a fixed size, so the key can
+     never drift from what the strip draws. */
+  .cov-swatch {
+    width: 1rem;
+    height: 0.55rem;
+    flex: none;
+  }
+
+  .cov-panel {
+    position: relative;
+    border-radius: 0.75rem;
+    border: 1px solid var(--surface-border);
+    padding: 0.65rem 0.75rem;
+  }
+  .cov-close {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+  }
+
+  .cov-date {
+    font-weight: 600;
+    font-size: 0.8125rem;
+    padding-right: 1.75rem;
+  }
+  .cov-stay {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .cov-stay.is-covered {
+    color: var(--text);
+  }
+  .cov-stay.is-uncovered {
+    color: var(--danger);
+  }
+  .cov-items {
+    margin-top: 0.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .cov-items li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+  }
+  .cov-time {
+    flex: none;
+    width: 3rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .cov-emoji {
+    flex: none;
+  }
+  .cov-empty {
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .cov-link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--muted) 55%, transparent);
+    text-underline-offset: 2px;
+  }
+  .cov-link:hover {
+    color: var(--accent);
   }
 }
