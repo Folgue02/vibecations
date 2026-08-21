@@ -86,6 +86,32 @@ class ChatTest < ApplicationSystemTestCase
     assert_selector ".trip-block", text: @beach.name    # still on the trip page
   end
 
+  test "a log line broadcast live links to its subject's sheet" do
+    stay = @beach.stays.create!(name: "Seaside Villa", start_date: @beach.start_date,
+                                end_date: @beach.start_date + 2)
+    visit vacation_path(@beach)
+    click_button "Chat"
+    within("[data-tab-name='chat'][data-tabs-target='panel']") { click_link "General" }
+    assert_text "No messages yet"
+    # Wait for the cable subscription, not just the markup: Turbo stamps
+    # `connected` on the stream source once subscribed, and a broadcast sent
+    # before that never arrives (see UI_PATTERNS Gotchas).
+    assert_selector "turbo-frame#chat turbo-cable-stream-source[connected]", visible: :all
+
+    # Posted while Bob is looking: the copy that arrives over the cable is
+    # rendered server-side at broadcast time, so its reference has to exist by
+    # then or the chip would arrive broken.
+    SystemMessage.post(@beach, users(:alice), "added the stay", subject: stay)
+
+    chip = find(".system-line a.mention", text: "$#{stay.name}")
+    assert_no_selector ".system-line .mention-broken"
+    chip.click
+
+    assert_selector "dialog[open]", text: stay.name
+    assert_no_text "Content missing"
+    assert_selector ".trip-block", text: @beach.name
+  end
+
   test "Enter selects the suggestion instead of submitting when the menu is open" do
     users(:alice).update!(nickname: "Alice")
     visit conversation_path(@general)
@@ -365,5 +391,28 @@ class ChatTest < ApplicationSystemTestCase
 
     assert_equal "reading", page.evaluate_script("document.querySelector('.chat-embedded').dataset.chat")
     assert_equal "block", page.evaluate_script("getComputedStyle(document.querySelector('.bottom-bar')).display")
+  end
+
+  test "a broken mention is as legible as the text around it" do
+    # .mention-broken used to be `color: inherit` + `opacity: .55`, which is fine
+    # in a bubble (inherits --text) and compounds to 2.23:1 inside a .system-line
+    # (inherits --muted) — measured, well under AA for 12px text.
+    stay = @beach.stays.create!(name: "Cancelled flat", created_by: @bob,
+                                start_date: @beach.start_date, end_date: @beach.start_date + 1)
+    SystemMessage.post(@beach, @bob, "added the stay", subject: stay)
+    stay.destroy
+
+    visit conversation_path(@general)
+    assert_selector ".system-line .mention-broken"
+
+    same = page.evaluate_script(<<~JS)
+      (function () {
+        const line = document.querySelector('.system-line')
+        const chip = line.querySelector('.mention-broken')
+        const cs = getComputedStyle(chip)
+        return cs.color === getComputedStyle(line).color && cs.opacity === '1'
+      })()
+    JS
+    assert same, "the broken chip is dimmer than the line it sits in"
   end
 end

@@ -15,12 +15,26 @@
 #
 #   entries = [{ sigil: "@", type: "User", id: 2, label: "Bob", code: "12345" }, ...]
 #   MentionParser.new(entries).rewrite("hi <@Bob!12345>")
-#   # => ["hi @[user:2]", [{ type: "User", id: 2 }]]
+#   # => ["hi @[user:2]", [{ type: "User", id: 2, label: "Bob" }]]
+#
+# An entry may carry a `snapshot:` — what to *remember* for this reference, which
+# is not always what the reader typed. A person is matched on their display name
+# (which may be their email) but remembered by their public name, because a
+# remembered label outlives the account and the email is never shown publicly.
 class MentionParser
   SIGILS = %w[@ # $].freeze
   MARKER_KEY = { "User" => "user", "Event" => "event", "Stay" => "stay" }.freeze
+  SIGIL_BY_TYPE = { "User" => "@", "Event" => "#", "Stay" => "$" }.freeze
   # <@Display Name!12345> — an explicit, code-bearing user mention from the picker.
   EXPLICIT_USER = /\A<@(?<name>[^>\n]*?)!(?<code>\d+)>/
+
+  # The canonical marker for a record — the same token rewrite/1 produces for a
+  # typed mention. Lets a caller that already knows its subject (SystemMessage)
+  # compose a reference without going through the text matcher.
+  def self.marker_for(record)
+    type = record.class.name
+    "#{SIGIL_BY_TYPE.fetch(type)}[#{MARKER_KEY.fetch(type)}:#{record.id}]"
+  end
 
   def initialize(entries)
     entries = entries.to_a.reject { |e| e[:label].blank? }
@@ -30,7 +44,9 @@ class MentionParser
   end
 
   # Returns [rewritten_body, references] where references is an array of
-  # { type:, id: } hashes (deduplicated), in first-seen order.
+  # { type:, id:, label: } hashes (deduplicated), in first-seen order. The label
+  # is the name matched against — MessageReference keeps it so a chip whose
+  # target is later deleted can still name what it pointed at.
   def rewrite(text)
     refs = []
     result = +""
@@ -73,7 +89,7 @@ class MentionParser
 
   def append(entry, result, refs)
     result << marker(entry)
-    refs << { type: entry[:type], id: entry[:id] }
+    refs << { type: entry[:type], id: entry[:id], label: entry[:snapshot] || entry[:label] }
   end
 
   # The candidate a bare `@Name` / `#Name` / `$Name` resolves to at +pos+: the

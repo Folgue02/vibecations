@@ -37,7 +37,7 @@ class StaysController < ApplicationController
 
     if @stay.save
       attach_photos
-      SystemMessage.post(@vacation, current_user, "#{@stay.suggested? ? 'suggested' : 'added'} the stay “#{@stay.name}”")
+      SystemMessage.post(@vacation, current_user, "#{@stay.suggested? ? 'suggested' : 'added'} the stay", subject: @stay)
       respond_saved to: vacation_path(@vacation, tab: "stays"), notice: @stay.suggested? ? "Suggestion sent to the guides." : "Stay added."
     else
       render_overlay new_modal, status: :unprocessable_entity
@@ -62,6 +62,8 @@ class StaysController < ApplicationController
     phrase = @stay.suggested? ? "removed the suggested stay" : "removed the stay"
     name = @stay.name
     @stay.destroy
+    # No subject: the record is gone, so a reference would render a broken chip
+    # on the one line whose point is that the thing no longer exists.
     SystemMessage.post(@vacation, current_user, "#{phrase} “#{name}”")
     redirect_to vacation_path(@vacation, tab: "stays"), notice: @stay.suggested? ? "Suggestion dismissed." : "Stay removed."
   end
@@ -69,7 +71,7 @@ class StaysController < ApplicationController
   # A guide/author accepts a tourist's suggested stay into the plan.
   def approve
     @stay.update!(status: :confirmed)
-    SystemMessage.post(@vacation, current_user, "approved the stay “#{@stay.name}”")
+    SystemMessage.post(@vacation, current_user, "approved the stay", subject: @stay)
     redirect_to vacation_path(@vacation, tab: "stays"), notice: "Suggestion approved."
   end
 

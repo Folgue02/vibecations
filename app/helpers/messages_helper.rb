@@ -71,10 +71,21 @@ module MessagesHelper
     return part unless match
 
     sigil, key, id = match[1], match[2], match[3].to_i
-    target = refs[[ TYPE_BY_KEY[key], id ]]&.referenceable
-    return "#{sigil}unknown" if target.nil?
+    ref = refs[[ TYPE_BY_KEY[key], id ]]
+    return part if ref.nil? # marker-shaped text, not a mention — see mention_fragment
+
+    target = ref.referenceable
+    return "#{sigil}#{broken_label(ref)}" if target.nil?
 
     "#{sigil}#{key == 'user' ? target.display_name : target.name}"
+  end
+
+  # What a chip says once its target is gone: the name remembered when the
+  # reference was made. References written before that was stored (and markers
+  # with no reference row at all) fall back to "unknown". tag.span/safe_join
+  # escape it — it is user-supplied text.
+  def broken_label(ref)
+    ref&.label.presence || "unknown"
   end
 
   def mention_fragment(part, refs)
@@ -82,8 +93,15 @@ module MessagesHelper
     return part unless match # non-safe string → safe_join escapes it
 
     sigil, key, id = match[1], match[2], match[3].to_i
-    target = refs[[ TYPE_BY_KEY[key], id ]]&.referenceable
-    return tag.span("#{sigil}unknown", class: "mention mention-broken") if target.nil?
+    ref = refs[[ TYPE_BY_KEY[key], id ]]
+    # No reference row means this was never a mention — it's marker-shaped text
+    # that arrived some other way, e.g. a stay literally named "$[stay:12]" being
+    # quoted into a removal line. Render it as what it is. Only a *resolved*
+    # reference whose target is gone gets the remembered-name chip.
+    return part if ref.nil?
+
+    target = ref.referenceable
+    return tag.span("#{sigil}#{broken_label(ref)}", class: "mention mention-broken") if target.nil?
 
     # Messages render inside the trip page's #chat frame, so these links need an
     # explicit target or Turbo tries to load the destination *into the chat frame*

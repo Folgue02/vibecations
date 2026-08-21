@@ -15,19 +15,20 @@ class MentionParserTest < ActiveSupport::TestCase
   test "rewrites a bare mention to a marker" do
     body, refs = @parser.rewrite("hey @Alice!")
     assert_equal "hey @[user:#{@alice.id}]!", body
-    assert_equal [ { type: "User", id: @alice.id } ], refs
+    assert_equal [ { type: "User", id: @alice.id, label: "Alice" } ], refs
   end
 
   test "longest-matches multi-word names" do
     body, refs = @parser.rewrite("ping @Bob the Builder please")
     assert_equal "ping @[user:#{@bob.id}] please", body
-    assert_equal [ { type: "User", id: @bob.id } ], refs
+    assert_equal [ { type: "User", id: @bob.id, label: "Bob the Builder" } ], refs
   end
 
   test "case-insensitive, multiple and repeated mentions" do
     body, refs = @parser.rewrite("@alice and @Alice and @Bob the Builder")
     assert_equal "@[user:#{@alice.id}] and @[user:#{@alice.id}] and @[user:#{@bob.id}]", body
-    assert_equal [ { type: "User", id: @alice.id }, { type: "User", id: @bob.id } ], refs
+    assert_equal [ { type: "User", id: @alice.id, label: "Alice" },
+                   { type: "User", id: @bob.id, label: "Bob the Builder" } ], refs
   end
 
   test "leaves unknown names and email @ untouched" do
@@ -39,14 +40,16 @@ class MentionParserTest < ActiveSupport::TestCase
   test "resolves an explicit <@name!code> token by its friend code" do
     body, refs = @parser.rewrite("hey <@Alice!11111> and <@Bob the Builder!22222>")
     assert_equal "hey @[user:#{@alice.id}] and @[user:#{@bob.id}]", body
-    assert_equal [ { type: "User", id: @alice.id }, { type: "User", id: @bob.id } ], refs
+    assert_equal [ { type: "User", id: @alice.id, label: "Alice" },
+                   { type: "User", id: @bob.id, label: "Bob the Builder" } ], refs
   end
 
   test "an explicit token resolves by code even when the label is wrong" do
     # The code is the source of truth; a stale/typo'd name still resolves.
     body, refs = @parser.rewrite("<@Whoever!11111>")
     assert_equal "@[user:#{@alice.id}]", body
-    assert_equal [ { type: "User", id: @alice.id } ], refs
+    # The label remembered is the candidate's real name, not the typed one.
+    assert_equal [ { type: "User", id: @alice.id, label: "Alice" } ], refs
   end
 
   test "an explicit token with an unknown code is left verbatim" do
@@ -72,7 +75,7 @@ class MentionParserTest < ActiveSupport::TestCase
     ])
     body, refs = parser.rewrite("hey <@Alex!10002>")
     assert_equal "hey @[user:2]", body
-    assert_equal [ { type: "User", id: 2 } ], refs
+    assert_equal [ { type: "User", id: 2, label: "Alex" } ], refs
   end
 
   test "resolves # events and $ stays by their own sigils" do
@@ -84,9 +87,9 @@ class MentionParserTest < ActiveSupport::TestCase
     body, refs = parser.rewrite("@Alice let's do #Snorkeling from $Beach House")
     assert_equal "@[user:#{@alice.id}] let's do #[event:7] from $[stay:3]", body
     assert_equal [
-      { type: "User", id: @alice.id },
-      { type: "Event", id: 7 },
-      { type: "Stay", id: 3 }
+      { type: "User", id: @alice.id, label: "Alice" },
+      { type: "Event", id: 7, label: "Snorkeling" },
+      { type: "Stay", id: 3, label: "Beach House" }
     ], refs
   end
 

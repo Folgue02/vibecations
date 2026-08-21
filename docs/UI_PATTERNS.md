@@ -457,6 +457,16 @@ the map and `maps/_directions_buttons` behind its location line
   don't have one: a `@media (hover: none)` block is a whole second layout that
   every phone user gets and almost nothing exercises. The chat's tap-to-reveal
   timestamps ship as *one* layout that hover merely adds a trigger to.
+- **A broadcast sent right after you open a channel can beat the cable
+  subscription.** In a system test, creating a message from the test process the
+  instant the chat frame renders means the row never arrives — Capybara waits for
+  markup that was appended to a stream nobody was listening to yet, and the
+  failure looks like "broadcasting is broken". Waiting for the *markup* isn't
+  enough; wait for the subscription: Turbo stamps `connected` on the element, so
+  `assert_selector "turbo-frame#chat turbo-cable-stream-source[connected]",
+  visible: :all` is the deterministic sync point (a `sleep` also "fixes" it,
+  which is how this hides as flake).
+
 - **A Capybara `visit` that only changes the URL fragment doesn't reload the
   page.** The trip page's `tabs` controller now also listens for `hashchange`, so
   a second `visit vacation_path(v, anchor: "stays")` does switch panel — but any

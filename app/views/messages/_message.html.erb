@@ -1,13 +1,15 @@
 <% if message.system? %>
   <%# A muted, avatar-less log line: "Alice added the stay …". Distinct from a
       person's message so it reads as a record of what happened, not chatter —
-      and it breaks the grouping of the messages either side of it. %>
+      and it breaks the grouping of the messages either side of it. The body goes
+      through message_body_html because a log line may carry one reference marker
+      for its subject (see SystemMessage) — it is never mention-parsed. %>
   <div id="<%= dom_id(message) %>" class="system-row flex justify-center" <%= tag.attributes(message_row_data(message)) %>>
     <p class="system-line min-w-0 break-words">
       <%= icon(:clock, classes: "h-3.5 w-3.5 shrink-0 opacity-70") %>
       <span>
         <%= link_to_profile(message.user, class: "font-medium hover:underline") %>
-        <%= message.body %>
+        <%= message_body_html(message) %>
         <span class="opacity-70">· <%= message.created_at.strftime("%H:%M") %></span>
       </span>
     </p>

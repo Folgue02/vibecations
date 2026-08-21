@@ -548,9 +548,12 @@ body { font-family: var(--font-body); }
     color: var(--accent);
     font-weight: 600;
   }
+  /* A named colour, not `inherit` + `opacity`: inside a chat bubble the inherited
+     colour is --text and 0.55 of it is fine, but inside a .system-line it
+     inherits --muted and compounds to 2.23:1 on the pill — measured, and well
+     under AA for 12px text. Italic and normal weight already say "not a link". */
   .mention-broken {
-    color: inherit;
-    opacity: 0.55;
+    color: var(--muted);
     font-style: italic;
     font-weight: 400;
   }
