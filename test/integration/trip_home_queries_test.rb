@@ -62,7 +62,38 @@ class TripHomeQueriesTest < ActionDispatch::IntegrationTest
                  "doubling the itinerary changed the query count by #{large - small} — that's an N+1."
   end
 
+  # The other phases render a different set of widgets off the same object. The
+  # ceiling above is planning's; what matters here is that none of the new cards
+  # asks per row — reactions, photos, travel legs and the roster all come out of
+  # collections the controller loaded.
+  test "the other phases hold the same line" do
+    %i[on_course finished].each do |phase|
+      small = phase_query_count(phase)
+      large = phase_query_count(phase)
+      assert_equal small, large,
+                   "doubling the itinerary changed #{phase}'s query count by #{large - small} — that's an N+1."
+    end
+  end
+
+  # There is deliberately no page-level preplan twin. Measured, the trip page
+  # costs ~2–3 queries per extra *member* in every phase — the members rail, the
+  # invite dialog and the turnout tallies, all pre-existing and none of it Home's
+  # — so a page-level assertion there would fail on someone else's N+1. Home's
+  # preplan cards are guarded where they're derived: the zero-query test in
+  # test/services/trip_home_test.rb covers awaiting/standing/roster.
+
   private
+
+  # Twelve more of everything, then the trip page's query count in +phase+.
+  # Content is created while the trip is in planning: a *new* event on a running
+  # trip may only be scheduled in the future.
+  def phase_query_count(phase)
+    @beach.update!(status: :planning)
+    add_itinerary!(12)
+    @beach.update!(status: phase)
+    get vacation_path(@beach) # warm
+    count_queries { get vacation_path(@beach) }
+  end
 
   # A trip with something for every widget: warnings, cost, a target, pledges,
   # suggestions and chat.
@@ -77,6 +108,10 @@ class TripHomeQueriesTest < ActionDispatch::IntegrationTest
     vacation.events.create!(name: "Museum", kind: :activity, suggested_by: @bob, status: :suggested)
     vacation.pledges.create!(user: @alice, amount: 250)
     vacation.pledges.create!(user: @bob, amount: 150)
+    vacation.travel_plans.create!(user: @bob, arrival_on: vacation.start_date,
+                                  departure_on: vacation.end_date)
+    vacation.stays.first.photos.attach(io: File.open(Rails.root.join("test/fixtures/files/sample.png")),
+                                       filename: "sample.png", content_type: "image/png")
     channel = vacation.general_conversation
     3.times { |i| channel.messages.create!(user: @bob, body: "Message #{i}") }
     channel.messages.create!(user: @bob, body: "Alice joined the trip", system: true)
@@ -87,6 +122,9 @@ class TripHomeQueriesTest < ActionDispatch::IntegrationTest
       event = @beach.events.create!(name: "Extra #{i}#{SecureRandom.hex(2)}", kind: :activity,
                                     starts_at: @beach.start_date + (i % 7), all_day: true)
       event.cost_lines.create!(amount: 10, category: :food)
+      # A reaction per item, so "best loved" has something to rank on a finished
+      # trip and an N+1 over reactions would show up here.
+      event.reactions.create!(user: @alice, reaction: "fun")
       @beach.stays.create!(name: "Extra stay #{i}#{SecureRandom.hex(2)}", start_date: @beach.start_date,
                            end_date: @beach.start_date + 1, price: 20)
     end

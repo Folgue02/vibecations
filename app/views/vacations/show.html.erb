@@ -10,14 +10,13 @@
 <%# Trip sections. Nav labels are short ("Travel"). Home is deliberately NOT a
     nav row: the sidebar's trip block (and the mobile trip bar) is its only entry
     point. The open panel is chosen server-side from ?tab= (TripPage), and
-    anything that doesn't name one lands on Home. %>
+    anything that doesn't name one lands on Home. The on-course "Now" timeline
+    and the finished "Summary" grid are gone — Home's per-phase cards say what
+    they said, and Home is where a trip lands. %>
 <% nav_sections = if @vacation.preplan?
      [ ["dates", "Dates", :calendar], ["vision", "Vision", :bolt], ["finances", "Finances", :money], ["chat", "Chat", :chat] ]
    else
-     arr = []
-     arr << ["summary", "Summary", :check] if @vacation.finished?
-     arr << ["now", "Now", :clock] if @vacation.on_course?
-     arr + [ ["events", "Events", :calendar], ["stays", "Stays", :home], ["travel", "Travel", :plane], ["finances", "Finances", :money], ["chat", "Chat", :chat] ]
+     [ ["events", "Events", :calendar], ["stays", "Stays", :home], ["travel", "Travel", :plane], ["finances", "Finances", :money], ["chat", "Chat", :chat] ]
    end %>
 <%# Arrival info per member for the roster; preplan trips have no travel tab. %>
 <% travel_by_user = (@travel_plans || []).index_by(&:user_id) %>
@@ -217,69 +216,6 @@
       <%= render "vacations/vision_panel" %>
       <div data-tabs-target="panel" data-tab-name="finances" class="space-y-6" <%= trip_panel_hidden("finances") %>>
         <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
-      </div>
-    <% end %>
-
-    <%# ---- Summary panel (finished trips) ---- %>
-    <% if @vacation.finished? %>
-      <% activities = @events.count(&:activity?) %>
-      <% places = @events.count(&:place?) %>
-      <% days = @vacation.length_in_days %>
-      <% nights = @stays.sum(&:nights) %>
-      <div data-tabs-target="panel" data-tab-name="summary" class="space-y-4" <%= trip_panel_hidden("summary") %>>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div class="app-surface rounded-xl border p-4">
-            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:calendar, classes: "h-4 w-4") %> Days</span>
-            <p class="mt-1 text-2xl font-bold"><%= days || "—" %></p>
-          </div>
-          <div class="app-surface rounded-xl border p-4">
-            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:bolt, classes: "h-4 w-4") %> Activities</span>
-            <p class="mt-1 text-2xl font-bold"><%= activities %></p>
-          </div>
-          <div class="app-surface rounded-xl border p-4">
-            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:flag, classes: "h-4 w-4") %> Places</span>
-            <p class="mt-1 text-2xl font-bold"><%= places %></p>
-          </div>
-          <div class="app-surface rounded-xl border p-4">
-            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:home, classes: "h-4 w-4") %> Stays</span>
-            <p class="mt-1 text-2xl font-bold"><%= @stays.size %></p>
-            <% if nights.positive? %><p class="text-xs text-app-muted"><%= pluralize(nights, "night") %></p><% end %>
-          </div>
-          <div class="app-surface rounded-xl border p-4">
-            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:money, classes: "h-4 w-4") %> Planned total</span>
-            <p class="mt-1 text-2xl font-bold"><%= money(@vacation.cost) %></p>
-          </div>
-          <div class="app-surface rounded-xl border p-4">
-            <span class="flex items-center gap-1.5 text-app-muted text-xs"><%= icon(:users, classes: "h-4 w-4") %> Per person</span>
-            <p class="mt-1 text-2xl font-bold"><%= money(@vacation.per_person_share) %></p>
-          </div>
-        </div>
-
-        <% if @vacation.budget_set? %>
-          <div class="app-surface rounded-xl border p-4 text-sm flex flex-wrap items-center justify-between gap-2">
-            <span class="text-app-muted">Budget: <%= money(@vacation.budget) %></span>
-            <% if @vacation.over_budget? %>
-              <span class="link-danger font-medium">Over by <%= money(-@vacation.budget_remaining) %></span>
-            <% else %>
-              <span class="font-medium" style="color: var(--success)">Under by <%= money(@vacation.budget_remaining) %></span>
-            <% end %>
-          </div>
-        <% end %>
-
-        <p class="text-xs text-app-muted">Money shown is planned, not logged spending.</p>
-      </div>
-    <% end %>
-
-    <%# ---- Now panel (on-course trips) ---- %>
-    <% if @vacation.on_course? %>
-      <% now_events = @events.select { |e| e.occurs_between?(Date.current, Date.current + 1) } %>
-      <div data-tabs-target="panel" data-tab-name="now" class="space-y-4" <%= trip_panel_hidden("now") %>>
-        <p class="text-sm text-app-muted">Happening now, plus today and tomorrow.</p>
-        <% if now_events.empty? %>
-          <p class="text-app-muted">Nothing scheduled for today or tomorrow.</p>
-        <% else %>
-          <%= render "vacations/timeline", events: now_events, manageable: can_manage_events %>
-        <% end %>
       </div>
     <% end %>
 
@@ -530,12 +466,7 @@
               <h3 class="font-display text-lg font-bold">More</h3>
               <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close"><%= icon(:x, classes: "h-5 w-5") %></button>
             </div>
-            <% more_items = [] %>
-            <% unless @vacation.preplan? %>
-              <% more_items << ["summary", "Summary", :check] if @vacation.finished? %>
-              <% more_items << ["now", "Now", :clock] if @vacation.on_course? %>
-              <% more_items += [ ["finances", "Finances", :money] ] %>
-            <% end %>
+            <% more_items = @vacation.preplan? ? [] : [ ["finances", "Finances", :money] ] %>
             <% more_items.each do |name, label, ic| %>
               <button type="button" class="section-link w-full<%= trip_tab_active_class(name) %>" data-tabs-target="tab" data-tab-name="<%= name %>" data-action="tabs#select dialog#close">
                 <%= icon(ic, classes: "h-5 w-5 shrink-0") %> <span class="flex-1 text-left"><%= label %></span>

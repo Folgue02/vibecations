@@ -1,0 +1,32 @@
+<%# Who came, and for how long. The day count comes from the travel plan someone
+    shared; anyone who never shared one has no count at all — a blank, not a
+    guess. Sharing arrival but not departure is read as staying to the trip's
+    end, which is the day they'd otherwise have typed twice.
+
+    Links to Travel, which is where those plans live — Home summarises them, it
+    doesn't replace the tab. Locals: vacation, home. %>
+<% shown = home.participants.first(TripHome::NAME_PREVIEW) %>
+<% rest = home.participant_count - shown.size %>
+<%= trip_tab_link_to vacation, "travel", class: "home-card home-half app-card p-5 space-y-3", data: { home_card: "who-came" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Who came</span>
+    <span class="text-xs text-app-muted shrink-0"><%= pluralize(home.participant_count, "person") %></span>
+  </span>
+
+  <ul class="app-divide">
+    <% shown.each do |person| %>
+      <% days = home.days_for(person) %>
+      <li class="flex items-center gap-2.5 py-2">
+        <%= user_avatar(person, classes: "h-7 w-7 text-[10px]") %>
+        <span class="min-w-0 flex-1 text-sm font-medium truncate"><%= person.display_name %></span>
+        <% if days %>
+          <span class="text-xs text-app-muted shrink-0"><%= pluralize(days, "day") %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+
+  <% if rest.positive? %>
+    <span class="block text-xs text-app-muted">and <%= rest %> more</span>
+  <% end %>
+<% end %>

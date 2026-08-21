@@ -1,0 +1,36 @@
+<%# Where the group sleeps tonight: the confirmed stay checked into today or
+    earlier and checking out tomorrow or later.
+
+    Nothing booked is the loud case, not a quiet one — a night with nowhere to
+    sleep is the most important thing on this screen — so it takes the warning
+    tone instead of being absent. There is deliberately no directions link: the
+    app has no map integration (see TRIP_HOME_PLAN, out of scope).
+    Locals: vacation, home. %>
+<% stay = home.tonight_stay %>
+<%= trip_tab_link_to vacation, "stays", class: "home-card home-half app-card p-5 space-y-2", data: { home_card: "tonight" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Tonight</span>
+    <% if stay %>
+      <span class="text-xs text-app-muted shrink-0">Out <%= stay.end_date.strftime("%b %-d") %></span>
+    <% else %>
+      <span class="text-xs text-app-warning shrink-0">Nothing booked</span>
+    <% end %>
+  </span>
+
+  <% if stay %>
+    <span class="block font-display text-xl font-bold truncate"><%= stay.name %></span>
+    <% if stay.address.present? %>
+      <span class="flex items-start gap-1.5 text-sm text-app-muted min-w-0">
+        <%= icon(:pin, classes: "h-4 w-4 shrink-0 mt-0.5") %>
+        <span class="line-clamp-2"><%= stay.address %></span>
+      </span>
+    <% end %>
+  <% else %>
+    <span class="flex items-start gap-2 text-sm text-app-warning">
+      <%= icon(:warning, classes: "h-5 w-5 shrink-0") %>
+      <%# Only someone who may add a stay is told to; a tourist on a trip that
+          doesn't take suggestions is just told the fact. %>
+      <span>No stay covers tonight.<% if vacation.can_add_content?(current_user) %> Open Stays to add where you're sleeping.<% end %></span>
+    </span>
+  <% end %>
+<% end %>

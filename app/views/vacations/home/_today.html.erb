@@ -1,0 +1,41 @@
+<%# Today's activities, all-day first and the rest in time order. Places are left
+    out: a place is a container spanning days, so it would head every day of the
+    trip without saying anything about this one.
+
+    This is the one on-course card that renders when it is empty. "What's on
+    today?" is the question a person opens Home mid-trip to ask, and a free day
+    is an answer — an absent card would leave them scanning for one that isn't
+    there. Locals: vacation, home. %>
+<%= trip_tab_link_to vacation, "events", class: "home-card app-card p-5 space-y-3", data: { home_card: "today" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Today · <%= home.today.strftime("%a, %b %-d") %></span>
+    <span class="text-xs text-app-muted shrink-0 inline-flex items-center gap-1">
+      Open Events <%= icon(:chevron, classes: "h-3.5 w-3.5") %>
+    </span>
+  </span>
+
+  <% if home.today_activities.empty? %>
+    <span class="block text-sm text-app-muted">Nothing scheduled — a free day.</span>
+  <% else %>
+    <ul class="app-divide">
+      <% home.today_activities.each do |event| %>
+        <li class="flex items-center gap-3 py-2.5">
+          <%# Timed by home, not by starts_at: something that began yesterday and is
+              still running reads "until 02:00", because printing its 22:00 start
+              here reads as tonight. %>
+          <span class="shrink-0 text-xs font-semibold tabular-nums w-14 <%= "text-app-muted" if event.all_day? || home.carried_over?(event) %>">
+            <%= home.today_time_label(event) %>
+          </span>
+          <span class="shrink-0 text-lg" aria-hidden="true"><%= event.display_emoji %></span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-medium truncate"><%= event.name %></span>
+            <% context = event.parent&.name || event.location %>
+            <% if context.present? %>
+              <span class="block text-xs text-app-muted truncate"><%= context %></span>
+            <% end %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

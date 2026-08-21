@@ -11,11 +11,11 @@ module VacationsHelper
     },
     "on_course" => {
       label: "On course", color: "#10b981",
-      blurb: "The trip is underway. A “Now” view highlights today and tomorrow, and you react to what's still ahead. New events must be scheduled in the future."
+      blurb: "The trip is underway. Home shows what's on today, who arrives and where you sleep tonight, and you react to what's still ahead. New events must be scheduled in the future."
     },
     "finished" => {
       label: "Finished", color: "#64748b",
-      blurb: "The trip is over. Everything becomes read-only and a Summary appears. The author can reopen it to make further changes."
+      blurb: "The trip is over. Everything becomes read-only and Home sums it up — the totals, the photos and who came. The author can reopen it to make further changes."
     }
   }.freeze
 
@@ -45,7 +45,7 @@ module VacationsHelper
   TRIP_TAB_LABELS = {
     "home" => "Home", "events" => "Events", "stays" => "Stays", "travel" => "Travel",
     "finances" => "Finances", "chat" => "Chat", "dates" => "Dates", "vision" => "Vision",
-    "members" => "Members", "now" => "Now", "summary" => "Summary"
+    "members" => "Members"
   }.freeze
 
   def trip_tab_label(name)
@@ -61,14 +61,37 @@ module VacationsHelper
     link_to vacation_path(vacation, tab: tab), **html_options.merge(data: data), &block
   end
 
-  # The hero's countdown pill — solid, so it's the loudest chip in the row.
-  # Nothing to say (no dates, or a phase whose pacing isn't stated yet) renders
+  # The hero's countdown pill — solid, so it's the loudest chip in the row. A
+  # countdown while planning, "Day 3 of 8" while the trip runs. Nothing to say
+  # (preplan has no dates, a finished trip has nowhere left to go) renders
   # nothing rather than an empty chip.
   def trip_pace_chip(home)
     label = home&.pace_label
     return if label.blank?
 
     content_tag :span, label, class: "hero-chip hero-chip-solid"
+  end
+
+  # ---- Home cards -------------------------------------------------------
+
+  # A few names, then a count: "Alice, Bob and 2 more". Naming everyone would
+  # turn a five-person trip's card into a paragraph.
+  def home_name_list(people, limit: TripHome::NAME_PREVIEW)
+    names = people.first(limit).map(&:display_name)
+    rest = people.size - names.size
+    names << "#{rest} more" if rest.positive?
+    names.to_sentence
+  end
+
+  # How a preplan field stands, in words. Four cases, and the tie matters: a
+  # crown shared two ways is not a front-runner, and saying "1 vote · ahead by 0"
+  # would claim it is. `standing` is a TripHome::Standing.
+  def home_vote_line(standing)
+    return "#{pluralize(standing.total, "proposal")}, no votes yet" if standing.leader.nil?
+    return "Tied at #{pluralize(standing.votes, "vote")} with #{pluralize(standing.tied_with, "other")}" if standing.tied_with.positive?
+    return "#{pluralize(standing.votes, "vote")} · the only proposal" if standing.total == 1
+
+    "#{pluralize(standing.votes, "vote")} · ahead by #{standing.margin}"
   end
 
   # `hidden` for every panel but the open one. Returns a safe string so it can

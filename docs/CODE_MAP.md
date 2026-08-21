@@ -40,7 +40,7 @@ changing the file — and keep it true afterwards.
 | `Warnings` / `VacationWarnings` | A reusable collector for soft, informational nudges. Subclass `Warnings`, declare checks with a category. Add a check to surface a new nudge. |
 | `Geocoding` | Provider-agnostic location search. The app never names a provider; swap it in `config/initializers/geocoding.rb` or inject one in a test. |
 | `MentionParser` | Turns typed `@user` / `#event` / `$stay` into canonical `@[user:ID]` markers against a candidate set. |
-| `TripHome` | The read model behind the trip **Home** panel. Handed the collections `load_trip_page` already loaded, it derives cost, funds, the money axis, coverage, suggestions and the pace chip **in Ruby** — no widget fetches for itself. Its only query is the chat teaser's. |
+| `TripHome` | The read model behind the trip **Home** panel, in every phase. Handed the collections `load_trip_page` already loaded, it derives the pace chip, cost, funds, the money axis, coverage, suggestions, the preplan standings and who hasn't voted, what's on today and who's arriving, and the finished trip's best-loved / photos / totals / per-person days — all **in Ruby**. No widget fetches for itself; its only query is the chat teaser's. |
 
 ## Model concerns
 
@@ -55,7 +55,7 @@ changing the file — and keep it true afterwards.
 
 | Concern | Gives | Used by |
 |---|---|---|
-| `TripPage` | `render_overlay(modal)` — answers with a trip-scoped detail/form: a Turbo frame request gets the dialog alone, direct navigation gets the **trip page with that dialog open**. `load_trip_page(vacation)` is the half that fills in every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads), and sets `@active_tab` from `?tab=` (`trip_tab_param`, validated against `trip_tabs_for(vacation)` — the panels that exist in that trip's phase — default `home`). | `VacationsController` (show + edit), `Events`, `Stays`, `TravelPlans`, `Budgets`, `Pledges` |
+| `TripPage` | `render_overlay(modal)` — answers with a trip-scoped detail/form: a Turbo frame request gets the dialog alone, direct navigation gets the **trip page with that dialog open**. `load_trip_page(vacation)` is the half that fills in every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads), and sets `@active_tab` from `?tab=` (`trip_tab_param`, validated against `trip_tabs_for(vacation)` — the panels that exist in that trip's phase, which is preplan's set or the dated set; **no phase adds a panel of its own any more**, so an old `?tab=now` / `?tab=summary` falls back to `home` — default `home`). | `VacationsController` (show + edit), `Events`, `Stays`, `TravelPlans`, `Budgets`, `Pledges` |
 
 **Opening a dialog server-side: `@modal`.** The layout's `#modal` turbo-frame
 renders an overlay when a controller sets a **modal spec**
@@ -101,10 +101,20 @@ values, all computed server-side, so `amount_preset_controller.js` only writes
 what it is handed.
 
 **The Home panel and `TripHome`.** Home's widgets live in
-`app/views/vacations/home/` (`_attention`, `_money`, `_coverage`,
-`_suggestions`, `_chat`), dispatched by `vacations/_home_cards`. They read
+`app/views/vacations/home/`, dispatched by phase from `vacations/_home_cards`:
+
+| Phase | Partials |
+|---|---|
+| preplan | `_waiting`, `_standing` (or `_first_hour` when nothing has been proposed), `_members`, `_chat` |
+| planning | `_attention`, `_money`, `_coverage`, `_suggestions`, `_chat` |
+| on course | `_right_now`, `_today`, `_travel`, `_tonight`, `_chat` |
+| finished | `_final_money`, `_best_loved`, `_photos`, `_totals`, `_who_came` |
+
+Each carries a `data-home-card` name, which is what the tests select on. They read
 **only** from `@trip_home` — a `TripHome` built in `load_trip_page` from the
-already-loaded events, stays, pledges and warnings. That matters because Home's
+already-loaded events, stays, pledges, travel plans, preplan proposals, warnings
+and the roster (`@memberships` / `@participants`, loaded once there because
+`Vacation#participants` and `#role_of` query on every call). That matters because Home's
 panel **ships in the HTML on every tab** (the tabs controller only unhides it),
 so its cost is paid on every trip page render; `Vacation#cost` / `#funds` ask
 the database on every call, which is why `TripHome` re-derives them instead.
@@ -118,7 +128,10 @@ Every card links into its tab through **`VacationsHelper#trip_tab_link_to`**,
 which writes the real `?tab=` URL *and* the `tabs#select` action — so a copied
 link works and a plain click switches panel without a round trip.
 `WarningsHelper::WARNING_CATEGORIES` carries a `tab:` per category, which is how
-each "Needs attention" row knows where its fix lives.
+each "Needs attention" row knows where its fix lives. Two wording helpers sit
+beside `trip_tab_link_to` in `VacationsHelper`: **`home_name_list`** (a few names
+then "and N more") and **`home_vote_line`** (how a preplan field stands, tie
+included).
 
 ## The model graph's non-obvious bits
 

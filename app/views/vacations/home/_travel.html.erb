@@ -1,0 +1,31 @@
+<%# Who lands or leaves today and tomorrow, in the order it happens. Only the
+    next two days: further out is the Travel tab's job, and mid-trip the useful
+    horizon is "am I meeting someone at the airport today?".
+
+    Absent when nobody is moving. A leg needs a day; its time is optional, so a
+    row without one just says the day. Locals: vacation, home. %>
+<%= trip_tab_link_to vacation, "travel", class: "home-card home-half app-card p-5 space-y-3", data: { home_card: "travel" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Arrivals &amp; departures</span>
+    <span class="text-xs text-app-muted shrink-0"><%= home.travel_moves.size %></span>
+  </span>
+
+  <ul class="app-divide">
+    <% home.travel_moves.each do |move| %>
+      <li class="flex items-center gap-2.5 py-2">
+        <%= user_avatar(move.user, classes: "h-7 w-7 text-[10px]") %>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium truncate"><%= move.user.display_name %></span>
+          <span class="block text-xs text-app-muted">
+            <%= move.kind == :arrival ? "Arrives" : "Leaves" %>
+            <%= move.on == home.today ? "today" : "tomorrow" %><% if move.at %> · <%= move.at.strftime("%H:%M") %><% end %>
+          </span>
+        </span>
+        <span class="shrink-0 text-app-muted">
+          <%# The plane points up for an arrival and down for a departure. %>
+          <%= icon(:plane, classes: "h-4 w-4 #{move.kind == :arrival ? "rotate-90" : "-rotate-90"}") %>
+        </span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

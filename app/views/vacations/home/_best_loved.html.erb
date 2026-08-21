@@ -1,0 +1,36 @@
+<%# The trip's best-loved item: the best reaction balance (positives minus
+    negatives), so something everyone simply liked beats a divisive
+    crowd-pleaser. Absent when the trip has reactions switched off, and absent
+    when nothing came out net-positive — there is no "least disliked" award.
+
+    Reading reactions on a finished trip is fine; *adding* one isn't (Event#
+    reactable? is false once the trip ends), so this card offers no picker.
+    Locals: vacation, home. %>
+<% event = home.best_loved %>
+<%= trip_tab_link_to vacation, "events", class: "home-card home-half app-card p-5 space-y-2", data: { home_card: "best-loved" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Best loved</span>
+    <span class="text-xs text-app-muted shrink-0">
+      <%= pluralize(home.best_loved_positive, "reaction") %><% if home.best_loved_negative.positive? %> · <%= home.best_loved_negative %> against<% end %>
+    </span>
+  </span>
+
+  <span class="flex items-center gap-2.5 min-w-0">
+    <span class="text-2xl shrink-0" aria-hidden="true"><%= event.display_emoji %></span>
+    <span class="font-display text-xl font-bold min-w-0 truncate"><%= event.name %></span>
+  </span>
+
+  <%# The picked reactions themselves, in catalog order — what people actually
+      said, rather than a bare tally. %>
+  <span class="flex flex-wrap items-center gap-1.5">
+    <% event.reactions.group_by(&:reaction).sort_by { |key, _| Event.reaction_keys.index(key) || 99 }.each do |key, list| %>
+      <% meta = Event.reaction_meta(key) %>
+      <% next if meta.nil? %>
+      <span class="chip"><%= meta[:emoji] %> <%= meta[:label] %> <%= list.size %></span>
+    <% end %>
+  </span>
+
+  <% if home.best_loved_ties.positive? %>
+    <span class="block text-xs text-app-muted">Tied with <%= pluralize(home.best_loved_ties, "other") %>.</span>
+  <% end %>
+<% end %>

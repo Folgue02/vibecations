@@ -1,0 +1,32 @@
+<%# What the trip added up to. The tile grid the old Summary panel carried, folded
+    into Home and given the two figures it was missing (stays with their nights,
+    and reactions).
+
+    The money tile says **planned**, for the same reason the lead card does: the
+    app knows what things were meant to cost, not what anyone spent. The
+    reactions tile is absent on a trip with reactions switched off.
+    Locals: vacation, home. %>
+<% tiles = [
+     [ :calendar, "Days", home.trip_days || "—" ],
+     [ :bolt, "Activities", home.activity_count ],
+     [ :flag, "Places", home.place_count ],
+     [ :home, "Stays", home.stay_count, (pluralize(home.nights, "night") if home.nights.positive?) ],
+     [ :money, "Planned total", money(home.cost), "#{money(home.per_person)} per person" ],
+     [ :users, "People", home.participant_count ]
+   ] %>
+<% tiles << [ :check, "Reactions", home.reaction_total ] if home.reactions? %>
+<%= trip_tab_link_to vacation, "events", class: "home-card app-card p-5 space-y-3", data: { home_card: "totals" } do %>
+  <span class="caps-label">Trip totals</span>
+
+  <span class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+    <% tiles.each do |glyph, label, value, note| %>
+      <span class="app-surface rounded-xl border p-3 block">
+        <span class="flex items-center gap-1.5 text-app-muted text-xs">
+          <%= icon(glyph, classes: "h-4 w-4 shrink-0") %> <span class="truncate"><%= label %></span>
+        </span>
+        <span class="block font-display text-xl font-bold mt-1 truncate"><%= value %></span>
+        <% if note %><span class="block text-xs text-app-muted truncate"><%= note %></span><% end %>
+      </span>
+    <% end %>
+  </span>
+<% end %>

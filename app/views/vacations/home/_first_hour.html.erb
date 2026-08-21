@@ -1,0 +1,17 @@
+<%# A trip in its first hour: nobody has proposed dates or a vision yet, so there
+    is no standing to state and nobody to wait on. That silence needs to read as
+    an invitation rather than a page that failed to load, which is why this is
+    the one preplan card that renders *because* there's nothing — it names the
+    two questions the stage exists to answer.
+
+    Anyone may propose in preplan (tourists included), so this asks nothing of a
+    reader who can't do it. Locals: vacation, home. %>
+<%= trip_tab_link_to vacation, "dates", class: "home-card app-card app-card-accent p-5 space-y-2", data: { home_card: "first-hour" } do %>
+  <span class="caps-label">Where it stands</span>
+  <span class="block font-display text-xl font-bold">Nothing proposed yet</span>
+  <span class="block text-sm text-app-muted">
+    This trip starts with two questions: <strong class="font-medium">when</strong>, and
+    <strong class="font-medium">what for</strong>. Everyone gets one set of dates and one
+    vision to put forward, and the group votes. Open Dates to add yours.
+  </span>
+<% end %>

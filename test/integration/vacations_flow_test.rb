@@ -168,23 +168,16 @@ class VacationsFlowTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 8, 10), @beach.reload.end_date
   end
 
-  test "the summary tab appears only for finished trips" do
+  # The Now timeline and the Summary grid were absorbed by Home's on-course and
+  # finished cards, so no phase grows a tab of its own any more.
+  test "no phase adds a tab of its own" do
     sign_in @alice
-    get vacation_path(@beach)
-    assert_select "[data-tab-name=?]", "summary", false
-
-    @beach.update!(status: :finished)
-    get vacation_path(@beach)
-    assert_select "[data-tab-name=?]", "summary"
-  end
-
-  test "the now tab appears only for on-course trips" do
-    sign_in @alice
-    get vacation_path(@beach)
-    assert_select "[data-tab-name=?]", "now", false
-
-    @beach.update!(status: :on_course)
-    get vacation_path(@beach)
-    assert_select "[data-tab-name=?]", "now"
+    %i[planning on_course finished].each do |phase|
+      @beach.update!(status: phase)
+      get vacation_path(@beach)
+      assert_select "[data-tab-name=?]", "now", false
+      assert_select "[data-tab-name=?]", "summary", false
+      assert_select "[data-tab-name=?]", "events"
+    end
   end
 end

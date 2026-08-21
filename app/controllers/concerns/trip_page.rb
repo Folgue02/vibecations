@@ -20,6 +20,10 @@ module TripPage
   #
   # Phase matters: a preplan trip has no events panel at all, so ?tab=events
   # there must fall back to Home rather than ship a page with nothing visible.
+  # There is no phase-only panel any more: the on-course `now` timeline and the
+  # finished `summary` grid were absorbed by Home's per-phase cards, so an old
+  # ?tab=now / ?tab=summary link falls back to Home, which is where their
+  # content went.
   # `members` is mobile-only markup (the desktop rail shows the same roster), so
   # nothing ever *redirects* to it — see MembershipsController.
   COMMON_TABS = %w[home finances chat members].freeze
@@ -57,15 +61,7 @@ module TripPage
   end
 
   def trip_tabs_for(vacation)
-    tabs = COMMON_TABS.dup
-    if vacation.preplan?
-      tabs + PREPLAN_TABS
-    else
-      tabs += PLANNED_TABS
-      tabs << "now" if vacation.on_course?
-      tabs << "summary" if vacation.finished?
-      tabs
-    end
+    COMMON_TABS + (vacation.preplan? ? PREPLAN_TABS : PLANNED_TABS)
   end
 
   def load_trip_page(vacation)
@@ -76,6 +72,13 @@ module TripPage
     @chat_unread = ConversationRead.unread_counts(current_user, [ @general_conversation.id, *@threads.map(&:id) ])
     @warnings = VacationWarnings.new(@vacation)
     @pledges = @vacation.pledges.includes(user: { avatar_attachment: :blob })
+    # The roster, loaded once: Home's Members / Who came cards and TripHome's
+    # "who hasn't voted yet" all need it, and Vacation#participants queries on
+    # every call.
+    @memberships = @vacation.memberships.includes(user: { avatar_attachment: :blob }).to_a
+    # .compact.uniq for the same reason Vacation#participant_list has it: an author
+    # who also held an accepted membership row would otherwise be counted twice.
+    @participants = ([ @vacation.author ] + @memberships.select(&:accepted?).map(&:user)).compact.uniq
 
     if @vacation.preplan?
       @date_proposals = @vacation.date_proposals.includes(:proposed_by, votes: :user).order(:start_date)
@@ -98,6 +101,9 @@ module TripPage
     # TripHome.
     @trip_home = TripHome.new(vacation: @vacation, user: current_user, warnings: @warnings,
                               events: @events || [], stays: @stays || [], pledges: @pledges,
+                              travel_plans: @travel_plans || [],
+                              date_proposals: @date_proposals || [], visions: @visions || [],
+                              participants: @participants, memberships: @memberships,
                               conversation: @general_conversation, chat_unread: @chat_unread)
   end
 end

@@ -90,22 +90,17 @@ class VacationTabsTest < ApplicationSystemTestCase
     assert_no_selector "[data-tabs-target='panel'][data-tab-name='home']", visible: true
   end
 
-  test "the Now tab appears only while on course" do
-    visit vacation_path(@beach)
-    assert_no_button "Now"
-
-    @beach.update!(status: :on_course)
-    visit vacation_path(@beach)
-    assert_button "Now"
-  end
-
-  test "the Summary tab appears only once finished" do
-    visit vacation_path(@beach)
-    assert_no_button "Summary"
-
-    @beach.update!(status: :finished)
-    visit vacation_path(@beach)
-    assert_button "Summary"
+  # The Now timeline and the Summary grid moved onto Home as per-phase cards, so
+  # no phase adds a nav row of its own any more — the sections are the same five
+  # in every phase but preplan.
+  test "no phase adds a tab of its own" do
+    %i[planning on_course finished].each do |phase|
+      @beach.update!(status: phase)
+      visit vacation_path(@beach)
+      assert_no_button "Now"
+      assert_no_button "Summary"
+      assert_button "Events"
+    end
   end
 
   test "the author can start the trip early before its start date" do
@@ -238,10 +233,11 @@ class VacationTabsTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
     page.driver.browser.manage.window.resize_to(1250, 950)
 
+    # Wait for the column to have content rather than sampling it once: the heal
+    # runs on a resize event, so a bare evaluate_script can land in the frame
+    # after the panel is un-hidden but before it has laid out, and read "".
+    # `text:` is a waiting matcher; innerText is not.
     assert_selector "[data-tab-name='home']", visible: true
-    main = page.evaluate_script(
-      "(document.querySelector('.trip-main')||document.querySelector('.trip-grid > div.min-w-0')).innerText.trim().length"
-    )
-    assert main.positive?, "the trip's main column was blank after widening past the members breakpoint"
+    assert_selector ".trip-main", text: /\S/ # blank column = the heal didn't run
   end
 end

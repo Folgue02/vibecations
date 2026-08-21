@@ -1,0 +1,27 @@
+<%# The trip in pictures: a mosaic of the stays' photos (cover first). Photos are
+    the one thing on a finished trip nobody has to read, so they get a wide card
+    — and absent, not empty, when the group never uploaded any.
+
+    Full-size images: the app has no image processor, so there are no variants to
+    ask for. Locals: vacation, home. %>
+<% shown = home.photos.first(TripHome::PHOTO_PREVIEW) %>
+<% rest = home.photos.size - shown.size %>
+<%= trip_tab_link_to vacation, "stays", class: "home-card app-card p-5 space-y-3", data: { home_card: "photos" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Photos</span>
+    <span class="text-xs text-app-muted shrink-0"><%= pluralize(home.photos.size, "photo") %></span>
+  </span>
+
+  <span class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+    <% shown.each do |photo| %>
+      <%# loading: lazy matters more here than usual: there is no image processor in
+        this app, so each of these is the full-size upload rendered at ~94px. %>
+      <%= image_tag photo, alt: "", loading: "lazy",
+            class: "aspect-square w-full object-cover rounded-xl" %>
+    <% end %>
+  </span>
+
+  <% if rest.positive? %>
+    <span class="block text-xs text-app-muted">and <%= rest %> more in Stays</span>
+  <% end %>
+<% end %>

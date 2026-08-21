@@ -1,7 +1,7 @@
 require "test_helper"
 
-# What Home states during the planning phase: which cards are there, which are
-# deliberately absent, and where each one leads. Rendering is server-side
+# What Home states in each phase: which cards are there, which are deliberately
+# absent, and where each one leads. Rendering is server-side
 # (widgets are chosen from the data, not by JS), so this is all assertable
 # without a browser.
 class TripHomeCardsTest < ActionDispatch::IntegrationTest
@@ -189,18 +189,242 @@ class TripHomeCardsTest < ActionDispatch::IntegrationTest
     assert_select "[data-home-card='chat']", 0
   end
 
-  # ---- Phases -----------------------------------------------------------
+  # ---- Preplan ----------------------------------------------------------
 
-  test "the planning grid is planning's alone until stage 2b" do
+  test "a trip in its first hour invites rather than looking broken" do
+    idea = idea_trip!
     sign_in @alice
-    %i[preplan on_course finished].each do |phase|
-      @beach.update!(status: phase, start_date: @beach.start_date)
+    get vacation_path(idea)
+
+    assert_select "[data-home-card='first-hour']", text: /Nothing proposed yet/
+    assert_select "[data-home-card='first-hour'][href=?]", vacation_path(idea, tab: "dates")
+    assert_select "[data-home-card='waiting']", 0  # no question has been asked yet
+    assert_select "[data-home-card='standing']", 0
+    assert_select "[data-home-card='members']"     # who's in is always worth stating
+  end
+
+  test "waiting on names who hasn't voted, per question, and goes when everyone has" do
+    idea = idea_trip!
+    proposal = idea.date_proposals.create!(proposed_by: @bob, start_date: Date.current + 10,
+                                           end_date: Date.current + 14)
+    sign_in @alice
+    get vacation_path(idea)
+    assert_select "[data-home-card='waiting'] .caps-label", /Waiting on · 2/
+    assert_select "[data-home-card='waiting']", text: /voted on the dates/
+    assert_select "[data-home-card='waiting'] a[href=?]", vacation_path(idea, tab: "dates")
+    assert_select "[data-home-card='waiting']", { text: /voted on a vision/, count: 0 }
+
+    proposal.toggle_vote(@alice)
+    proposal.toggle_vote(@bob)
+    get vacation_path(idea)
+    assert_select "[data-home-card='waiting']", 0
+  end
+
+  test "where it stands names the front-runner and its margin" do
+    idea = idea_trip!
+    leader = idea.date_proposals.create!(proposed_by: @alice, start_date: Date.current + 10,
+                                         end_date: Date.current + 14)
+    idea.date_proposals.create!(proposed_by: @bob, start_date: Date.current + 30,
+                                end_date: Date.current + 34)
+    leader.toggle_vote(@alice)
+    leader.toggle_vote(@bob)
+    vision = idea.visions.create!(proposed_by: @bob, body: "Slow, food-focused, no rushing")
+    vision.toggle_vote(@alice)
+
+    sign_in @alice
+    get vacation_path(idea)
+    assert_select "[data-home-card='standing']", text: /ahead by 2/
+    assert_select "[data-home-card='standing']", text: /Slow, food-focused/
+    assert_select "[data-home-card='standing']", text: /1 vote · the only proposal/
+    assert_select "[data-home-card='standing'] a[href=?]", vacation_path(idea, tab: "vision")
+    assert_select "[data-home-card='first-hour']", 0
+  end
+
+  test "the members card counts the roster and notes invitations only to an inviter" do
+    idea = idea_trip!
+    idea.memberships.create!(user: @carol, role: :tourist, status: :pending)
+
+    sign_in @alice
+    get vacation_path(idea)
+    assert_select "[data-home-card='members']", text: /2 people/
+    assert_select "[data-home-card='members']", text: /1 invitation still pending/
+
+    sign_in @bob # a guide on an author-only-invites trip
+    idea.update!(invite_policy: :author_only)
+    get vacation_path(idea)
+    assert_select "[data-home-card='members']", { text: /still pending/, count: 0 }
+  end
+
+  # ---- On course --------------------------------------------------------
+
+  test "today lists today's activities, and right now names the one underway" do
+    on_course!
+    swim = @beach.events.create!(name: "Sunset swim", kind: :activity,
+                                 starts_at: 1.hour.ago, ends_at: 2.hours.from_now)
+    @beach.update!(status: :on_course)
+
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-home-card='right-now']", text: /Sunset swim/
+    assert_select "[data-home-card='right-now'][href=?]", vacation_path(@beach, tab: "events")
+    assert_select "[data-home-card='today']", text: /Sunset swim/
+
+    swim.update!(starts_at: 3.hours.ago, ends_at: 2.hours.ago)
+    get vacation_path(@beach)
+    assert_select "[data-home-card='right-now']", 0 # nothing is underway; Today leads
+    assert_select "[data-home-card='today']", text: /Sunset swim/
+  end
+
+  test "a free day says so rather than vanishing" do
+    on_course!
+    @beach.update!(status: :on_course)
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-home-card='today']", text: /a free day/
+  end
+
+  test "no stay for tonight takes the warning tone; a booked one names its address" do
+    on_course!
+    @beach.update!(status: :on_course)
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-home-card='tonight'] .text-app-warning"
+    assert_select "[data-home-card='tonight']", text: /No stay covers tonight/
+
+    @beach.update!(status: :planning)
+    @beach.stays.create!(name: "Seaside villa", address: "12 Harbour Road",
+                         start_date: Date.current - 1, end_date: Date.current + 2)
+    @beach.update!(status: :on_course)
+    get vacation_path(@beach)
+    assert_select "[data-home-card='tonight']", text: /Seaside villa/
+    assert_select "[data-home-card='tonight']", text: /12 Harbour Road/
+    assert_select "[data-home-card='tonight'] .text-app-warning", 0
+  end
+
+  test "a tourist who may not add a stay is told the fact, not what to do" do
+    on_course!
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    @beach.update!(status: :on_course, allow_suggestions: false)
+
+    sign_in @carol
+    get vacation_path(@beach)
+    assert_select "[data-home-card='tonight']", text: /No stay covers tonight/
+    assert_select "[data-home-card='tonight']", { text: /Open Stays to add/, count: 0 }
+
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-home-card='tonight']", text: /Open Stays to add/
+  end
+
+  test "arrivals and departures name who is moving, and are absent when nobody is" do
+    on_course!
+    @beach.update!(status: :on_course)
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-home-card='travel']", 0
+
+    @beach.travel_plans.create!(user: @bob, arrival_on: Date.current, arrival_time: "14:30")
+    get vacation_path(@beach)
+    assert_select "[data-home-card='travel']", text: /Arrives today/
+    assert_select "[data-home-card='travel']", text: /14:30/
+    assert_select "[data-home-card='travel'][href=?]", vacation_path(@beach, tab: "travel")
+  end
+
+  # ---- Finished ---------------------------------------------------------
+
+  test "the finished money card states the planned total and says so" do
+    @beach.update!(budget: 1000)
+    @beach.cost_lines.create!(amount: 400, category: :misc)
+    @beach.update!(status: :finished)
+
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-home-card='final-money'] .caps-label", text: "Planned total"
+    assert_select "[data-home-card='final-money']", text: /Money shown is planned, not logged spending/
+    assert_select "[data-home-card='final-money']", text: /per person, planned/
+    # The app has no idea what anyone actually spent, and never claims to.
+    assert_select "[data-home-card='final-money']", { text: /Spent|spent(?! spending)/, count: 0 }
+    assert_select "[data-home-card='final-money'] .axis-mark", 1
+  end
+
+  test "best loved names the best balance, and is absent when reactions are off" do
+    loved = @beach.events.create!(name: "Sunset swim", kind: :activity)
+    loved.reactions.create!(user: @alice, reaction: "beautiful")
+    @beach.update!(status: :finished)
+
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-home-card='best-loved']", text: /Sunset swim/
+    assert_select "[data-home-card='best-loved']", text: /1 reaction/
+
+    @beach.update!(reactions_enabled: false)
+    get vacation_path(@beach)
+    assert_select "[data-home-card='best-loved']", 0
+    assert_select "[data-home-card='totals']", { text: /Reactions/, count: 0 }
+  end
+
+  test "the mosaic is absent when nobody uploaded a photo" do
+    @beach.update!(status: :finished)
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-home-card='photos']", 0
+  end
+
+  test "the totals count the trip up, and who came reads from shared travel" do
+    @beach.stays.create!(name: "Villa", start_date: @beach.start_date,
+                         end_date: @beach.start_date + 3, price: 400)
+    @beach.travel_plans.create!(user: @bob, arrival_on: @beach.start_date,
+                                departure_on: @beach.start_date + 3)
+    @beach.update!(status: :finished)
+
+    sign_in @alice
+    get vacation_path(@beach)
+    assert_select "[data-home-card='totals']", text: /Stays/
+    assert_select "[data-home-card='totals']", text: /3 nights/
+    assert_select "[data-home-card='who-came'][href=?]", vacation_path(@beach, tab: "travel")
+    assert_select "[data-home-card='who-came']", text: /4 days/       # bob shared a plan
+    assert_select "[data-home-card='who-came']", text: /2 people/
+  end
+
+  test "the chat teaser closes every phase but finished" do
+    @beach.general_conversation.messages.create!(user: @bob, body: "Booked the flights")
+    sign_in @alice
+
+    @beach.update!(status: :on_course)
+    get vacation_path(@beach)
+    assert_select "[data-home-card='chat']"
+
+    @beach.update!(status: :finished)
+    get vacation_path(@beach)
+    assert_select "[data-home-card='chat']", 0
+  end
+
+  # ---- The retired panels -----------------------------------------------
+
+  test "the Now and Summary panels are gone from every phase" do
+    sign_in @alice
+    %i[planning on_course finished].each do |phase|
+      @beach.update!(status: phase)
       get vacation_path(@beach)
-      assert_select ".home-grid", 0, "the planning grid rendered in #{phase}"
+      assert_select "[data-tab-name='now']", 0, "a Now control survived in #{phase}"
+      assert_select "[data-tab-name='summary']", 0, "a Summary control survived in #{phase}"
     end
   end
 
   private
+
+  # A dateless idea trip with alice (author) and bob (accepted).
+  def idea_trip!
+    idea = Vacation.create!(name: "Someday somewhere", author: @alice, status: :preplan)
+    idea.memberships.create!(user: @bob, role: :guide, status: :accepted)
+    idea
+  end
+
+  # Move the beach trip's dates around today while it's still planning, so
+  # content can be created against them.
+  def on_course!
+    @beach.update!(start_date: Date.current - 2, end_date: Date.current + 3)
+  end
 
   # A stay over every night and an activity on every day, so nothing is
   # uncovered and no warning fires.

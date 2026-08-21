@@ -8,8 +8,8 @@ transition either; they only decide how insistently the trip page prompts.
 |---|---|---|
 | **Preplan** ("Idea") | Opt-in at creation ("Start an idea") | No dates/description yet; only the General chat + the date & vision **votes**. Itinerary/stays/expenses tabs are hidden |
 | **Planning** (default) | Normal creation, or the author starts planning from preplan | Current view + members can react to events freely |
-| **On course** | Author starts it (anytime; prompted on/after `start_date`) | Adds a "Now" tab; reactions allowed only on events that haven't happened |
-| **Finished** | Author finishes it (anytime; prompted after `end_date`) | Everything read-only; adds a "Summary" tab |
+| **On course** | Author starts it (anytime; prompted on/after `start_date`) | Home states what's underway, today, who's arriving and tonight's stay; reactions allowed only on events that haven't happened |
+| **Finished** | Author finishes it (anytime; prompted after `end_date`) | Everything read-only; Home sums the trip up (planned total, best loved, photos, totals, who came) |
 
 ## Preplan (the "idea" stage)
 
@@ -35,7 +35,7 @@ transition either; they only decide how insistently the trip page prompts.
 
 - **Editing lock:** in `finished`, events/stays/expenses/finances are read-only (buttons hidden + controllers enforce).
 - **On-course future-only events:** while `on_course`, a **newly created** event must start in the future (timed: `starts_at > now`; all-day: date `>= today`). Existing events stay editable.
-- **Money is *planned*, not actual** — the Summary reuses `planned_total`. Spend-logging may replace this later.
+- **Money is *planned*, not actual** — the app knows what things were meant to cost, never what anyone spent. Home's finished money card is headed **"Planned total"** and carries that caveat in words. Spend-logging may replace this later; until it does, nothing may say "spent".
 - **Author prompts** are contextual banners on the vacation show page, not the notification bell.
 
 ## Assumptions (waved through unless changed)
@@ -61,13 +61,13 @@ transition either; they only decide how insistently the trip page prompts.
 - On-course future-only-event validation.
 - Tests: endpoints (authorized/forbidden), lock, future validation.
 
-### Phase 3 — Finished "Summary" tab
+### Phase 3 — Finished "Summary" tab *(shipped, then absorbed into Home — see [TRIP_HOME_PLAN.md](TRIP_HOME_PLAN.md))*
 - Tab visible only when `finished?`.
 - Days; Activities & Places counts (by `kind`); Stays; Planned total + per-person + budget comparison.
 - Handle open-ended trips (day span from events).
 - Tests: summary numbers, open-ended handling.
 
-### Phase 4 — On-course "Now" tab
+### Phase 4 — On-course "Now" tab *(shipped, then absorbed into Home — see [TRIP_HOME_PLAN.md](TRIP_HOME_PLAN.md))*
 - Tab visible only when `on_course?`.
 - Scope: ongoing event(s) + all events occurring today or tomorrow (incl. all-day). Reuse timeline partial/helpers.
 - Tests: ongoing detection, today/tomorrow window incl. all-day, exclusions.

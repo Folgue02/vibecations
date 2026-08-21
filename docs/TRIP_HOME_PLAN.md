@@ -80,7 +80,7 @@ trip-scoped redirect names the tab that owns its action; `tabs_controller` is
 left with switching and `#name` deep links. Home takes no nav row and no
 bottom-bar slot, as decided.
 
-### 2. Home shell + phase blocks — **2a shipped**, 2b outstanding
+### 2. Home shell + phase blocks — ✅ shipped (2a + 2b)
 
 The page itself: hero (with the countdown/progress chip), the grid, and the
 per-phase widgets below. Absorbs and deletes `Now` and `Summary`.
@@ -97,7 +97,7 @@ Widgets per phase (five or so visible; sparse variants are a first-class state):
 | **Preplan** | Waiting on (who hasn't voted) · Where it stands (date + vision front-runners with margins) · Members · Chat teaser · Guidance |
 | **Planning** | Needs attention (warnings) · Money · Plan coverage · Suggestions waiting (organiser) / your suggestions (member) · Chat teaser · Guidance |
 | **On course** | Right now · Today · Arrivals & departures · Tonight's stay · Chat teaser · Guidance |
-| **Finished** | Final spend · Best loved · Photo mosaic · Trip totals · Who came · Guidance |
+| **Finished** | Planned total (never "spent") · Best loved · Photo mosaic · Trip totals · Who came · Guidance |
 
 **Done when:** all four phases render, each with a full and a nearly-empty variant
 (no photo, no budget, two members, nothing scheduled); a trip in its first hour
@@ -119,10 +119,34 @@ meter could not express marks, but it did not need bending to hold the track.
 The Plan coverage card renders its label, summary and link with a marked slot
 where stage 3's strip goes.
 
-**2b, still to do:** the preplan / on-course / finished widget sets, and
-absorbing the `Now` and `Summary` tabs. Those phases render only the hero and
-the phase controls today. Stage 4's guidance block has no slot on the page yet
-— deliberately not stubbed.
+**2b (the other three phases) — ✅ shipped.** `_home_cards` now dispatches by
+phase; the widgets are listed in [CODE_MAP](CODE_MAP.md). `Now` and `Summary`
+are gone — their panels, nav rows, bottom-bar entries and `TripPage::TABS`
+entries — and an old `?tab=now` / `?tab=summary` link falls back to Home, which
+is where their content went. The pace chip gained the on-course wording the
+decisions above call for ("Day 3 of 8").
+
+Three rules the cards follow beyond "absent, not empty":
+
+- **The finished money card never says "spent".** It is headed *Planned total*
+  and carries the old Summary panel's caveat verbatim. The app tracks what a
+  trip is planned to cost and has no idea what was spent; the label is the
+  honesty, so don't retitle it.
+- **Two cards deliberately render when empty**, both on course: **Today** (a
+  free day is the answer to the question you opened Home to ask) and **Tonight**
+  (nothing booked takes the warning tone, because it's the most important thing
+  on the screen). Everything else is absent when it has nothing to say.
+- **Nobody is told to do something they can't**: the "no stay tonight" card only
+  adds "Open Stays to add one" for someone who may add content.
+
+Open calls made here, for the record: **best loved** ranks by net balance
+(positives minus negatives), tie-broken by positive count then by what happened
+first, and names a remaining tie rather than hiding it; it covers itinerary
+items, not stays, which get the mosaic. **Right now and Today are two cards** —
+Right now simply isn't there when nothing is underway.
+
+Stage 4's guidance block still has no slot on the page — deliberately not
+stubbed.
 
 ### 3. Coverage strip
 
@@ -148,6 +172,24 @@ posted, suggested, reacted, pledged, shared travel. **No new tracking is needed.
 **Done when:** the same trip shows different items to a tourist and an organiser;
 items disappear as they're done; the empty state ("You're all set") renders as a
 real state; dismissal persists across trips and can be turned back on.
+
+## Rules this work had to invent
+
+The design didn't settle these and the code had to answer them. Recorded so they
+aren't quietly re-decided:
+
+- **An open-ended activity is bounded.** The app never asks for a duration, so
+  one has to be assumed — but not end-of-day: "Right now" is the loudest card on
+  the page and would go on claiming a 15:00 item was underway at 22:00. It runs
+  until the next scheduled item starts, or for `TripHome::OPEN_ENDED_RUN`
+  (3 hours) if nothing follows it.
+- **"Today" is the whole day, not the rest of it** — what has already happened
+  stays listed. The exception is something that began *yesterday* and ran past
+  midnight: while it runs it heads the list, timed "until <end>"; once it is over
+  it drops off, because printing its start time reads as tonight.
+- **Sharing either travel leg counts.** An arrival with no departure runs to the
+  trip's end; a departure with no arrival from the trip's start. Only someone who
+  shared neither is blank.
 
 ## Constraints discovered in the code
 

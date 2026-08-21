@@ -116,17 +116,15 @@ class TripTabLandingTest < ActionDispatch::IntegrationTest
       assert_open_panel "home"
     end
 
-    @beach.update!(status: :on_course)
-    get vacation_path(@beach, tab: "now")
-    assert_open_panel "now"
-    get vacation_path(@beach, tab: "summary")
-    assert_open_panel "home"
-
-    @beach.update!(status: :finished)
-    get vacation_path(@beach, tab: "summary")
-    assert_open_panel "summary"
-    get vacation_path(@beach, tab: "now")
-    assert_open_panel "home"
+    # `now` and `summary` were real panels until Home absorbed them. An old link
+    # to either lands on Home, which is where their content went.
+    %i[on_course finished].each do |phase|
+      @beach.update!(status: phase)
+      %w[now summary].each do |tab|
+        get vacation_path(@beach, tab: tab)
+        assert_open_panel "home"
+      end
+    end
   end
 
   test "the tabs a phase does have still open" do

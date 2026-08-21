@@ -3,17 +3,34 @@
     "Home shows, tabs do" (the phase cards above are the one sanctioned
     exception; see TRIP_HOME_PLAN).
 
-    Only the planning phase is built so far. Preplan, on-course and finished keep
-    rendering what they render today until stage 2b.
-
     Every card reads from one object, `home` (a TripHome), which is handed the
     collections the controller already loaded — no widget queries for itself.
+
+    Cards with nothing to say are absent rather than empty, and .home-grid packs
+    densely so their gap closes up. Two cards deliberately render when they're
+    empty, because mid-trip their silence *is* the answer: Today (a free day) and
+    Tonight (nowhere booked, which takes the warning tone).
+
+    Stage 4's guidance block has no slot here yet, on purpose.
     Locals: vacation, home. %>
-<% if vacation.planning? %>
-  <div class="px-4 sm:px-6 mt-8">
-    <div class="home-grid">
-      <%# Order is the design's. Cards with nothing to say are absent rather than
-          empty, and .home-grid packs densely so their gap closes up. %>
+<div class="px-4 sm:px-6 mt-8">
+  <div class="home-grid">
+    <% if vacation.preplan? %>
+      <%# Order: the blocker first (who we're waiting on), then where the two
+          votes stand — or, in the trip's first hour, the invitation that
+          replaces a standing nobody has created yet. %>
+      <% if home.waiting_on_anyone? %>
+        <%= render "vacations/home/waiting", vacation: vacation, home: home %>
+      <% end %>
+      <% if home.proposals? %>
+        <%= render "vacations/home/standing", vacation: vacation, home: home %>
+      <% else %>
+        <%= render "vacations/home/first_hour", vacation: vacation, home: home %>
+      <% end %>
+      <%= render "vacations/home/members", vacation: vacation, home: home %>
+
+    <% elsif vacation.planning? %>
+      <%# Order is the design's. %>
       <% if home.warnings.any? %>
         <%= render "vacations/home/attention", vacation: vacation, home: home %>
       <% end %>
@@ -22,9 +39,40 @@
       <% if home.suggestions? %>
         <%= render "vacations/home/suggestions", vacation: vacation, home: home %>
       <% end %>
-      <% if home.recent_messages.any? %>
-        <%= render "vacations/home/chat", vacation: vacation, home: home %>
+
+    <% elsif vacation.on_course? %>
+      <%# What's happening, in the order you'd ask: now, today, who's moving,
+          where you sleep. %>
+      <% if home.right_now %>
+        <%= render "vacations/home/right_now", vacation: vacation, home: home %>
       <% end %>
-    </div>
+      <%= render "vacations/home/today", vacation: vacation, home: home %>
+      <% if home.travel_moves.any? %>
+        <%= render "vacations/home/travel", vacation: vacation, home: home %>
+      <% end %>
+      <%= render "vacations/home/tonight", vacation: vacation, home: home %>
+
+    <% elsif vacation.finished? %>
+      <%# Absent when there is no money story at all: a lead card reading
+          "Planned total €0.00 · no target was set" states nothing that Trip
+          totals doesn't already say, and it's the weakest thing to open with. %>
+      <% if home.cost.positive? || home.target? %>
+        <%= render "vacations/home/final_money", vacation: vacation, home: home %>
+      <% end %>
+      <% if home.best_loved %>
+        <%= render "vacations/home/best_loved", vacation: vacation, home: home %>
+      <% end %>
+      <% if home.photos? %>
+        <%= render "vacations/home/photos", vacation: vacation, home: home %>
+      <% end %>
+      <%= render "vacations/home/totals", vacation: vacation, home: home %>
+      <%= render "vacations/home/who_came", vacation: vacation, home: home %>
+    <% end %>
+
+    <%# The chat teaser closes every phase but finished, where the trip is over
+        and the totals are the last word. %>
+    <% if !vacation.finished? && home.recent_messages.any? %>
+      <%= render "vacations/home/chat", vacation: vacation, home: home %>
+    <% end %>
   </div>
-<% end %>
+</div>

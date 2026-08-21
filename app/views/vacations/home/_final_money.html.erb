@@ -1,0 +1,52 @@
+<%# What the trip was **planned** to cost.
+
+    The app tracks planned cost — cost lines and stay prices — and has no idea
+    what anyone actually spent. So this card never says "spent": it says
+    "planned total", states it against the target, and carries the same caveat
+    the old Summary panel ended with. Don't retitle it; the label is the honesty.
+
+    The bar is the planning card's, unchanged: the target is a mark on an axis
+    running to whichever of cost / target / pledged is largest.
+    Locals: vacation, home. %>
+<%= trip_tab_link_to vacation, "finances", class: "home-card app-card app-card-accent p-5 space-y-3", data: { home_card: "final-money" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Planned total</span>
+    <span class="text-xs shrink-0 <%= home.over_target? ? "text-app-warning" : "text-app-muted" %>">
+      <%= home.target? ? "of #{money(home.budget)} target" : "No target was set" %>
+    </span>
+  </span>
+
+  <%# money_figure carries its own display size — never pair it with a text-size
+      utility (utilities outrank the component layer). A colour utility is fine. %>
+  <span class="block <%= "text-app-warning" if home.over_target? %>">
+    <%= money_figure(home.cost) %>
+  </span>
+
+  <% if home.target? %>
+    <span class="axis block">
+      <span class="meter block">
+        <span class="meter-fill block <%= "meter-warning" if home.over_target? %>"
+              style="width: <%= home.axis_pct(home.cost) %>%"></span>
+      </span>
+      <span class="axis-mark" style="--at: <%= home.axis_pct(home.budget) %>%"
+            title="<%= money(home.budget) %> target"></span>
+      <% if home.pledged? %>
+        <span class="axis-mark axis-mark-funds" style="--at: <%= home.axis_pct(home.funds) %>%"
+              title="<%= money(home.funds) %> pledged"></span>
+      <% end %>
+    </span>
+
+    <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-app-muted">
+      <span class="axis-key"><%= money(home.budget) %> target</span>
+      <% if home.pledged? %>
+        <span class="axis-key axis-key-funds"><%= money(home.funds) %> pledged</span>
+      <% end %>
+      <span class="<%= "text-app-warning" if home.over_target? %>">
+        <%= home.over_target? ? "#{money(home.cost - home.budget)} over" : "#{money(home.budget - home.cost)} under" %>
+      </span>
+    </span>
+  <% end %>
+
+  <span class="block text-sm text-app-muted"><%= money(home.per_person) %> per person, planned.</span>
+  <span class="block text-xs text-app-muted">Money shown is planned, not logged spending.</span>
+<% end %>

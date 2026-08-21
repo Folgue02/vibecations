@@ -1,0 +1,26 @@
+<%# What's underway, mid-trip. Absent when nothing is — Today leads then, rather
+    than this card standing there saying "nothing". An all-day item is never
+    "right now": it belongs to Today, which is the card below.
+    Locals: vacation, home. %>
+<% event = home.right_now %>
+<%= trip_tab_link_to vacation, "events", class: "home-card app-card app-card-accent p-5 space-y-2", data: { home_card: "right-now" } do %>
+  <span class="flex items-baseline justify-between gap-3">
+    <span class="caps-label">Right now</span>
+    <span class="text-xs text-app-muted shrink-0">
+      <%= event.starts_at.strftime("%H:%M") %><% if event.ends_at %> – <%= event.ends_at.strftime("%H:%M") %><% end %>
+    </span>
+  </span>
+
+  <span class="flex items-center gap-2.5 min-w-0">
+    <span class="text-2xl shrink-0" aria-hidden="true"><%= event.display_emoji %></span>
+    <span class="font-display text-xl font-bold min-w-0 truncate"><%= event.name %></span>
+  </span>
+
+  <% place = event.parent&.name || event.location %>
+  <% if place.present? %>
+    <span class="flex items-center gap-1.5 text-sm text-app-muted min-w-0">
+      <%= icon(:pin, classes: "h-4 w-4 shrink-0") %>
+      <span class="truncate"><%= place %></span>
+    </span>
+  <% end %>
+<% end %>

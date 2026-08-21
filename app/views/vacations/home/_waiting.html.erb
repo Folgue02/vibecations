@@ -1,0 +1,33 @@
+<%# Preplan's lead card: who hasn't voted yet, and on which question. This is
+    the blocker — the trip can't leave the idea stage until the group has picked
+    a date range and a vision — so it leads, and it disappears the moment
+    everyone has voted on everything.
+
+    A kind nobody has proposed anything for isn't a question yet, so nobody is
+    listed against it (see TripHome#awaiting). Each row is the link, not the
+    card, because the two questions live on different tabs.
+    Locals: vacation, home. %>
+<section class="app-card app-card-accent p-5 space-y-3" data-home-card="waiting">
+  <span class="caps-label">Waiting on · <%= home.awaiting_people.size %></span>
+
+  <ul class="app-divide">
+    <% [ [ "dates", :calendar, "the dates", home.awaiting_dates ],
+         [ "vision", :bolt, "a vision", home.awaiting_vision ] ].each do |tab, glyph, question, people| %>
+      <% next if people.empty? %>
+      <li>
+        <%= trip_tab_link_to vacation, tab, class: "flex items-start gap-3 py-3 transition hover:opacity-80" do %>
+          <span class="mt-0.5 shrink-0 text-app-muted"><%= icon(glyph, classes: "h-5 w-5") %></span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-medium">
+              <%= pluralize(people.size, "person") %> <%= people.size == 1 ? "hasn't" : "haven't" %> voted on <%= question %>
+            </span>
+            <%# No `block` here: it would override line-clamp's own display and a
+                row of long names would grow the card unbounded. %>
+            <span class="text-xs text-app-muted mt-0.5 line-clamp-2"><%= home_name_list(people) %></span>
+          </span>
+          <%= icon(:chevron, classes: "h-4 w-4 mt-1 shrink-0 text-app-muted") %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

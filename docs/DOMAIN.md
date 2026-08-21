@@ -90,8 +90,10 @@ being underway, to finished.
   the hero.
   - The **pace chip** is solid rather than glassy, so the countdown is the
     loudest thing in the chip row. While planning it reads *"6 days to go"* /
-    *"1 day to go"* / *"Starts today"* / *"Start date passed"*. The other phases
-    don't state a pace yet.
+    *"1 day to go"* / *"Starts today"* / *"Start date passed"*; while the trip
+    runs it reads *"Day 3 of 8"* — or just *"Day 3"* on an open-ended trip, or
+    one still running past its end date. Preplan has no dates to pace against
+    and a finished trip has nowhere left to go, so neither states one.
   - A trip with **no banner photo** offers **"+ Add a cover photo"** as a dashed
     chip beside them — only to someone who may edit the trip, and it just opens
     the trip's ordinary edit form.
@@ -127,8 +129,67 @@ being underway, to finished.
      relative time, plus the unread count across every channel. System log lines
      are left out, exactly as they're left out of unread counts.
 
-  Preplan, on-course and finished trips keep their existing Home (hero + phase
-  controls) until their own widgets land.
+  During **preplan** the trip is still two open questions, so the cards are:
+  1. **Waiting on** — who hasn't voted yet, by name, and on which of the two
+     questions. Voting is single-choice per person per kind, so this is
+     participants minus the people who hold a vote of that kind — and a kind
+     nobody has proposed anything for isn't a question yet, so nobody is waited
+     on for it. Absent once everyone has voted on everything.
+  2. **Where it stands** — the leading date range and the leading vision, each
+     with its vote count and its margin over the runner-up. A shared lead says
+     *"tied at 3 votes with 1 other"* rather than claiming a front-runner;
+     proposals with no votes yet still say how many are in the running.
+  3. **Members** — who's in, with the count. **Pending invitations are counted
+     apart from the roster** (nobody has said yes yet) and, as in the members
+     rail, are only named to someone who may invite.
+  4. **Chat**, as in planning.
+  A trip in its **first hour** has no proposals at all, and that silence must
+  read as an invitation rather than a broken page: in place of "Where it stands"
+  it gets one card naming the two questions the stage exists to answer, linking
+  to Dates. It is the one card that renders *because* there is nothing.
+
+  While the trip is **on course** the cards answer the questions you'd ask
+  standing there:
+  1. **Right now** — the activity underway: the one that has started, hasn't
+     ended, and started most recently (an item with no end runs to the end of
+     its day). All-day items are never "right now". Absent when nothing is on,
+     and Today leads instead.
+  2. **Today** — today's activities, all-day first and the rest in time order.
+     Places are left out: a place spans days and would head every one of them.
+     This card renders **even when it's empty** ("Nothing scheduled — a free
+     day"), because mid-trip that silence is the answer.
+  3. **Arrivals & departures** — who lands or leaves today or tomorrow, by name,
+     with the time when they gave one. Absent when nobody is moving.
+  4. **Tonight** — the confirmed stay covering tonight, with its address. There
+     is no directions link (the app has no map integration). **Nothing booked
+     takes the warning tone** rather than being absent — a night with nowhere to
+     sleep is the most important thing on the screen — and only someone who may
+     add a stay is told to.
+  5. **Chat**, as in planning.
+
+  A **finished** trip is summed up:
+  1. **Planned total** — what the trip was *planned* to cost, against the target,
+     with the same one-bar axis planning uses and the per-person share. The app
+     tracks planned cost and has no idea what anyone actually spent, so the card
+     is labelled *planned* and says so: *"Money shown is planned, not logged
+     spending."* Nothing on Home ever says "spent".
+  2. **Best loved** — the itinerary item with the best reaction balance
+     (positives minus negatives), so something everyone liked beats a divisive
+     crowd-pleaser, with the reactions people actually picked. Absent on a trip
+     with reactions switched off, and absent when nothing came out net-positive
+     — there is no "least disliked" award. Reading reactions here is fine even
+     though nobody may *add* one to a finished trip, so the card offers no
+     picker.
+  3. **Photos** — a mosaic of the stays' photos. Absent when there are none.
+  4. **Trip totals** — days, activities, places, stays with their nights, people,
+     the planned total with the per-person share, and reactions (that last tile
+     absent when reactions are off).
+  5. **Who came** — the roster, with how long each person was there. That count
+     comes from the travel plan they shared and is **blank for anyone who never
+     shared one**; an arrival with no departure is read as staying to the trip's
+     end. Links to Travel, which keeps the plans themselves.
+  There is no chat teaser on a finished trip — it's over, and the totals are the
+  last word.
 - **Home is also where the trip's phase is changed**: the preplan "Start
   planning" card and the lifecycle prompts ("The start date has arrived — ready
   to begin the trip?", "…wrap it up?", "Reopen it…") sit under the hero, and
@@ -211,11 +272,13 @@ gate whether a transition is allowed, they never flip the state automatically.
 Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 
 - **Planning** (default) — before the trip. Normal editing; members react freely.
-- **On course** — adds a "Now" tab; **newly created** events must be scheduled in
-  the future (existing events stay editable), and reactions are allowed only on
-  events that haven't happened yet.
-- **Finished** — content becomes read-only, the **date range is locked**, and a
-  "Summary" tab appears.
+- **On course** — Home switches to what's happening (see above); **newly
+  created** events must be scheduled in the future (existing events stay
+  editable), and reactions are allowed only on events that haven't happened yet.
+- **Finished** — content becomes read-only, the **date range is locked**, and
+  Home sums the trip up. **No phase adds a tab of its own**: the old "Now" and
+  "Summary" tabs were absorbed by Home's per-phase cards, and a link to either
+  lands on Home.
 - **Transitions are always available to the author in the right state** — they
   can start or finish whenever (leaving early, or coming home sooner than
   planned); the dates never *gate* a transition, they only drive how insistently

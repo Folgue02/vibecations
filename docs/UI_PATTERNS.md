@@ -450,11 +450,27 @@ the map and `maps/_directions_buttons` behind its location line
   with 23 cached; the same render repeated reports 3 once `cached` is filtered.)
   Count everything except `payload[:name] in %w[SCHEMA TRANSACTION]`, and be
   aware which render you are measuring.
+- **`evaluate_script` doesn't wait; Capybara's matchers do.** Sampling
+  `innerText` right after an action that re-renders a panel can land in the frame
+  after the element is un-hidden but before it has laid out, and read `""` — an
+  intermittent failure that passes eight runs out of ten and tells you nothing
+  when it doesn't. To assert "this region isn't blank", use the waiting matcher:
+  `assert_selector ".region", text: /\S/`. Reach for `evaluate_script` when you
+  need a *number* (a rect, a computed style), and only after a matcher has
+  already synced you to the state you're measuring.
 - **A query-count assertion wants two large samples, not one small and one
   large.** Some call sites re-ask for the same rows a constant number of extra
   times, so going from 2 events to 14 moves the count by a couple even with no
   N+1 at all. Compare *n* against *2n* and assert equality: a per-row query
   still shows up, a constant doesn't. See `trip_home_queries_test`.
+- **A page-level query-count test scales with the roster, not just the
+  itinerary.** Measured on the trip page: three extra accepted members cost 8
+  more queries in *every* phase — the members rail, the invite dialog and the
+  preplan turnout tallies each ask per person, all of it pre-existing. So a
+  "twice the people, same count" assertion fails on somebody else's N+1 and
+  tells you nothing about the thing you just wrote. Double the **itinerary**
+  (which is clean) at page level, and pin per-person derivation where it lives —
+  `TripHome`'s zero-query test.
 - **`window.resize_to` can't go narrower than ~500px** in headless Chrome. Asking
   for 390 silently gives you 500, so "I checked mobile" can be false. That's still
   under `sm` (640), so breakpoint logic is genuinely exercised — but crowding at a

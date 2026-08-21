@@ -1,0 +1,47 @@
+<%# Where the two preplan votes stand: the front-runner for the dates and for the
+    vision, each with its vote count and its margin over the runner-up. A kind
+    with proposals but no votes yet still has something to say ("3 proposals, no
+    votes yet"); a kind nobody has proposed anything for is left out entirely.
+
+    Rows link separately — Dates and Vision are two tabs. Locals: vacation, home. %>
+<section class="app-card p-5 space-y-3" data-home-card="standing">
+  <span class="caps-label">Where it stands</span>
+
+  <ul class="app-divide">
+    <% if (dates = home.date_standing) %>
+      <li>
+        <%= trip_tab_link_to vacation, "dates", class: "flex items-start gap-3 py-3 transition hover:opacity-80" do %>
+          <span class="mt-0.5 shrink-0 text-app-muted"><%= icon(:calendar, classes: "h-5 w-5") %></span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-xs text-app-muted">Dates</span>
+            <% if dates.leader %>
+              <span class="block text-sm font-medium truncate">
+                <%= dates.leader.start_date.strftime("%b %-d") %> – <%= dates.leader.end_date.strftime("%b %-d") %>
+                <span class="text-app-muted font-normal">· <%= pluralize(dates.leader.days, "day") %></span>
+              </span>
+            <% end %>
+            <span class="block text-xs text-app-muted mt-0.5"><%= home_vote_line(dates) %></span>
+          </span>
+          <%= icon(:chevron, classes: "h-4 w-4 mt-1 shrink-0 text-app-muted") %>
+        <% end %>
+      </li>
+    <% end %>
+
+    <% if (vision = home.vision_standing) %>
+      <li>
+        <%= trip_tab_link_to vacation, "vision", class: "flex items-start gap-3 py-3 transition hover:opacity-80" do %>
+          <span class="mt-0.5 shrink-0 text-app-muted"><%= icon(:bolt, classes: "h-5 w-5") %></span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-xs text-app-muted">Vision</span>
+            <% if vision.leader %>
+              <%# line-clamp, not truncate: a vision is a sentence, not a name. %>
+              <span class="text-sm font-medium line-clamp-2"><%= vision.leader.body %></span>
+            <% end %>
+            <span class="block text-xs text-app-muted mt-0.5"><%= home_vote_line(vision) %></span>
+          </span>
+          <%= icon(:chevron, classes: "h-4 w-4 mt-1 shrink-0 text-app-muted") %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>
