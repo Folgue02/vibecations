@@ -194,6 +194,39 @@ being underway, to finished.
      end. Links to Travel, which keeps the plans themselves.
   There is no chat teaser on a finished trip — it's over, and the totals are the
   last word.
+- **"What you can do" closes every phase** — the one teaching block on Home, and
+  the opposite of *Needs attention*: that card says what's wrong with the
+  **trip** and clears when the data changes; this says what **this person**
+  hasn't tried yet and clears when they do it.
+  - Every row obeys **capability × novelty**: it shows only if this reader may
+    do the thing (their role, the trip's phase *and* the trip's settings all
+    allow it) and they haven't done it yet. Nobody is ever told to do something
+    they can't: no "react to…" on a trip with reactions off, no "suggest…" where
+    suggestions aren't allowed, nothing about money while finances are locked.
+  - **Roles are partitioned, not stacked.** An organiser (author or guide) is
+    offered the organiser's verbs, everyone else the member's; neither list is a
+    superset of the other. **Never more than three rows.** Each is a link into
+    the tab where the thing is done, with an optional count.
+  - Preplan offers a member *propose dates · vote on the vision · say hello in
+    the chat*, and an organiser *invite the rest of the group · lock in the
+    dates* (only once everyone has voted, and only the author may) *· write the
+    vision yourself* (only while nobody has). Planning offers a member *suggest a
+    place to stay · react to the activities · share your arrival*, and an
+    organiser *set a budget target · review the suggestions waiting on you ·
+    invite the rest of the group*. While the trip runs the same lists shrink to
+    *share your arrival · react* and *review suggestions · set a budget target*.
+  - A **finished** trip offers nothing, and that is the models talking rather
+    than a gap: nothing may be added to a finished trip, so its stays can't take
+    new photos and its items can't take new reactions.
+  - **It is the one card on Home that renders with nothing in it.** "You're all
+    set." is what the block is aiming at — it empties itself as somebody learns
+    the app — so emptiness is an achievement, stated, rather than an absence.
+  - **It can be hidden**, and that is a preference of the **person**, not the
+    trip: hiding it hides it on every trip they're on. A hidden block leaves one
+    quiet line saying so, and only while it is actually hiding something. It
+    comes back from **Settings › Appearance**, and the "Hide tips" control on the
+    card posts to the same place — a **third exception** to "Home shows, tabs
+    do", on the same grounds as the phase cards: no tab owns a user preference.
 - **Home is also where the trip's phase is changed**: the preplan "Start
   planning" card and the lifecycle prompts ("The start date has arrived — ready
   to begin the trip?", "…wrap it up?", "Reopen it…") sit under the hero, and
@@ -827,6 +860,8 @@ door into Events.
   **`--kind-place` / `--kind-activity` / `--kind-stay`** map colours, which must
   match the Leaflet pins (see `MapsHelper`).
 - The theme is chosen on the settings page and previews live.
+- The same page carries **Trip tips** — one switch turning the "What you can do"
+  block on a trip's Home page on or off across every trip (see *Vacations*).
 - **Signed-out pages** (home, login, signup) carry no `[data-theme]` and instead
   follow the browser's `prefers-color-scheme`: the dark palette is applied
   automatically when the visitor's OS prefers dark, otherwise light. A signed-in

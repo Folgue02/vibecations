@@ -516,6 +516,16 @@ the map and `maps/_directions_buttons` behind its location line
   fixtures are all EUR. Decide from `Currency.spec(code)[:precision]`; zero
   precision means one span. Anything reading a number back out of rendered text
   has the same hazard.
+- **`f.check_box` can't state a negative preference positively.** A checkbox
+  labelled "Show tips" storing `hide_trip_tips` looks like
+  `f.check_box :hide_trip_tips, {}, "0", "1"` — and it renders **unchecked for
+  everyone**. Rails decides "checked" for a boolean attribute by comparing it to
+  `!!checked_value`, and `!!"0"` is `true`, so the false (= showing) case reads
+  as unchecked and the true case as checked: exactly backwards, with no error.
+  Emit the pair by hand instead — `hidden_field_tag "user[hide_trip_tips]", "1"`
+  before a `check_box_tag "user[hide_trip_tips]", "0", !user.hide_trip_tips?` —
+  or label the control after the column and accept the negative wording.
+  (Settings › Appearance's "Show tips on my trips" is the one in the app.)
 - **A clamped percentage is a bar width, not a sentence.** `finance_meter_pct`
   caps at 100 so a `.meter-fill` can't overflow its track; reusing it in prose
   made an over-pledge read "100% of the target". `finance_pct` is the uncapped

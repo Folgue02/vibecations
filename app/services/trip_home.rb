@@ -46,7 +46,8 @@ class TripHome
   def initialize(vacation:, user:, warnings:, events: [], stays: [], pledges: [],
                  travel_plans: [], date_proposals: [], visions: [],
                  participants: [], memberships: [],
-                 conversation: nil, chat_unread: {}, today: Date.current, now: Time.current)
+                 conversation: nil, chat_unread: {}, chat_posted: false,
+                 today: Date.current, now: Time.current)
     @vacation = vacation
     @user = user
     @warnings = warnings
@@ -60,6 +61,7 @@ class TripHome
     @memberships = memberships.to_a
     @conversation = conversation
     @chat_unread = chat_unread || {}
+    @chat_posted = chat_posted
     @today = today
     @now = now
   end
@@ -294,8 +296,12 @@ class TripHome
   # ---- Suggestions ------------------------------------------------------
 
   # True when the reader is the one suggestions are waiting on.
+  # Memoised: manages_events? goes through Vacation#role_of, which queries for
+  # anyone who isn't the author, and several callers ask this on one render.
   def approver?
-    vacation.manages_events?(user)
+    return @approver if defined?(@approver)
+
+    @approver = vacation.manages_events?(user)
   end
 
   # What the reader's Suggestions card is about: everything awaiting them if
@@ -343,6 +349,23 @@ class TripHome
   # Every channel's unread total — the same number the Chat nav row badges.
   def unread_count
     @chat_unread.values.sum
+  end
+
+  # Whether this reader has ever said anything in the general channel. Handed
+  # in rather than derived: the messages aren't loaded, and asking here would
+  # break the rule the rest of this object keeps. TripPage resolves it with one
+  # `exists?`, in the one phase whose guidance asks (see #guidance).
+  def posted_in_chat?
+    @chat_posted
+  end
+
+  # ---- Guidance ---------------------------------------------------------
+
+  # "What you can do": what *this person* hasn't tried yet, as opposed to what's
+  # wrong with the trip (that's `warnings`). Its own object because the two have
+  # different lifecycles — see TripGuidance.
+  def guidance
+    @guidance ||= TripGuidance.new(self)
   end
 
   # ---- Preplan: who we're waiting on ------------------------------------

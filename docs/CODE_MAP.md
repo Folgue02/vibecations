@@ -40,6 +40,7 @@ changing the file — and keep it true afterwards.
 | `Warnings` / `VacationWarnings` | A reusable collector for soft, informational nudges. Subclass `Warnings`, declare checks with a category. Add a check to surface a new nudge. |
 | `Geocoding` | Provider-agnostic location search. The app never names a provider; swap it in `config/initializers/geocoding.rb` or inject one in a test. |
 | `MentionParser` | Turns typed `@user` / `#event` / `$stay` into canonical `@[user:ID]` markers against a candidate set. |
+| `TripGuidance` | The rows behind Home's **"What you can do"** block. Built from a `TripHome` (`TripHome#guidance`), so novelty costs no queries. Every item is capability × novelty, the lists are partitioned by role, capped at `MAX_ITEMS`. Add an item by adding a method to the phase list — and check the model actually permits the verb first: two of the design's items had to be dropped because it doesn't. |
 | `TripHome` | The read model behind the trip **Home** panel, in every phase. Handed the collections `load_trip_page` already loaded, it derives the pace chip, cost, funds, the money axis, coverage, suggestions, the preplan standings and who hasn't voted, what's on today and who's arriving, the coverage strip's per-day tracks, and the finished trip's best-loved / photos / totals / per-person days — all **in Ruby**. No widget fetches for itself; its only query is the chat teaser's. |
 
 ## Model concerns
@@ -109,6 +110,16 @@ what it is handed.
 | planning | `_attention`, `_money`, `_coverage`, `_suggestions`, `_chat` |
 | on course | `_right_now`, `_today`, `_travel`, `_tonight`, `_chat` |
 | finished | `_final_money`, `_best_loved`, `_photos`, `_totals`, `_who_came` |
+
+`_chat` (every phase but finished) and `_guidance` (every phase) close the grid.
+**`_guidance` is the one Home partial that renders when it has nothing** — see
+TripGuidance and DOMAIN. Its one fact that isn't in a loaded collection is
+"has this reader ever posted in the trip's chat", which `load_trip_page`
+resolves with a single `exists?` **in the preplan branch only** (the one phase
+whose guidance asks) and hands to `TripHome` as `chat_posted:`. Its dismiss
+button and the Appearance page's switch both post to
+`SettingsController#update_tips` (`PATCH /settings/tips`), which answers with
+`redirect_back` because it serves two very different callers.
 
 Each carries a `data-home-card` name, which is what the tests select on. They read
 **only** from `@trip_home` — a `TripHome` built in `load_trip_page` from the

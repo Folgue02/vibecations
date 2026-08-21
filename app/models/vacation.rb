@@ -227,11 +227,18 @@ class Vacation < ApplicationRecord
 
   # The role +user+ holds here: :author, :guide, :tourist, or nil (outsider /
   # only invited). Only accepted memberships count.
+  # Memoised per instance: every permission predicate goes through this, and a
+  # single page render asks several of them about the same person — so without
+  # it a non-author pays one query per question. An instance lives for one
+  # request, so it can't go stale.
   def role_of(user)
     return nil if user.nil?
     return :author if author_id == user.id
 
-    accepted_memberships.find_by(user_id: user.id)&.role&.to_sym
+    @role_of ||= {}
+    return @role_of[user.id] if @role_of.key?(user.id)
+
+    @role_of[user.id] = accepted_memberships.find_by(user_id: user.id)&.role&.to_sym
   end
 
   def author?(user)

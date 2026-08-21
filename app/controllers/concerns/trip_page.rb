@@ -83,6 +83,16 @@ module TripPage
     if @vacation.preplan?
       @date_proposals = @vacation.date_proposals.includes(:proposed_by, votes: :user).order(:start_date)
       @visions = @vacation.visions.includes(:proposed_by, votes: :user).order(:created_at)
+      # Guidance's one fact that isn't in a collection we already hold: whether
+      # this reader has ever said anything in the trip's chat. One `exists?`, and
+      # only here — preplan is the only phase whose guidance asks it. Everything
+      # else TripGuidance needs is derived from the arrays above.
+      #
+      # It is NOT skipped for someone who has hidden tips: faking it as "done"
+      # also removes that item from the list, and the dismissed line is supposed
+      # to appear only while tips are actually hiding something — so the reader
+      # lost both the item and the one route back to Settings.
+      @chat_posted = @general_conversation.messages.where(user_id: current_user&.id, system: false).exists?
     else
       @events = @vacation.events
                          .includes(:suggested_by, :children, :parent, :cost_lines, reactions: { user: { avatar_attachment: :blob } })
@@ -104,6 +114,7 @@ module TripPage
                               travel_plans: @travel_plans || [],
                               date_proposals: @date_proposals || [], visions: @visions || [],
                               participants: @participants, memberships: @memberships,
-                              conversation: @general_conversation, chat_unread: @chat_unread)
+                              conversation: @general_conversation, chat_unread: @chat_unread,
+                              chat_posted: @chat_posted || false)
   end
 end

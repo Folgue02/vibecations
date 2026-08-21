@@ -40,7 +40,21 @@ class SettingsController < ApplicationController
     end
   end
 
+  # "What you can do" on trip Home is teaching, and once you've learnt it you
+  # can switch it off everywhere at once. Two callers: the checkbox on the
+  # Appearance page, and the dismiss button on the guidance card itself — which
+  # is why this answers with redirect_back rather than a fixed destination.
+  def update_tips
+    current_user.update(tips_params)
+    notice = current_user.hide_trip_tips? ? "Tips hidden on all your trips." : "Tips are back on."
+    redirect_back fallback_location: settings_path, notice: notice
+  end
+
   private
+
+  def tips_params
+    params.require(:user).permit(:hide_trip_tips)
+  end
 
   def theme_params
     params.require(:user).permit(:theme)

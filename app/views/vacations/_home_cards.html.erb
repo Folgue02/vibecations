@@ -1,7 +1,9 @@
 <%# The Home panel's widgets: what's going on with the trip, stated in cards that
     are each a door into the tab that owns them. Nothing here is editable —
-    "Home shows, tabs do" (the phase cards above are the one sanctioned
-    exception; see TRIP_HOME_PLAN).
+    "Home shows, tabs do", with three sanctioned exceptions (see DOMAIN): the
+    phase cards above, the author-only "Add a cover photo" chip in the hero, and
+    the guidance block's Hide-tips control — a trip-level act, a user preference,
+    and nothing that a tab owns.
 
     Every card reads from one object, `home` (a TripHome), which is handed the
     collections the controller already loaded — no widget queries for itself.
@@ -11,7 +13,9 @@
     empty, because mid-trip their silence *is* the answer: Today (a free day) and
     Tonight (nowhere booked, which takes the warning tone).
 
-    Stage 4's guidance block has no slot here yet, on purpose.
+    The one exception to "absent, not empty" beyond those two is the guidance
+    block, which closes every phase: "You're all set." is the state it exists to
+    reach, so it renders empty on purpose (see home/_guidance).
     Locals: vacation, home. %>
 <div class="px-4 sm:px-6 mt-8">
   <div class="home-grid">
@@ -74,5 +78,9 @@
     <% if !vacation.finished? && home.recent_messages.any? %>
       <%= render "vacations/home/chat", vacation: vacation, home: home %>
     <% end %>
+
+    <%# Guidance is last in every phase: what's going on with the trip comes
+        first, what you personally haven't tried yet comes after it. %>
+    <%= render "vacations/home/guidance", vacation: vacation, home: home %>
   </div>
 </div>

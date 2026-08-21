@@ -1,0 +1,113 @@
+<%# "What you can do" — the one teaching block on Home.
+
+    Not the same thing as "Needs attention": that card says what's wrong with
+    the *trip* and clears when the data changes; this says what *this person*
+    hasn't tried yet and clears when they do it. Rows appear only on
+    capability × novelty, are partitioned by role (an organiser sees different
+    verbs, not more of them) and are capped at three. See TripGuidance.
+
+    This is **the one card on Home permitted to render with nothing in it**:
+    "You're all set." is an achievement, not a gap, and it's what the whole
+    block is aiming at. Everything else on Home is absent rather than empty.
+
+    One departure from "Home shows, tabs do", recorded in DOMAIN: the dismiss
+    control is a form, because no tab owns a *user* preference — the same
+    argument the phase cards make for a trip-level act.
+
+    Every row renders at every width. A row whose tab can't render above `lg`
+    (members) keeps its title and body there and loses only its link, gaining a
+    hint naming the control that is on screen. Hiding it outright would make the
+    block's content depend on viewport width, which nothing else on Home does.
+
+    Locals: vacation, home. %>
+<% guidance = home.guidance %>
+
+<% if guidance.dismissed? %>
+  <%# Dismissed. A quiet line, and only while it is actually hiding something —
+      with nothing to hide there is nothing to say, and a permanent notice
+      about a thing you switched off is exactly the noise you switched off. %>
+  <% if guidance.any? %>
+    <p class="text-xs text-app-muted" data-home-card="guidance-dismissed">
+      Tips are hidden on all your trips.
+      <%= link_to "Turn them back on", settings_path, class: "link-accent" %>.
+    </p>
+  <% end %>
+
+<% else %>
+  <section class="app-card home-half p-5 space-y-3" data-home-card="guidance">
+    <div class="flex items-baseline justify-between gap-3">
+      <span class="caps-label">What you can do</span>
+      <%= button_to tips_settings_path, method: :patch,
+            params: { "user[hide_trip_tips]" => "1" },
+            class: "link-nav text-xs shrink-0", form_class: "button_to shrink-0",
+            data: { guidance_dismiss: true } do %>
+        Hide tips
+      <% end %>
+    </div>
+
+    <% if guidance.any? %>
+      <ul class="app-divide">
+        <% guidance.items.each do |item| %>
+          <li>
+            <%# The body of a row is the same at every width. Only the *link*
+                differs: an item whose tab can't render on desktop (members)
+                would be a dead control there, but hiding the whole row would
+                mean a desktop reader is never told the thing at all — so above
+                lg it becomes plain teaching text naming where the control is. %>
+            <% row = capture do %>
+              <span class="mt-0.5 shrink-0 text-app-muted"><%= icon(item.icon, classes: "h-5 w-5") %></span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-baseline gap-2">
+                  <span class="min-w-0 text-sm font-medium"><%= item.title %></span>
+                  <% if item.count.to_i.positive? %>
+                    <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none shrink-0">
+                      <%= item.count %>
+                    </span>
+                  <% end %>
+                </span>
+                <span class="block text-xs text-app-muted mt-0.5">
+                  <%= item.body %>
+                  <% if item.mobile_only %>
+                    <span class="hidden lg:inline"><%= item.desktop_hint %></span>
+                  <% end %>
+                </span>
+              </span>
+            <% end %>
+            <% if item.mobile_only %>
+              <%= trip_tab_link_to vacation, item.tab, class: "lg:hidden flex items-start gap-3 py-3 transition hover:opacity-80" do %>
+                <%= row %><%= icon(:chevron, classes: "h-4 w-4 mt-1 shrink-0 text-app-muted") %>
+              <% end %>
+              <span class="hidden lg:flex items-start gap-3 py-3"><%= row %></span>
+            <% else %>
+              <%= trip_tab_link_to vacation, item.tab, class: "flex items-start gap-3 py-3 transition hover:opacity-80" do %>
+                <%= row %><%= icon(:chevron, classes: "h-4 w-4 mt-1 shrink-0 text-app-muted") %>
+              <% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <%# The all-set line, when there is nothing left to teach. Every row renders
+        at every width now (a mobile-only item keeps its text and loses its
+        link), so this no longer has to cover "wide screen with all its rows
+        hidden" — the block's content is the same whatever the width. %>
+    <% unless guidance.any? %>
+      <div class="flex items-start gap-3" data-guidance-empty>
+        <span class="mt-0.5 shrink-0 text-app-success"><%= icon(:check, classes: "h-5 w-5") %></span>
+        <span class="min-w-0">
+          <span class="block text-sm font-medium">You're all set.</span>
+          <span class="block text-xs text-app-muted">
+            <%# A finished trip is the one case where "come back later" would be a
+                lie: nothing may be added to one, so nothing new ever turns up. %>
+            <%# Not "nothing left to do": Conversation#locked? leaves the General
+                channel writable on a finished trip, so the chat is still a live
+                verb even though everything else is read-only. %>
+            <%= vacation.finished? ? "The trip is over — nothing left to plan, though the chat stays open." :
+                                     "Nothing here is waiting on you. New things turn up as the trip moves on." %>
+          </span>
+        </span>
+      </div>
+    <% end %>
+  </section>
+<% end %>

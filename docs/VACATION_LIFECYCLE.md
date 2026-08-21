@@ -61,13 +61,13 @@ transition either; they only decide how insistently the trip page prompts.
 - On-course future-only-event validation.
 - Tests: endpoints (authorized/forbidden), lock, future validation.
 
-### Phase 3 — Finished "Summary" tab *(shipped, then absorbed into Home — see [TRIP_HOME_PLAN.md](TRIP_HOME_PLAN.md))*
+### Phase 3 — Finished "Summary" tab *(shipped, then absorbed into Home — see [history/TRIP_HOME_PLAN.md](history/TRIP_HOME_PLAN.md))*
 - Tab visible only when `finished?`.
 - Days; Activities & Places counts (by `kind`); Stays; Planned total + per-person + budget comparison.
 - Handle open-ended trips (day span from events).
 - Tests: summary numbers, open-ended handling.
 
-### Phase 4 — On-course "Now" tab *(shipped, then absorbed into Home — see [TRIP_HOME_PLAN.md](TRIP_HOME_PLAN.md))*
+### Phase 4 — On-course "Now" tab *(shipped, then absorbed into Home — see [history/TRIP_HOME_PLAN.md](history/TRIP_HOME_PLAN.md))*
 - Tab visible only when `on_course?`.
 - Scope: ongoing event(s) + all events occurring today or tomorrow (incl. all-day). Reuse timeline partial/helpers.
 - Tests: ongoing detection, today/tomorrow window incl. all-day, exclusions.

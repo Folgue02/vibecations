@@ -190,7 +190,20 @@ class — don't inline hex.
    the one Home card that isn't a link — it holds a strip of selectable days,
    and buttons can't live inside an anchor — and a surface that lifts under the
    cursor without going anywhere is a lie.
-13. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
+13. **"What you can do" renders when it is empty, and adds no classes.** Every
+   other Home card is absent rather than empty; this one states "You're all
+   set." as a real state, because emptying itself is the point of the block.
+   It's built entirely from existing pieces — `.app-card` + `.home-half`,
+   `.caps-label`, `.app-divide` rows, `.nav-count` for a count, `link-nav` for
+   the dismiss control — deliberately, so it reads as one of the cards rather
+   than a new species. One row (the invite one) **keeps its text at every width
+   but loses its link above `lg`**: the members panel is `lg:hidden` too and the
+   tabs controller heals a link naming it straight back to Home, so a wide screen
+   would get a dead control. Hiding the row instead would mean a desktop reader is
+   never told the thing at all, and the block's content would differ by viewport
+   width — which nothing else on Home does. Above `lg` it gains a hint naming the
+   control that *is* there (the rail's "Add").
+14. **Map kind colours** — `--kind-place`, `--kind-activity`, `--kind-stay` — are
    theme-neutral because they must match the Leaflet pins. They're defined once
    in `:root` and **kept in sync with `MapsHelper`**, which needs the raw values
    server-side to build marker payloads. The detail sheet's `.sheet-tile` reuses

@@ -18,6 +18,10 @@ Rails.application.routes.draw do
   patch "settings/profile", to: "settings#update_profile"
   get "settings/account", to: "settings#account", as: :account_settings
   patch "settings/account", to: "settings#update_account"
+  # Trip tips ("What you can do" on trip Home) are a preference of the person,
+  # not of a trip — so the toggle lives here, and Home's dismiss button posts to
+  # the same place. See SettingsController#update_tips.
+  patch "settings/tips", to: "settings#update_tips", as: :tips_settings
 
   resources :friendships, only: [ :index, :create, :destroy ] do
     member do

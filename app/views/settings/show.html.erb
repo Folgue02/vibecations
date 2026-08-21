@@ -11,7 +11,7 @@
   <%= render "settings/nav", active: :appearance %>
 
   <%# Right content %>
-  <div class="flex-1">
+  <div class="flex-1 space-y-6">
     <div class="app-card p-6">
       <h2 class="font-display text-lg font-bold">Theme</h2>
       <p class="text-app-muted text-sm mb-5">Choose the look and feel of Vibecations.</p>
@@ -40,5 +40,41 @@
         </div>
       <% end %>
     </div>
+
+    <%# Trip tips — the "What you can do" block on a trip's Home page. A
+        preference of the person, not of a trip: hiding it hides it everywhere,
+        and this is where it comes back. Its own form, and its own action, so
+        the theme's save-on-choose (which answers 204) stays untouched. %>
+    <%= form_with model: current_user, url: tips_settings_path, method: :patch do |f| %>
+      <%# Stated positively ("show"), stored negatively (hide_trip_tips), so the
+          hidden field carries the unchecked case. f.check_box can't express the
+          inversion: it decides "checked" by comparing a boolean attribute to
+          !!checked_value, so a checked_value of "0" reads as true. %>
+      <%= hidden_field_tag "user[hide_trip_tips]", "1" %>
+      <div class="app-card p-6">
+        <h2 class="font-display text-lg font-bold">Trip tips</h2>
+        <p class="text-app-muted text-sm mb-4">
+          "What you can do" on a trip's Home page suggests things you haven't tried yet, and
+          empties itself as you do them.
+        </p>
+
+        <label class="flex items-start gap-3 cursor-pointer">
+          <%= check_box_tag "user[hide_trip_tips]", "0", !current_user.hide_trip_tips?,
+                id: "show_trip_tips", class: "app-check mt-0.5" %>
+          <span>
+            <span class="block font-medium">Show tips on my trips</span>
+            <span class="block text-sm text-app-muted">
+              When off, the block is hidden on every trip you're on. Nothing else about a trip changes.
+            </span>
+          </span>
+        </label>
+
+        <div class="mt-5">
+          <%= f.button class: "btn btn-primary" do %>
+            <%= icon(:save) %> Save changes
+          <% end %>
+        </div>
+      </div>
+    <% end %>
   </div>
 </div>

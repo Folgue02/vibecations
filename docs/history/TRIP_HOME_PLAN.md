@@ -1,9 +1,10 @@
 # Trip Home — plan
 
-> **Live plan, not history.** Stages are tackled one at a time; tick them off here
-> as they land. When the last one ships, move this file to
-> [history/](history) with a banner and fold the behaviour into
-> [DOMAIN.md](DOMAIN.md).
+> **History.** All four stages have shipped. What the page *does* now lives in
+> [`../DOMAIN.md`](../DOMAIN.md) and how it's built in
+> [`../CODE_MAP.md`](../CODE_MAP.md) / [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md);
+> this is the plan that got us there, kept for the decisions and the things
+> deliberately cut. **Not current truth.**
 
 ## Why
 
@@ -29,7 +30,9 @@ people at what they can do next.
   editing happens on Home; editing lives in sheets/modals as everywhere else.
   **Two sanctioned exceptions**, both trip-level acts that no tab owns: the
   **phase cards** (start/finish/reopen), and the hero's **"Add a cover photo"**
-  chip, which is author-only and appears only while there's no banner.
+  chip, which is author-only and appears only while there's no banner. *(Stage 4
+  added a third: the guidance block's "Hide tips" control, on the same grounds —
+  no tab owns a user preference.)*
 - **Landing:** opening a trip lands on Home. A deep link to a tab or an item lands
   on that tab, never redirected.
 - **Countdown and "day 5 of 8" are a chip in the hero**, not their own cards.
@@ -49,7 +52,10 @@ people at what they can do next.
 - **Coverage strip appears on both Home and Events.**
 - **Only the guidance differs between a tourist and an organiser.** Nothing else
   on Home changes by role.
-- **The phase controls are the one exception to "Home shows, tabs do".** The
+- **The phase controls are an exception to "Home shows, tabs do".** (Two more
+  were sanctioned later — see the "sanctioned exceptions" note above: the hero's
+  author-only "Add a cover photo" chip, and the guidance block's Hide-tips
+  control.) The
   preplan "Start planning" card and the lifecycle prompts (start / finish /
   back to planning / reopen) live on Home and nowhere else: changing phase is a
   trip-level act and no tab owns it. They render from
@@ -120,7 +126,7 @@ The Plan coverage card renders its label, summary and link with a marked slot
 where stage 3's strip goes.
 
 **2b (the other three phases) — ✅ shipped.** `_home_cards` now dispatches by
-phase; the widgets are listed in [CODE_MAP](CODE_MAP.md). `Now` and `Summary`
+phase; the widgets are listed in [CODE_MAP](../CODE_MAP.md). `Now` and `Summary`
 are gone — their panels, nav rows, bottom-bar entries and `TripPage::TABS`
 entries — and an old `?tab=now` / `?tab=summary` link falls back to Home, which
 is where their content went. The pace chip gained the on-course wording the
@@ -145,8 +151,8 @@ first, and names a remaining tie rather than hiding it; it covers itinerary
 items, not stays, which get the mosaic. **Right now and Today are two cards** —
 Right now simply isn't there when nothing is underway.
 
-Stage 4's guidance block still has no slot on the page — deliberately not
-stubbed.
+Stage 4's guidance block had no slot on the page at this point — deliberately
+not stubbed; it landed last, closing the grid in every phase.
 
 ### 3. Coverage strip — ✅ shipped
 
@@ -190,17 +196,53 @@ hundred and twenty tab stops. Arrow keys walk it, Enter selects, and each column
 `aria-label` states the whole day, since the drawing says nothing to a screen
 reader.
 
-### 4. Guidance service + settings
+### 4. Guidance service + settings — ✅ shipped
 
-The 18 items (see the design's `WhatToDo`), the capability × novelty rules, the
-dismissal preference on `User`, and the settings toggle to restore it.
+The items, the capability × novelty rules, the dismissal preference on `User`,
+and the settings toggle to restore it.
 
 Novelty is derived from existing tables — has this person ever proposed, voted,
-posted, suggested, reacted, pledged, shared travel. **No new tracking is needed.**
+posted, suggested, reacted, shared travel. **No new tracking was needed.**
 
-**Done when:** the same trip shows different items to a tourist and an organiser;
-items disappear as they're done; the empty state ("You're all set") renders as a
-real state; dismissal persists across trips and can be turned back on.
+Landed as **`TripGuidance`** (`app/services/trip_guidance.rb`), built from the
+`TripHome` (`TripHome#guidance`) so novelty costs no queries, and rendered by
+`vacations/home/_guidance` last in every phase. Capability goes to `Vacation`,
+which is the authority, and is memoised per question — `Vacation#role_of`
+queries for anyone who isn't the author, so asking it once per render rather
+than once per item is the whole difference.
+
+Four calls made here, for the record:
+
+- **The finished-phase item is gone, for the same reason the reaction one was.**
+  The design's *"add your photos from the trip"* can't be done: photos hang off a
+  `Stay`, and `Stay#editable_by?` runs through `Vacation#manages_events?` →
+  `#itinerary_editable?` → `#editable?`, which is false once a trip is finished.
+  Nobody may add a photo to a finished trip, so nobody is told to. A finished
+  trip therefore always reads **"You're all set."** — a fair thing to say about a
+  trip that is over, and the block's copy names that case explicitly rather than
+  promising more later. *If this is ever wanted, it needs a model change (photos
+  allowed after the trip), not a guidance change.*
+- **"Possible but pointless" counts as no capability.** "Suggest a place to
+  stay" is absent once every night is covered, and "react to the activities"
+  absent while there is nothing confirmed to react to. Both would otherwise be
+  rows that can't be cleared by doing anything.
+- **The dismiss control is the third exception to "Home shows, tabs do"**, and
+  it is justified rather than avoided: it is a *user* preference, and no tab
+  owns one — the same argument the phase cards make for a trip-level act. It
+  posts to `SettingsController#update_tips`, the same action the Appearance
+  page's switch uses, which is why that action answers with `redirect_back`.
+- **A dismissed block still leaves one quiet line**, but only while it is
+  actually hiding something. A permanent notice about a thing you switched off
+  is exactly the noise you switched off.
+
+One row is a special case: **"invite the rest of the group"**. Its tab is
+`members`, which is itself `lg:hidden` (the desktop rail shows the roster), and
+`tabs_controller` heals a link naming it straight back to Home — so above `lg` it
+cannot be a link. It was briefly hidden there outright; that was reverted before
+shipping, because it made the block's *content* depend on viewport width (nothing
+else on Home does) and left a desktop reader never told about inviting at all.
+**Shipped:** the row renders at every width, loses its link above `lg`, and gains
+a hint naming the control that is on screen (the rail's "Add").
 
 ## Rules this work had to invent
 
@@ -260,6 +302,10 @@ Don't add these back; each was considered and cut.
 - **Named-but-uninvited people.** The design's "two people you named haven't been
   sent a link" describes a concept the app doesn't have; invitations go to friends
   and are pending or accepted.
+- **"Add your photos from the trip" as a finished-phase guidance item.** The
+  models forbid it — see stage 4. *Possible future:* allowing photos (and a
+  rating) to be added after a trip ends, which is a lifecycle change, not a
+  guidance one.
 
 ## Open
 

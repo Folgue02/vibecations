@@ -546,6 +546,10 @@ class TripHomeTest < ActiveSupport::TestCase
       home.per_person
       home.days_for(@alice)
       [ home.activity_count, home.place_count, home.stay_count, home.nights ]
+      # ---- stage 4: guidance asks capability × novelty on the same terms ----
+      home.guidance.items
+      home.guidance.any?
+      home.guidance.dismissed?
     end
 
     assert_equal 0, queries,
@@ -583,7 +587,7 @@ class TripHomeTest < ActiveSupport::TestCase
     @vacation.update!(status: :on_course)
   end
 
-  def build(user: @alice, today: Date.current, now: Time.current)
+  def build(user: @alice, today: Date.current, now: Time.current, chat_posted: false)
     events = @vacation.events.includes(:cost_lines, :parent, :reactions).to_a
     stays = @vacation.stays.includes(:reactions, { photos_attachments: :blob },
                                      { cover_photo_attachment: :blob }).to_a
@@ -599,7 +603,8 @@ class TripHomeTest < ActiveSupport::TestCase
                  events: events, stays: stays, pledges: pledges, travel_plans: travel_plans,
                  date_proposals: date_proposals, visions: visions,
                  participants: participants, memberships: memberships,
-                 conversation: @vacation.general_conversation, today: today, now: now)
+                 conversation: @vacation.general_conversation, chat_posted: chat_posted,
+                 today: today, now: now)
   end
 
   def count_queries
