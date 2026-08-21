@@ -352,6 +352,35 @@ the map and `maps/_directions_buttons` behind its location line
   it to the maintainer. `.trip-bar` sidesteps it with an opaque background,
   because it is the one surface whose legibility depended on the blur.
 
+- **A `flex: 1` chain only caps a child if some ancestor has a *definite*
+  height.** The chat panel fills the trip page's main column by stretching:
+  `.trip-main` → `.trip-panels` → `.chat-panel` → the `#chat` frame → the card,
+  each `flex: 1; min-height: 0`. Written with `min-height: calc(100dvh - …)` on
+  `.trip-main` it looked right on an empty channel and broke on a full one —
+  min-height is not a definite height, so `flex-basis: 0` resolved against
+  *content*, the column grew, and the page scrolled. Measured at 390×850 with a
+  40-message backlog: a 1753px document, composer 886px below the fold. Use
+  `height`, and let `overflow` inside do the work.
+- **`space-y-*` on a stack where only one child is visible leaves a dead margin
+  under it.** The utility keys off *source order*
+  (`:not(:last-child) { margin-bottom }`), not visibility, so the trip page's
+  one visible panel kept a 2rem bottom margin for the hidden panels below it —
+  invisible until something had to fill the column exactly, then 32px short.
+  The wrapper carries no `space-y-*` now; don't add one back.
+- **You don't need to guard a component-layer `display` against `[hidden]`.**
+  Preflight's rule is `[hidden]:where(:not([hidden=until-found])) { display:
+  none !important }` — measured in the build, and measured in the browser by
+  injecting `@layer components { … { display: flex } }` onto a hidden element:
+  it stayed `none`. `:not([hidden])` in the chat rules is there to express
+  *"this panel is the open one"* for the `:has()` guards, not to keep closed
+  panels closed.
+- **A `:has()` rule keyed on frame content must also check the frame is on
+  screen.** `.trip-grid:has(#chat #messages) .bottom-bar { display: none }` is
+  the mechanism that gives an open channel the whole phone screen — but the
+  `#chat` frame keeps its conversation after the reader leaves the Chat tab, so
+  without `.chat-panel:not([hidden])` in the selector the tab bar also vanishes
+  on Home. Reachable in one tap: the trip bar's Home pill.
+
 - **Masks beat coloured SVGs** for anything tinted by a token: `.app-check`'s tick
   is a mask filled with `--on-accent`, because some themes (sunset) need a *dark*
   tick on a light accent.
@@ -469,6 +498,14 @@ the map and `maps/_directions_buttons` behind its location line
   it can never drift from what the strip draws — which means
   `assert_select ".cov-night.is-covered", 2` finds three. Scope state
   assertions to `.cov-strip`.
+- **A viewport a test changes is shared with every test after it.** The browser
+  survives the whole serial run, so a `resize_to` or an
+  `Emulation.setDeviceMetricsOverride` left in place leaks — and the failure
+  lands somewhere else entirely (a sidebar row scrolled off a 278px viewport; a
+  desktop-only element "missing" under a phone override). It reads as flake and
+  it isn't. `ApplicationSystemTestCase`'s teardown now clears the device
+  override for every test, so a phone helper needs no `ensure`; a `resize_to`
+  still has to put the size back itself.
 - **`evaluate_script` doesn't wait; Capybara's matchers do.** Sampling
   `innerText` right after an action that re-renders a panel can land in the frame
   after the element is un-hidden but before it has laid out, and read `""` — an

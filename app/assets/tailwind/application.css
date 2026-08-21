@@ -1603,6 +1603,77 @@ input:checked + .vibe-chip {
     }
   }
 
+  /* Trip page main column. The bottom padding clears the fixed mobile tab bar;
+     it lives here rather than as a `pb-28` utility so the open-channel rule
+     below can drop it — a utility would outrank this class. */
+  .trip-main {
+    padding-bottom: 7rem;
+  }
+  @media (min-width: 1024px) {
+    .trip-main {
+      padding-bottom: 2rem;
+    }
+  }
+
+  /* ---- Chat fills the main column ---------------------------------------
+     The chat panel is sized by *stretching*, not by a height calculation: while
+     it is the open panel, the main column and the panel wrapper become flex
+     columns it can grow into, so there is no magic number to re-tune when
+     anything above it changes. Every other tab is untouched — the `:has()`
+     guards mean these rules simply don't apply. `:not([hidden])` inside them is
+     what "the Chat panel is the open one" means — the tabs controller toggles
+     that attribute — and `.chat-embedded` is what "a conversation is open, not
+     the thread list" means. Both halves matter: stretching the column for the
+     *thread list* turned its bottom padding into interior space and left the
+     last row unclickable under the tab bar. (It is *not* needed to keep a closed panel closed:
+     Preflight's `[hidden]` rule is `display: none !important`, measured.)
+
+     dvh, not vh: 100vh on mobile ignores the browser chrome and does not move
+     when the on-screen keyboard opens. */
+  .trip-main:has(> .trip-panels > .chat-panel:not([hidden]) .chat-embedded) {
+    display: flex;
+    flex-direction: column;
+    /* A *definite* height, not min-height: `flex: 1` down the chain only caps a
+       child when its container's height is definite, so with min-height a long
+       backlog stretched the column and the page scrolled the composer off
+       screen (measured: 1753px document in an 850px viewport). */
+    height: calc(100dvh - var(--app-header-h));
+  }
+  .trip-panels:has(> .chat-panel:not([hidden]) .chat-embedded),
+  .chat-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  /* The #chat frame: a conversation stretches, the thread list keeps its own
+     height (its list is a plain flex item, so it does not stretch with it). */
+  .chat-panel > turbo-frame {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .chat-embedded {
+    flex: 1;
+    min-height: 0;
+  }
+
+  @media (max-width: 1023.98px) {
+    /* An open channel gets the whole phone screen: the tab bar would otherwise
+       sit on top of the composer. Keyed on `data-chat="live"`, so it applies
+       only where that reason holds — a locked, read-only thread has no composer
+       to protect and keeps its navigation. It reverses itself when the reader
+       taps "Threads", with no state to keep in sync; the trip bar still goes
+       Home. */
+    .trip-grid:has(.chat-panel:not([hidden]) .chat-embedded[data-chat="live"]) .bottom-bar {
+      display: none;
+    }
+    .trip-grid:has(.chat-panel:not([hidden]) .chat-embedded[data-chat="live"]) .trip-main {
+      padding-bottom: 1rem;
+    }
+  }
+
   /* Profile header: a short accent cover the avatar overlaps. */
   .profile-cover {
     height: 7rem;

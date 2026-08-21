@@ -71,9 +71,12 @@
   </nav>
 
   <%# ---- Main column ---- %>
-  <%# .trip-main carries no styles: it is the hook tests use to measure what the
-      reader actually sees, since <main> also holds the sidebar and members rail. %>
-  <div class="trip-main min-w-0 pb-28 lg:pb-8">
+  <%# .trip-main is the hook tests use to measure what the reader actually sees,
+      since <main> also holds the sidebar and members rail. Its bottom padding —
+      clearance for the fixed mobile tab bar — lives in CSS rather than in a
+      utility, because the open-channel rule has to be able to drop it and a
+      utility would outrank a component class (UI_PATTERNS Gotchas). %>
+  <div class="trip-main min-w-0">
     <%= render "vacations/trip_bar", vacation: @vacation %>
 
     <%# ---- Home panel: the one place the hero lives. It sits outside the padded
@@ -207,7 +210,10 @@
     <%= render "vacations/home_cards", vacation: @vacation, home: @trip_home %>
     </div><%# /home panel %>
 
-    <div class="px-4 sm:px-6 mt-8 space-y-8">
+    <%# No vertical spacing between panels: exactly one is ever visible, and
+        `space-y-*` would leave a dead margin under it (the utility keys off
+        source order, not visibility). %>
+    <div class="trip-panels px-4 sm:px-6 mt-8">
     <%# ==================== Section panels ==================== %>
 
     <%# ---- Preplan panels: Dates & Vision ---- %>
@@ -390,7 +396,7 @@
     <% end %>
 
     <%# ---- Chat panel ---- %>
-    <div data-tabs-target="panel" data-tab-name="chat" class="space-y-4" <%= trip_panel_hidden("chat") %>>
+    <div data-tabs-target="panel" data-tab-name="chat" class="chat-panel space-y-4" <%= trip_panel_hidden("chat") %>>
       <%# Opening a channel swaps this frame in place, so the trip shell stays. %>
       <%= turbo_frame_tag "chat" do %>
       <div data-controller="dialog">

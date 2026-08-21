@@ -50,8 +50,9 @@ being underway, to finished.
 ## User profiles
 
 - Every user has a **public profile** at `/users/<friend_code>`, reachable by
-  clicking their name or avatar anywhere (member lists, friends, requests, chat
-  @mentions, reactor avatars). **Email is never shown** — the name always uses
+  clicking their name or avatar anywhere (member lists including pending
+  invitations, the funding card's pledge rows, travel tickets, friends,
+  requests, chat @mentions, reactor avatars). **Email is never shown** — the name always uses
   `public_name`.
 - **Everyone sees:** avatar, name, a short **bio**, and self-declared **travel
   vibe tags** (Relaxing, Cultural, Foodie…). Bio + tags are edited in
@@ -733,6 +734,13 @@ door into Events.
   shell** (sidebar, trip bar and member rail stay put) via a Turbo frame, with a
   **Threads** button to step back to the list. Opening a channel URL directly —
   and every direct message — still renders the standalone conversation page.
+- A conversation **fills the trip page's main column**, top to bottom, so the
+  composer sits at the foot of the screen and the page itself never scrolls.
+  On a phone an open channel also **hides the bottom tab bar**, which would
+  otherwise sit on the composer: a conversation gets the whole screen. The way
+  out is the **Threads** button, or the trip bar at the top, which still goes
+  Home — and the bar returns the moment either is used. The thread list keeps
+  its tab bar; so does every other tab.
 - Messages render as **chat bubbles**: yours sit right in the accent colour (no
   avatar or name — you know who you are), everyone else's sit left with their
   avatar and name; **system lines** are centred muted pills. Since a message is

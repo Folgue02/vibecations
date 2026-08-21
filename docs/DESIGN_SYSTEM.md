@@ -64,6 +64,7 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `trip-card`, `trip-card-scrim` | dashboard trip cards |
 | `trip-hero`, `trip-hero-scrim`, `trip-hero-fallback`, `hero-chip` (+ `-solid` / `-dashed`), `hero-btn` | the trip hero (Home only) |
 | `trip-bar` + `trip-bar-pill` / `trip-bar-home`, `trip-block` + `trip-block-home`, and the shared `trip-thumb` / `trip-id-name` / `trip-id-phase` / `trip-id-dot` | the compact trip identity controls — the sticky mobile bar and the desktop sidebar block, both links to Home |
+| `trip-main`, `trip-panels`, `chat-panel`, `chat-embedded` | the trip page's main column and its panel wrapper. `trip-main` owns the bottom padding that clears the mobile tab bar (a `pb-*` utility would outrank the rule that drops it). While `chat-panel` is the open panel the three become a flex column so `chat-embedded` — the conversation card — fills the screen; every other tab is untouched, because the rules are guarded by `:has()`. |
 | `bubble`, `bubble-other`, `msg` (+ `.is-first` / `.is-last` / `.is-own` / `.is-revealed`), `msg-body`, `msg-avatar`, `msg-author-line`, `msg-line`, `msg-time`, `system-row`, `system-line`, `chat-day` | chat |
 | `profile-cover`, `stat-tile`, `avatar-ring` | profiles + avatar stacks |
 | `toolbar`, `toolbar-divider`, `segmented`, `section-link`, `bottom-tab`, `app-topbar` / `app-topbar-row` | chrome |

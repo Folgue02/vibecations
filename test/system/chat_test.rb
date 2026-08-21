@@ -277,4 +277,93 @@ class ChatTest < ApplicationSystemTestCase
     assert_equal 0, page.evaluate_script("document.querySelector('#messages').scrollTop"),
                  "a reader who scrolled away was dragged back to the bottom"
   end
+
+  # ---- Phone: an open channel takes the whole screen -----------------------
+  # The rule is pure CSS, keyed on the #chat frame holding a conversation
+  # (#messages), so nothing has to keep it in sync with the frame's content.
+
+  def phone!
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+      width: 390, height: 850, deviceScaleFactor: 2, mobile: true)
+  end
+
+  def bar_display
+    page.evaluate_script("getComputedStyle(document.querySelector('.bottom-bar')).display")
+  end
+
+  test "on a phone the bottom tab bar steps aside for an open channel" do
+    phone!
+    visit vacation_path(@beach, tab: "chat")
+
+    assert_selector "#chat", text: "everyone on the trip" # the thread list
+    assert_equal "block", bar_display, "the thread list keeps the tab bar"
+
+    click_link "General"
+    assert_selector "#messages"
+    assert_equal "none", bar_display, "an open channel hides the tab bar"
+
+    # The composer sits above the fold with nothing on top of it.
+    composer = page.evaluate_script(<<~JS)
+      (() => {
+        const el = document.querySelector("textarea[name='message[body]']");
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { bottom: r.bottom, viewport: window.innerHeight,
+                 covered: !el.contains(hit) && hit !== el };
+      })()
+    JS
+    assert_operator composer["bottom"], :<, composer["viewport"],
+                    "the composer runs past the bottom of the viewport"
+    assert_not composer["covered"], "something is covering the composer"
+
+    # Stepping back to the thread list brings the bar straight back.
+    click_link "Threads"
+    assert_selector "#chat", text: "everyone on the trip"
+    assert_equal "block", bar_display
+
+    # ...and so does leaving Chat with the conversation still loaded in the
+    # frame — the trip bar's Home is the way out, and Home must keep its bar.
+    click_link "General"
+    assert_selector "#messages"
+    find(".trip-bar-pill").click
+    assert_selector "[data-tab-name='home'][data-tabs-target='panel'] .trip-hero"
+    assert_equal "block", bar_display, "the bar came back with the reader on Home"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "a long thread list keeps its clearance above the mobile tab bar" do
+    # The stretch rules must key on a conversation being open, not on the Chat
+    # tab being open: applied to the thread list they turned its bottom padding
+    # into interior space and left the last row unclickable under the bar.
+    30.times { |i| @beach.conversations.create!(kind: :thread, title: "Thread #{i}", created_by: @bob) }
+    phone!
+    visit vacation_path(@beach, tab: "chat")
+    assert_selector "#chat a", minimum: 5
+    page.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
+
+    clearance = page.evaluate_script(<<~JS)
+      (function () {
+        const rows = document.querySelectorAll('#chat a[data-turbo-frame="chat"]')
+        const last = rows[rows.length - 1].getBoundingClientRect()
+        return document.querySelector('.bottom-bar').getBoundingClientRect().top - last.bottom
+      })()
+    JS
+    assert clearance.positive?,
+           "the last thread row sits under the tab bar (clearance: #{clearance})"
+  end
+
+  test "a locked thread keeps the tab bar, having no composer to protect" do
+    thread = @beach.conversations.create!(kind: :thread, title: "Packing list", created_by: @bob)
+    thread.messages.create!(user: @bob, body: "socks")
+    @beach.update!(status: :finished)
+    phone!
+
+    visit vacation_path(@beach, tab: "chat")
+    click_link "Packing list"
+    assert_selector "#messages"
+
+    assert_equal "reading", page.evaluate_script("document.querySelector('.chat-embedded').dataset.chat")
+    assert_equal "block", page.evaluate_script("getComputedStyle(document.querySelector('.bottom-bar')).display")
+  end
 end

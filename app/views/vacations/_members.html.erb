@@ -122,9 +122,9 @@
   <% if can_invite %>
     <% vacation.memberships.pending.includes(user: { avatar_attachment: :blob }).each do |invite| %>
       <li class="flex items-center gap-2.5 px-1 py-2.5 opacity-70">
-        <%= user_avatar(invite.user, classes: "h-9 w-9 text-xs shrink-0") %>
+        <%= link_to_profile(invite.user, class: "shrink-0 hover:opacity-80 transition") { user_avatar(invite.user, classes: "h-9 w-9 text-xs shrink-0") } %>
         <div class="min-w-0 flex-1">
-          <span class="text-sm font-medium block truncate"><%= invite.user.display_name %></span>
+          <%= link_to_profile(invite.user, class: "text-sm font-medium block truncate hover:underline") %>
           <span class="text-xs text-app-muted">Invited · <%= invite.role_label.downcase %></span>
         </div>
         <% if is_author || invite.invited_by_id == current_user.id %>
