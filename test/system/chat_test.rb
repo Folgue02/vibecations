@@ -415,4 +415,21 @@ class ChatTest < ApplicationSystemTestCase
     JS
     assert same, "the broken chip is dimmer than the line it sits in"
   end
+
+  test "New thread is attached under the channel list, and absent when threads are closed" do
+    # The same shape a place uses for its activities: the action belongs to the
+    # list it adds to, not floating above it.
+    visit vacation_path(@beach, tab: "chat")
+    assert_selector "#chat .app-card ul li", minimum: 1
+    assert_selector "#chat .app-card button", text: "New thread"
+    click_button "New thread"
+    assert_selector "dialog[open]", text: "New thread"
+
+    # A finished trip can't gain threads: the footer goes, and takes its divider
+    # with it rather than leaving a stub under the last channel.
+    @beach.update!(status: :finished)
+    visit vacation_path(@beach, tab: "chat")
+    assert_selector "#chat .app-card ul li", minimum: 1
+    assert_no_selector "#chat .app-card button", text: "New thread"
+  end
 end
