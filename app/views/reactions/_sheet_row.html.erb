@@ -39,8 +39,10 @@
     </div>
 
     <% if can_react %>
-      <div data-disclosure-target="body" class="mt-3" <%= "hidden" unless open %>>
-        <%= render "reactions/picker", reactable: reactable %>
+      <div data-disclosure-target="body" class="disclosure-body" <%= "hidden" unless open %>>
+        <div class="disclosure-inner mt-3">
+          <%= render "reactions/picker", reactable: reactable %>
+        </div>
       </div>
     <% end %>
   </div>

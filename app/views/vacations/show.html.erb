@@ -372,13 +372,15 @@
                   <%= icon(:chevron, classes: "h-4 w-4") %>
                 </span>
               </div>
-              <div data-disclosure-target="body" class="space-y-3">
-                <% stays.each do |stay| %>
-                  <div data-suggestion-filter-target="row" data-day="<%= day_key %>"
-                       data-kind="event" data-suggested="<%= stay.suggested? %>">
-                    <%= render "stays/stay", stay: stay, manageable: can_manage_events %>
-                  </div>
-                <% end %>
+              <div data-disclosure-target="body" class="disclosure-body">
+                <div class="disclosure-inner space-y-3">
+                  <% stays.each do |stay| %>
+                    <div data-suggestion-filter-target="row" data-day="<%= day_key %>"
+                         data-kind="event" data-suggested="<%= stay.suggested? %>">
+                      <%= render "stays/stay", stay: stay, manageable: can_manage_events %>
+                    </div>
+                  <% end %>
+                </div>
               </div>
             </div>
           <% end %>

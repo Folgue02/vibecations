@@ -35,7 +35,8 @@
         </span>
       </div>
 
-      <div data-disclosure-target="body" class="space-y-3">
+      <div data-disclosure-target="body" class="disclosure-body">
+       <div class="disclosure-inner space-y-3">
         <% section[:rows].each do |row| %>
           <% next unless row[:type] == :event %>
           <% ev = row[:event] %>
@@ -49,6 +50,7 @@
             <% end %>
           </div>
         <% end %>
+       </div>
       </div>
     </div>
   <% end %>

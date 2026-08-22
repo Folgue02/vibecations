@@ -44,7 +44,25 @@ export default class extends Controller {
     // to the browser.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return
     event.preventDefault()
-    this.writeUrl(this.showRenderable(event.currentTarget.dataset.tabName))
+    const name = event.currentTarget.dataset.tabName
+    // Cross-fade the swap, the same way the theme switcher does. Only here:
+    // connect() and hashchange run on load or on a browser navigation, where an
+    // animation would be noise rather than feedback.
+    this.crossFade(() => this.writeUrl(this.showRenderable(name)))
+  }
+
+  // A view transition if the browser has one and the reader wants motion,
+  // otherwise the plain swap. The root transition is also used for theme
+  // changes, which are deliberately slower — data-tab-switch scopes a quicker
+  // duration to this one (see application.css).
+  crossFade(apply) {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (still || !document.startViewTransition) return apply()
+
+    const root = document.documentElement
+    root.dataset.tabSwitch = ""
+    const transition = document.startViewTransition(apply)
+    transition.finished.finally(() => delete root.dataset.tabSwitch)
   }
 
   // Always reconcile the URL with what ended up on screen: healing silently

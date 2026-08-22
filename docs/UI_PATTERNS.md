@@ -508,6 +508,23 @@ the map and `maps/_directions_buttons` behind its location line
   it can never drift from what the strip draws — which means
   `assert_select ".cov-night.is-covered", 2` finds three. Scope state
   assertions to `.cov-strip`.
+- **Un-hiding and animating in the same tick means no animation.** A collapsed
+  panel is `display: none`, so it has no height to grow *from*: set `hidden =
+  false` and change the animated property together and the browser computes one
+  style, sees no starting value, and the panel simply appears — while collapsing,
+  which has a real starting value, animates fine. Symptom: "it animates closed
+  but not open." `requestAnimationFrame` is **not** a reliable fix, because the
+  un-hide and the change can still land in the same recalculation; read a layout
+  property (`void el.offsetHeight`) between them instead. See
+  `disclosure_controller`.
+- **Animating a bulk action is how you make a suite flaky.** One day sliding open
+  is feedback for the tap that caused it; "Expand all" animating eight at once is
+  noise — and it put `event_places_test` into order-dependent flake, because
+  Capybara checks visibility while the rows are still mid-transition. Bulk
+  callers pass `{ animate: false }` (see `disclosure-group` → `disclosure`), which
+  sets the state in one tick and stamps `data-instant` so the CSS can't transition
+  it either. The same reasoning applies to anything that changes many elements at
+  once.
 - **A test that seeds `1.hour.ago` is a test that fails after midnight.** The app
   runs in UTC, so for the couple of hours either side of UTC midnight a relative
   seed lands on *yesterday* — and rules that treat yesterday differently (Today's

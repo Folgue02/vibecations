@@ -1064,6 +1064,15 @@ body { font-family: var(--font-body); }
     animation-duration: 0.45s;
     animation-timing-function: ease;
   }
+
+  /* Switching a trip tab uses the same root transition, but it is navigation,
+     not a change of skin: at the theme's 0.45s it feels like the app is
+     thinking. tabs_controller stamps this attribute for the duration of the
+     swap. */
+  :root[data-tab-switch]::view-transition-old(root),
+  :root[data-tab-switch]::view-transition-new(root) {
+    animation-duration: 0.16s;
+  }
 }
 
 /* Selectable "travel vibe" chips on the account page: a hidden checkbox drives
@@ -1992,6 +2001,34 @@ input:checked + .vibe-chip {
      figure rather than the point of the card. */
   .meter-thin {
     height: 0.375rem;
+  }
+
+  /* Expand/collapse that animates its height. `height: auto` can't be
+     transitioned, so the body is a grid whose single row goes 0fr → 1fr — the
+     same technique the hero's description reveal uses. The inner element needs
+     min-height: 0 and overflow: hidden or the content refuses to be squashed.
+     disclosure_controller still sets `hidden` once collapsed, so the content
+     leaves the accessibility tree and stops taking focus. */
+  .disclosure-body {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.22s ease;
+  }
+  .disclosure-body[data-open="false"] {
+    grid-template-rows: 0fr;
+  }
+  /* Set by disclosure_controller while a bulk expand/collapse runs. */
+  .disclosure-body[data-instant] {
+    transition: none;
+  }
+  .disclosure-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .disclosure-body {
+      transition: none;
+    }
   }
 
   /* Pill that opens an overlay from inside a card ("Edit target", "Change"). */

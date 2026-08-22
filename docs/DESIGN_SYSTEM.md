@@ -34,6 +34,11 @@ Decisions already made. Don't relitigate them without a reason:
   because more pixels slightly softer beats fewer pixels sharper, and it gives
   back some of the bytes. **Raising a cap costs everyone bytes** — measure before
   you do, and don't raise the gallery/avatar caps to match without a reason.
+- **Motion is feedback for something you did**, never decoration: a tab
+  cross-fades (0.16s, via the View Transitions API the theme switcher already
+  uses), a day slides open (0.22s, `grid-template-rows: 0fr → 1fr`, because
+  `height: auto` can't be transitioned). Anything that changes many elements at
+  once is instant. Everything respects `prefers-reduced-motion`.
 - **Forms** are **floating-label** fields inside **modals / bottom-sheets**.
 - **Map** is a List/Map toggle inside Events, not its own section.
 
