@@ -1,49 +1,54 @@
-<%# A member's travel as a read-only boarding pass: passenger header, then
-    Arrival — ✈ — Departure. Locals: plan, you (optional bool). %>
+<%# A member's travel. A boarding pass while at least one leg is a real journey;
+    otherwise a single row, because a pass with no journey on it is a shape
+    pretending to hold something. Locals: plan, you (optional bool). %>
 <% you = local_assigns.fetch(:you, false) %>
+<% editable = you && plan.vacation.travel_editable? %>
+<%# The header button edits something that exists. With no record yet, the row
+    below carries the one call to action — two buttons to the same modal, one of
+    them labelled "Edit", is just noise. %>
+<% show_edit = editable && plan.persisted? %>
 <div class="app-surface rounded-xl border overflow-hidden">
-  <div class="flex items-center gap-2 px-4 py-2 border-b" style="border-color: var(--surface-border)">
+  <div class="flex items-center gap-2 px-4 py-2.5 <%= "border-b" if plan.pass? %>"
+       style="border-color: var(--surface-border)">
     <%= link_to_profile(plan.user, class: "flex items-center gap-2 min-w-0 hover:opacity-80 transition") do %>
       <%= user_avatar(plan.user, classes: "h-7 w-7 text-xs shrink-0") %>
       <span class="font-medium truncate"><%= plan.user.display_name %></span>
     <% end %>
     <% if you %><span class="suggestion-chip">You</span><% end %>
-  </div>
-
-  <%# The two legs split the card exactly in half; the dashed divider sits on that
-      midpoint with the plane centred on it. The line is drawn as two segments
-      (above and below) so the icon sits in a real gap — no background masking,
-      which would break on translucent surfaces. %>
-  <div class="relative flex items-stretch">
-    <div class="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 flex flex-col items-center">
-      <span class="w-px flex-1 border-l border-dashed" style="border-color: var(--surface-border)"></span>
-      <span class="py-1.5 text-app-muted"><%= icon(:plane, classes: "h-5 w-5 rotate-90") %></span>
-      <span class="w-px flex-1 border-l border-dashed" style="border-color: var(--surface-border)"></span>
-    </div>
-    <% [ [ :arrival, "Arrival" ], [ :departure, "Departure" ] ].each_with_index do |(leg, label), i| %>
-      <% on = plan.public_send("#{leg}_on") %>
-      <% at = plan.public_send("#{leg}_time") %>
-      <% place = plan.public_send("#{leg}_place") %>
-      <div class="flex-1 min-w-0 p-4 <%= i == 1 ? "text-right pl-7" : "pr-7" %>">
-        <p class="text-xs text-app-muted mb-1"><%= label %></p>
-        <% if on %>
-          <p class="font-semibold"><%= on.strftime("%a, %b %-d") %></p>
-          <% if at %><p class="text-sm text-app-muted"><%= at.strftime("%H:%M") %></p><% end %>
-          <%# A located leg opens the map modal; otherwise it's just the text. %>
-          <% if plan.public_send("#{leg}_located?") %>
-            <%= render "maps/directions_modal", lat: plan.public_send("#{leg}_latitude"),
-                  lng: plan.public_send("#{leg}_longitude"),
-                  label: place.presence || label, markers: [ travel_map_marker(plan, leg) ],
-                  align: (i == 1 ? "end" : "start") %>
-          <% elsif place.present? %>
-            <p class="text-sm text-app-muted flex items-center gap-1 <%= "justify-end" if i == 1 %>">
-              <%= icon(:pin, classes: "h-3.5 w-3.5 shrink-0") %> <span class="truncate"><%= place %></span>
-            </p>
-          <% end %>
-        <% else %>
-          <p class="text-sm italic text-app-muted">Not set</p>
-        <% end %>
-      </div>
+    <% if show_edit %>
+      <span class="flex-1"></span>
+      <%= link_to new_vacation_travel_plan_path(plan.vacation), class: "btn btn-muted btn-sm shrink-0",
+            data: { turbo_frame: "modal" } do %>
+        <%= icon(:pencil) %> <span class="hidden sm:inline">Edit travel</span><span class="sm:hidden">Edit</span>
+      <% end %>
     <% end %>
   </div>
+
+  <% if plan.pass? %>
+    <div class="flex flex-col sm:flex-row items-stretch">
+      <%= render "travel_plans/leg", plan: plan, leg: :arrival, you: editable %>
+      <%# The perforation, with the plane in a real gap between two segments. %>
+      <div class="tp-perf">
+        <span class="tp-perf-line"></span>
+        <span class="tp-perf-glyph"><%= icon(:plane, classes: "h-4 w-4") %></span>
+        <span class="tp-perf-line"></span>
+      </div>
+      <%= render "travel_plans/leg", plan: plan, leg: :departure, you: editable %>
+    </div>
+  <% else %>
+    <% row = travel_row(plan, you: you) %>
+    <div class="flex items-center gap-3 px-4 pb-3.5 pt-1">
+      <span class="tp-none-icon shrink-0 <%= "opacity-60" unless row[:answered] %>">
+        <%= icon(row[:icon], classes: "h-4 w-4") %>
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-sm font-semibold <%= "italic text-app-muted" unless row[:answered] %>"><%= row[:title] %></span>
+        <span class="block text-xs text-app-muted"><%= row[:body] %></span>
+      </span>
+      <% if editable && row[:cta] %>
+        <%= link_to row[:cta], new_vacation_travel_plan_path(plan.vacation),
+              class: "btn btn-primary btn-sm shrink-0", data: { turbo_frame: "modal" } %>
+      <% end %>
+    </div>
+  <% end %>
 </div>

@@ -197,8 +197,9 @@ being underway, to finished.
      absent when reactions are off).
   5. **Who came** — the roster, with how long each person was there. That count
      comes from the travel plan they shared and is **blank for anyone who never
-     shared one**; an arrival with no departure is read as staying to the trip's
-     end. Links to Travel, which keeps the plans themselves.
+     answered**; an arrival with no departure is read as staying to the trip's
+     end, and someone who is *already there* is counted from the trip's own
+     start. Links to Travel, which keeps the plans themselves.
   There is no chat teaser on a finished trip — it's over, and the totals are the
   last word.
 - **"What you can do" closes every phase** — the one teaching block on Home, and
@@ -285,8 +286,14 @@ being underway, to finished.
   to be decided"** line and an **Idea** status badge.
 - The trip page's **members rail** is a full-height column on desktop, always
   shown — it used to fold away, and no longer does. On mobile it's the "Members"
-  sheet. Each row shows the person's **role**, when they **arrive** (from their
-  travel plan, if shared) and a **⋮ actions menu** — view profile, message,
+  sheet. Each row shows the person's **role**, one short line about their
+  **travel**, and a **⋮ actions menu**. That line leads with the arrival and only
+  lets the departure speak when the arrival has no date — *"Arrives Sat, Aug 1 ·
+  14:20"*, *"Already there · leaves Sat, Aug 8"*, *"Here the whole time"*,
+  *"Leaves Fri, Aug 7 · no arrival yet"*. An answer and a silence never look
+  alike: answers are upright with a solid glyph, and only *"No travel shared"* is
+  italic and muted. The reference is deliberately left off — the rail is too
+  narrow, and the number is on the card — view profile, message,
   promote/demote, remove — gated by the same permissions as before. **The
   person's side of the row is one link to their profile** (a gentle fade on
   hover, no underline — the same treatment as the friends page); the ⋮ menu sits
@@ -313,10 +320,11 @@ being underway, to finished.
 - No invitations can be sent once the trip is **finished**.
 - The invitee accepts (joins) or declines (removes the invitation). The author
   can remove members or cancel invitations; a member can remove themselves
-  (leave / decline). **Losing a membership takes that person's pledge with it**,
-  however it ends — removed by the author, left voluntarily, or the account
-  deleted — so Funds never counts money from someone who isn't on the trip. See
-  Finances.
+  (leave / decline). **Losing a membership takes that person's pledge and their
+  travel plan with it**, however it ends — removed by the author, left
+  voluntarily, or the account deleted — so Funds never counts money from someone
+  who isn't on the trip, and Arrivals & departures never shows a boarding pass for
+  one. See Finances.
 
 ### Lifecycle (planning → on course → finished)
 
@@ -681,9 +689,10 @@ door into Events.
   promising nothing is what having no pledge already says, so zero is rejected
   rather than stored. A pledge is **never compared to any one person's share** —
   how the group actually splits costs is left to them (costs divide evenly). Any participant may pledge while finances are editable.
-- **A pledge belongs to a participant.** When a membership goes — removed by the
-  author, left, or an invitation declined — that member's pledge on the trip goes
-  with it (`Membership` cleans it up on destroy, so every path is covered).
+- **A pledge belongs to a participant** — as does a travel plan. When a membership
+  goes — removed by the author, left, or an invitation declined — that member's
+  pledge and travel plan on the trip go with it (`Membership` cleans both up on
+  destroy, so every path is covered).
   Funds, the "pledged by N of M" count and the member rows therefore always
   describe the same set of people.
 - **Anonymous pledges:** the author can turn on `anonymous_pledges` in the trip
@@ -726,18 +735,60 @@ door into Events.
 ## Arrivals & departures
 
 - An **Arrivals & departures** tab lets members share when (and optionally where) they arrive and
-  head home. A **`TravelPlan`** (one per user per trip) holds an optional
-  **arrival** and **departure** leg; each leg needs a **day**, with an optional
-  **time** and an optional **geocoded place** (same location autocomplete as
-  events). It's entirely optional.
+  head home. A **`TravelPlan`** (one per user per trip) holds an **arrival** and a
+  **departure** leg. Each leg carries a **state**, and the two legs are
+  independent — so "I already live there, but I fly home on the 8th" is an
+  ordinary combination rather than a special case:
+  - **Not decided yet** (`unset`) — nobody knows when to expect them. Covers both
+    "hasn't answered" and "travelling, but hasn't said when": every surface asks
+    the same question, and the answer is the same. The only state still nagged by
+    the guidance list.
+  - **Not travelling** (`not_travelling`) — answered, no journey. Shown as
+    *"Already there"* on the arrival side, *"Not leaving"* on the departure, with
+    an optional **note** saying why ("staying two extra weeks").
+  - **Travelling** (`scheduled`) — a **day**, plus an optional **time**, an
+    optional **mode**, an optional **reference**, and an optional **geocoded
+    place** (same location autocomplete as events).
+- **Mode** is how someone travels: plane, train, bus, ferry or car. It is
+  **optional and never assumed** — no mode means no mode is shown, rather than
+  the card claiming somebody flew. The **reference** is the flight or service
+  number, and it is named by the mode: a driver is never asked for a flight
+  number, and a car has no reference at all.
+- A leg carries only data that fits it. Switching to "already there" clears that
+  leg's day, time, place, coordinates, mode and reference; a note is cleared when
+  the leg becomes a journey; a reference is cleared when the mode can't have one
+  (or when no mode is given, since nothing can render a bare number). A day
+  entered with no state given means *travelling*, and **an explicit "not
+  travelling" beats a day already on the row** — otherwise the switch would
+  appear to do nothing.
+- **"Not travelling" is an answer, not silence.** The members rail, the guidance
+  list, the boarding pass and the day counts all read the three states apart —
+  someone who lives in the destination is never asked to share an arrival, and
+  never reads as not having replied.
 - Only the **owner** sets/edits/clears their own plan (`create` is an upsert on
   your own record). Editing follows `travel_editable?` — available planning
   onward (not preplan, which has no dates), until finished, and — if the trip
   locks travel on start — not while on course.
-- The tab shows **your own as an inline editable card** and everyone else's as
-  read-only **boarding-pass tickets** (avatar + name, Arrival — ✈ — Departure).
-  Members who set nothing simply don't appear. Dates are **soft** — no range
-  validation, no warnings.
+- The tab shows one card per member, one per row. **A card is a boarding pass
+  only while at least one leg is a real journey** (avatar + name, Arrival — ✈ —
+  Departure); with no journey on either leg the pass has nothing to carry and the
+  card collapses to a **single row** — *"Here the whole time"*, *"Already there —
+  hasn't said when they leave"*, or *"Hasn't shared travel yet"*.
+- Within a pass, the three readings of a leg must not look alike: a **journey**
+  (big date, mode-and-reference chip, place), an **answered "no journey"** (a
+  solid accent panel, given the same weight as a date), and **silence** (a dashed,
+  italic placeholder that holds the height of a date block so it sits level with a
+  full leg opposite).
+- Mode and reference ride in **one chip**, so an unfilled reference degrades to
+  the mode word — *Flight*, *Train*, *Driving* — instead of an empty box. It only
+  lights up in the accent colour once it carries something matchable. The owner
+  additionally sees a dashed *"+ flight number"* invitation, named by the same
+  mode vocabulary ("+ train number", "+ service"); nobody else sees any
+  hint that something is missing.
+- **Your own card is always present**, using a blank plan when you have no record
+  — that row is what carries the call to action, so there's no separate prompt.
+  Everyone else appears once they've answered something. Dates are **soft** — no
+  range validation, no warnings.
 
 ## Chat
 

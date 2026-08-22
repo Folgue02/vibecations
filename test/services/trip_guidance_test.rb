@@ -46,6 +46,13 @@ class TripGuidanceTest < ActiveSupport::TestCase
     assert_not_includes keys_for(@carol), :share_travel
   end
 
+  test "answering \"I'm already there\" retires the item too" do
+    # The whole point of the state: without it this person has no date to give,
+    # so they'd be asked to share an arrival for the rest of the trip.
+    @vacation.travel_plans.create!(user: @carol, arrival_state: "not_travelling")
+    assert_not_includes keys_for(@carol), :share_travel
+  end
+
   test "reacting once retires the reaction item" do
     assert_includes keys_for(@carol), :react
 

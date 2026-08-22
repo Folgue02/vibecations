@@ -1,35 +1,27 @@
-<%# The Travel tab: when members arrive and head home. Everyone's shows as a
-    boarding-pass ticket; you edit yours in a modal. Locals: vacation,
-    travel_plans (preloaded with users). %>
+<%# The Travel tab: when members arrive and head home. Your own card is always
+    present — with no record it's the blank row that carries the call to action,
+    which is why there's no separate "you haven't shared" prompt any more.
+    Everyone else appears once they've actually answered something. Locals:
+    vacation, travel_plans (preloaded with users). %>
 <% mine = travel_plans.find { |t| t.user_id == current_user.id } %>
-<% others = travel_plans.reject { |t| t.user_id == current_user.id } %>
-<% can_edit = vacation.travel_editable? && vacation.participant?(current_user) %>
+<% others = travel_plans.reject { |t| t.user_id == current_user.id }.select(&:answered?) %>
+<%# Built off TravelPlan, not the association: an unsaved record pushed into
+    vacation.travel_plans leaks into everything else reading that collection. %>
+<% mine ||= TravelPlan.new(vacation: vacation, user: current_user) if vacation.participant?(current_user) %>
 
 <section class="space-y-4">
-
   <% if mine %>
     <%= render "travel_plans/ticket", plan: mine, you: true %>
-    <% if can_edit %>
-      <div>
-        <%= link_to new_vacation_travel_plan_path(vacation), class: "btn btn-muted btn-sm", data: { turbo_frame: "modal" } do %>
-          <%= icon(:pencil) %> Edit your arrival &amp; departure
-        <% end %>
-      </div>
-    <% end %>
-  <% elsif can_edit %>
-    <div class="app-card p-4 flex flex-wrap items-center justify-between gap-3">
-      <p class="text-sm text-app-muted">You haven't shared your arrival &amp; departure yet.</p>
-      <%= link_to new_vacation_travel_plan_path(vacation), class: "btn btn-primary btn-sm", data: { turbo_frame: "modal" } do %>
-        <%= icon(:plus) %> Add your arrival &amp; departure
-      <% end %>
-    </div>
   <% end %>
 
   <% if others.any? %>
-    <div class="grid gap-3 sm:grid-cols-2">
+    <%# One pass per row. A boarding pass already splits itself in two, so putting
+        two side by side halves each leg again and everything — the date, the mode
+        chip, "Already there" — starts wrapping. %>
+    <div class="grid gap-3">
       <%= render partial: "travel_plans/ticket", collection: others, as: :plan %>
     </div>
-  <% elsif mine.nil? && !can_edit %>
+  <% elsif mine.nil? %>
     <p class="text-app-muted text-sm">No travel shared yet.</p>
   <% end %>
 </section>

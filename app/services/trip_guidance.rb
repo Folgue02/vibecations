@@ -194,7 +194,9 @@ class TripGuidance
 
   def share_travel
     return nil unless asked(:travel) { vacation.travel_editable? }
-    return nil if travel_plans.any? { |plan| plan.user_id == user.id && plan.any_leg? }
+    # #answered?, not #arrival?: "I'm already there" is an answer, and someone who
+    # gave it must not keep being asked to give one.
+    return nil if travel_plans.any? { |plan| plan.user_id == user.id && plan.answered? }
 
     Item.new(key: :share_travel, tab: "travel", icon: :plane,
              title: "Share your arrival",

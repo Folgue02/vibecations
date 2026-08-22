@@ -2484,4 +2484,182 @@ input:checked + .vibe-chip {
   .cov-link:hover {
     color: var(--accent);
   }
+
+  /* ---- Travel: the boarding pass and its refusals -------------------------
+     The pass is drawn only while at least one leg is a real journey (see
+     TravelPlan#pass?). With none, the view renders a single row instead — a pass
+     with no journey on it is a shape pretending to hold something.
+
+     The two ways of being empty must not look alike: .tp-none is an *answer*
+     (upright, solid, accent-tinted) and .tp-blank is *silence* (dashed, italic,
+     muted). That distinction is carried by weight and border style rather than
+     hue, so it survives all seven themes. */
+
+  /* The perforation. Two segments with the glyph in the real gap between them —
+     never a background-masked line, which breaks on a translucent surface. It
+     runs across the card on phones, where the legs stack, and down it from sm. */
+  .tp-perf {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 1.4rem;
+  }
+  .tp-perf-line {
+    flex: 1 1 auto;
+    height: 1px;
+    background-image: linear-gradient(90deg, var(--surface-border) 0 4px, transparent 4px 9px);
+    background-size: 9px 1px;
+  }
+  .tp-perf-glyph {
+    flex: 0 0 auto;
+    padding: 0 0.4rem;
+    color: var(--accent);
+    /* Points the way the pass reads: down while the legs are stacked. */
+    transform: rotate(180deg);
+  }
+  @media (min-width: 640px) {
+    .tp-perf {
+      flex-direction: column;
+      width: 1.9rem;
+      height: auto;
+    }
+    .tp-perf-line {
+      width: 1px;
+      height: auto;
+      background-image: linear-gradient(180deg, var(--surface-border) 0 4px, transparent 4px 9px);
+      background-size: 1px 9px;
+    }
+    .tp-perf-glyph {
+      padding: 0.4rem 0;
+      transform: rotate(90deg);   /* and rightward once they sit side by side */
+    }
+  }
+
+  /* "Already there" / "Not leaving" — an answer, so it gets a filled panel with
+     the same presence a date has. */
+  .tp-none {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 0.75rem;
+    border-radius: 0.85rem;
+    border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+    background-color: color-mix(in oklab, var(--accent) 9%, transparent);
+  }
+  .tp-none-icon {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 0.55rem;
+    color: var(--accent);
+    background-color: color-mix(in oklab, var(--accent) 18%, transparent);
+  }
+
+  /* Silence. Dashed and italic, and it holds the height of a date block so a
+     blank leg sitting opposite a full one centres in it rather than hugging the
+     top-left corner. */
+  .tp-blank {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3.5rem;
+    padding: 0.85rem 0.75rem;
+    border-radius: 0.85rem;
+    border: 1px dashed color-mix(in oklab, var(--text) 20%, transparent);
+    color: var(--muted);
+    font-style: italic;
+    text-align: center;
+  }
+  @media (min-width: 640px) {
+    .tp-blank { min-height: 5.75rem; }
+  }
+
+  /* Mode and number ride in one chip, so an unfilled number degrades to a word
+     ("Flight") instead of an empty box. It only lights up once it carries
+     something matchable — a wall of mostly-empty cards stays calm. */
+  .tp-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--surface-border);
+    background-color: color-mix(in oklab, var(--text) 5%, transparent);
+    color: var(--muted);
+    max-width: 100%;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .tp-mode > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tp-mode-live {
+    border-color: color-mix(in oklab, var(--accent) 35%, transparent);
+    background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+    color: var(--accent);
+  }
+  .tp-date {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  /* The form's per-leg Travelling / Already there switch, and the mode picker.
+     Both are plain radios underneath — the label is the control. */
+  .tp-seg {
+    display: inline-flex;
+    gap: 0.1rem;
+    padding: 0.15rem;
+    border-radius: 9999px;
+    background-color: color-mix(in oklab, var(--text) 6%, transparent);
+  }
+  .tp-seg label {
+    padding: 0.3rem 0.7rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tp-seg input:checked + label {
+    background-color: var(--surface);
+    color: var(--accent);
+  }
+  .tp-pick label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.65rem;
+    border-radius: 0.6rem;
+    border: 1px solid var(--field-border);
+    background-color: var(--field);
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tp-pick input:checked + label {
+    border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+    background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+    color: var(--accent);
+  }
+  .tp-leg {
+    padding: 0.8rem;
+    border-radius: 1rem;
+    border: 1px solid var(--surface-border);
+    background-color: color-mix(in oklab, var(--text) 3%, transparent);
+  }
 }

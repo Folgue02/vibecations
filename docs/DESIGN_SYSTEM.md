@@ -233,6 +233,24 @@ grep -rn "#[0-9a-fA-F]\{6\}" app/views | grep -v "rgba\|hero\|_theme_icon"
 grep -rn "text-emerald\|bg-red-[0-9]\|text-amber" app/views   # literal Tailwind colours
 ```
 
+## The travel card (`.tp-*`)
+
+The Arrivals & departures tab has its own small family, because a boarding pass
+has to survive not having a journey on it:
+
+| Class | What it is |
+|---|---|
+| `.tp-perf` / `.tp-perf-line` / `.tp-perf-glyph` | The perforation. Two dashed segments with the plane in the **real gap** between them — never a background-masked line, which breaks on a translucent surface. Runs across the card while the legs stack, down it from `sm`, and the glyph turns with it. |
+| `.tp-none` / `.tp-none-icon` | An answered *"no journey"* — accent-tinted and solid, given the same weight a date has. |
+| `.tp-blank` | Silence — dashed, italic, muted, with a `min-height` so a blank leg sits level with the full leg opposite instead of hugging the corner. |
+| `.tp-mode` / `.tp-mode-live` | Mode and reference in one chip. Muted by default; `-live` lights it in the accent only when it carries a matchable number. |
+| `.tp-date` | The big date on a leg. |
+| `.tp-seg` / `.tp-pick` / `.tp-leg` | The form's per-leg Travelling ↔ no-journey switch, the mode picker, and the block that holds one leg. Both controls are **styled labels over `sr-only` radios** — no JS owns the checked state, so they work the moment the HTML lands. In tests, click the `<label>`, not the input. |
+
+The two ways of being empty must never look alike: `.tp-none` is an *answer* and
+`.tp-blank` is *silence*. The distinction is carried by **border style and font
+style**, not hue, so it survives all seven themes.
+
 ## Deliberate inconsistencies
 
 These look like misses but are choices — leave them alone unless asked:
@@ -249,6 +267,16 @@ These look like misses but are choices — leave them alone unless asked:
   muddy it.
 - The **landing page** (`app/views/pages/home`) is intentionally *not* restyled
   yet — it's parked for a future pass.
+- The **travel form keeps `float_field`** for its date/time/reference/place/note
+  inputs, although the imported design drew small-caps labels above each field.
+  Importing that would have put a second form idiom in the app for one modal. The
+  design's *structure* — the per-leg switch, the mode picker, the mode-named
+  reference field — is implemented in full.
+- The **travel card and members rail use `icon()` glyphs**, not the design's
+  literal `➤ ⌂ ∞ ?` characters, which render unevenly across platforms and bypass
+  the `ICONS` map. `⌂` and `∞` are also collapsed into one `:home` icon: *"Already
+  there"* and *"Not leaving"* are already told apart by their words, and `∞` reads
+  as *staying* to nobody who hasn't been told.
 
 ## Adding a theme
 

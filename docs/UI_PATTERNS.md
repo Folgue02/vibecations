@@ -193,6 +193,34 @@ is why `respond_saved` morph-refreshes the page.
   Pass a block for custom inputs (selects, autocomplete).
 - `float_box("Label", for_id: "code")` — inputs built with tag helpers.
 
+## Absent is not an answer
+
+A blank field can mean two different things — "hasn't replied" and "replied, and
+the answer is nothing" — and a schema that stores only the value can't tell them
+apart. Travel plans hit this: an empty `arrival_on` meant both "hasn't told us"
+and "lives here, isn't travelling", so someone who *had* answered was nagged
+forever by the guidance list, read as *"No arrival shared"* in the members rail,
+and had no day count on Home.
+
+The fix is a **state alongside the value** (`unset` / `not_travelling` /
+`scheduled` on `TravelPlan`), and it only works if **every** surface is moved
+over — the model predicate is the cheap half. Grep for the readers before
+declaring it done; there were four here, and three of them phrased the question
+as `if plan.arrival_on`.
+
+Two rules that keep it from rotting:
+
+- **Predicates read the value, not the state**, where the invariant makes them
+  equivalent (`arrival? = arrival_on.present?`). A `before_validation` normalizer
+  keeps the two in step, so a predicate keyed on the state would give a stale
+  answer for an attribute assigned a moment ago and not yet validated.
+- **A state with no value clears the value.** Otherwise a date left behind by
+  someone switching to "already there" resurfaces the day they switch back.
+- **Decide which one wins when both are present**, and key it on what the user
+  just touched (`will_save_change_to_arrival_on?`). A row can arrive carrying both
+  a date and "not travelling"; if the date always wins, flipping the switch on a
+  leg that already had one appears to do nothing at all.
+
 ## Chat
 
 Messages render as bubbles. A message is rendered **once and broadcast to every

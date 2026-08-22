@@ -572,14 +572,18 @@ class TripHome
   end
 
   # How many days someone was there, from the travel plan they shared. Blank
-  # (nil) only for someone who never shared one — sharing *either* leg counts,
+  # (nil) only for someone who never answered — answering *either* leg counts,
   # and the missing end is taken from the trip: an arrival with no departure runs
   # to the trip's end, a departure with no arrival from the trip's start. Both
   # are the day they'd otherwise have had to type twice, and treating one as
   # shared while the other reads as nothing was an asymmetry, not a rule.
+  #
+  # Someone who isn't travelling on a leg lands in exactly that case: "I'm already
+  # there" leaves no arrival date, so their stay runs from the trip's own start —
+  # which is the right answer, not a fallback.
   def days_for(person)
     plan = travel_plans.find { |t| t.user_id == person.id }
-    return nil if plan.nil? || !plan.any_leg?
+    return nil if plan.nil? || !plan.answered?
 
     start = plan.arrival_on || vacation.start_date
     finish = plan.departure_on || vacation.end_date

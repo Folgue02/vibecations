@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_21_204902) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_22_120000) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -226,14 +226,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_21_204902) do
   create_table "travel_plans", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.decimal "arrival_latitude", precision: 10, scale: 6
     t.decimal "arrival_longitude", precision: 10, scale: 6
+    t.string "arrival_mode"
+    t.string "arrival_note"
     t.date "arrival_on"
     t.string "arrival_place"
+    t.string "arrival_reference"
+    t.string "arrival_state", default: "unset", null: false
     t.time "arrival_time"
     t.datetime "created_at", null: false
     t.decimal "departure_latitude", precision: 10, scale: 6
     t.decimal "departure_longitude", precision: 10, scale: 6
+    t.string "departure_mode"
+    t.string "departure_note"
     t.date "departure_on"
     t.string "departure_place"
+    t.string "departure_reference"
+    t.string "departure_state", default: "unset", null: false
     t.time "departure_time"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false

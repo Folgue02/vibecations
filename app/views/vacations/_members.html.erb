@@ -45,15 +45,18 @@
               <span class="role-badge shrink-0"><%= membership.role_label %></span>
             <% end %>
           </span>
-          <%# When they arrive — from their travel plan, if they've shared one. %>
+          <%# What they're doing — from their travel plan, if they've answered. An
+              answer and a silence must never look alike: answers, including
+              "already there", are upright with a solid glyph; only silence is
+              italic and muted. %>
+          <% line = travel_member_line(plan) %>
           <span class="flex items-center gap-1 text-xs text-app-muted mt-0.5">
-            <%= icon(:plane, classes: "h-3.5 w-3.5 shrink-0 rotate-90") %>
-            <% if plan&.arrival_on %>
-              <span class="truncate">
-                Arrives <%= plan.arrival_on.strftime("%a, %b %-d") %><% if plan.arrival_time %> · <%= plan.arrival_time.strftime("%H:%M") %><% end %>
-              </span>
+            <% if line %>
+              <%= icon(travel_member_icon(plan), classes: "h-3.5 w-3.5 shrink-0 #{'rotate-90' if travel_member_icon(plan) == :plane}") %>
+              <span class="truncate"><%= line %></span>
             <% else %>
-              <span class="italic opacity-70">No arrival shared</span>
+              <%= icon(:plane, classes: "h-3.5 w-3.5 shrink-0 rotate-90 opacity-60") %>
+              <span class="italic opacity-70">No travel shared</span>
             <% end %>
           </span>
         </span>

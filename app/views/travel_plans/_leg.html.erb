@@ -1,0 +1,74 @@
+<%# One leg of a boarding pass. Three readings, and they must not look alike:
+    a journey, an answered "no journey", or silence. Locals: plan, leg, you. %>
+<% label = leg == :arrival ? "Arrival" : "Departure" %>
+<% right = leg == :departure %>
+<div class="flex-1 min-w-0 p-4 space-y-2.5 <%= "sm:text-right" if right %>">
+  <div class="flex items-center gap-2 <%= "sm:justify-end" if right %>">
+    <p class="text-[0.65rem] font-semibold tracking-widest text-app-muted"><%= label.upcase %></p>
+    <% if plan.public_send(:"#{leg}_not_travelling?") %>
+      <span class="suggestion-chip text-[0.6rem] whitespace-nowrap">No travel</span>
+    <% end %>
+  </div>
+
+  <% if plan.public_send(:"#{leg}?") %>
+    <% on = plan.public_send(:"#{leg}_on") %>
+    <% at = plan.public_send(:"#{leg}_time") %>
+    <% place = plan.public_send(:"#{leg}_place") %>
+    <div class="flex items-baseline gap-2 flex-wrap <%= "sm:justify-end" if right %>">
+      <span class="tp-date"><%= on.strftime("%a, %b %-d") %></span>
+      <% if at %><span class="text-sm font-semibold text-app-muted"><%= at.strftime("%H:%M") %></span><% end %>
+    </div>
+
+    <%# Mode and number in one chip. No mode chosen means no chip — the card never
+        guesses that somebody flew. %>
+    <% chip = travel_mode_chip(plan, leg) %>
+    <% prompt = you ? travel_reference_prompt(plan, leg) : nil %>
+    <% if chip || prompt %>
+      <div class="flex items-center gap-1.5 flex-wrap <%= "sm:justify-end" if right %>">
+        <% if chip %>
+          <span class="tp-mode <%= "tp-mode-live" if chip[:live] %>" title="<%= chip[:text] %>">
+            <%= icon(chip[:icon], classes: "h-3.5 w-3.5 shrink-0") %><span><%= chip[:text] %></span>
+          </span>
+        <% end %>
+        <% if prompt %>
+          <%= link_to new_vacation_travel_plan_path(plan.vacation), class: "chip-add text-xs",
+                data: { turbo_frame: "modal" } do %>
+            <%= icon(:plus) %> <%= prompt %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%# A located leg opens the map modal; otherwise it's just the text. %>
+    <% if plan.public_send(:"#{leg}_located?") %>
+      <%= render "maps/directions_modal", lat: plan.public_send(:"#{leg}_latitude"),
+            lng: plan.public_send(:"#{leg}_longitude"),
+            label: place.presence || label, markers: [ travel_map_marker(plan, leg) ],
+            align: (right ? "end" : "start") %>
+    <% elsif place.present? %>
+      <p class="text-sm text-app-muted flex items-start gap-1.5 <%= "sm:justify-end" if right %>">
+        <%= icon(:pin, classes: "h-3.5 w-3.5 shrink-0 mt-0.5") %> <span class="min-w-0"><%= place %></span>
+      </p>
+    <% end %>
+
+  <% elsif plan.public_send(:"#{leg}_not_travelling?") %>
+    <div class="tp-none text-left">
+      <span class="tp-none-icon"><%= icon(:home, classes: "h-4 w-4") %></span>
+      <span class="min-w-0">
+        <span class="block font-semibold"><%= TravelPlansHelper::NOT_TRAVELLING_LABEL[leg] %></span>
+        <% if (note = plan.public_send(:"#{leg}_note")).present? %>
+          <span class="block text-xs text-app-muted truncate"><%= note %></span>
+        <% end %>
+      </span>
+    </div>
+
+  <% else %>
+    <div class="tp-blank text-sm">
+      <span class="min-w-0"><%= travel_blank_text(leg, you: you) %></span>
+      <% if you %>
+        <%= link_to "Add", new_vacation_travel_plan_path(plan.vacation), class: "btn btn-primary btn-sm not-italic",
+              data: { turbo_frame: "modal" } %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

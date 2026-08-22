@@ -69,8 +69,10 @@ class TravelPlansController < ApplicationController
 
   def travel_params
     params.require(:travel_plan).permit(
-      :arrival_on, :arrival_time, :arrival_place, :arrival_latitude, :arrival_longitude,
-      :departure_on, :departure_time, :departure_place, :departure_latitude, :departure_longitude
+      :arrival_state, :arrival_on, :arrival_time, :arrival_place, :arrival_mode,
+      :arrival_reference, :arrival_note, :arrival_latitude, :arrival_longitude,
+      :departure_state, :departure_on, :departure_time, :departure_place, :departure_mode,
+      :departure_reference, :departure_note, :departure_latitude, :departure_longitude
     )
   end
 end

@@ -483,6 +483,18 @@ class TripHomeTest < ActiveSupport::TestCase
     assert_equal 2, build.days_for(@bob)
   end
 
+  test "someone who is already there is counted from the trip's own start" do
+    @vacation.travel_plans.create!(user: @bob, arrival_state: "not_travelling",
+                                   departure_on: @vacation.start_date + 3)
+    assert_equal 4, build.days_for(@bob)
+  end
+
+  test "no journey either way still counts as answered, for the whole trip" do
+    @vacation.travel_plans.create!(user: @bob, arrival_state: "not_travelling",
+                                   departure_state: "not_travelling")
+    assert_equal 8, build.days_for(@bob), "they are there for every day of it"
+  end
+
   test "the totals come out of the loaded arrays" do
     @vacation.stays.create!(name: "Villa", start_date: @vacation.start_date,
                             end_date: @vacation.start_date + 3, price: 400)

@@ -182,7 +182,7 @@ included).
 ## Front-end layout
 
 - `app/helpers/` — one per area (`events_`, `stays_`, `finances_`, `maps_`,
-  `messages_`, `reactions_`, `vacations_`, `warnings_`, `forms_`) plus `application_helper`,
+  `messages_`, `reactions_`, `travel_plans_`, `vacations_`, `warnings_`, `forms_`) plus `application_helper`,
   which holds the **`ICONS` map** (add icons there, never inline `<svg>` in a view).
 - `app/javascript/controllers/` — Stimulus, auto-registered by
   `eagerLoadControllersFrom`. Just add `name_controller.js`; no registration step.

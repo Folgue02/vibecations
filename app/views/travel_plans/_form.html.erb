@@ -1,36 +1,97 @@
-<%# Your own travel: an Arrival and a Departure leg, each a day (required for the
-    leg) + optional time + geocoded place. Rendered inside the travel modal (which
-    supplies the card chrome + heading). Local: vacation, travel_plan. %>
+<%# Your own travel. Each leg opens with its own Travelling / no-journey switch,
+    and the two are independent — that single decision is what makes "already
+    there, leaving on the 8th" sayable rather than a mode of the whole card.
+    Picking how you travel rewrites the number field, so a driver is never asked
+    for a flight code. Rendered inside the travel modal (which supplies the card
+    chrome + heading). Locals: vacation, travel_plan. %>
 <% plan = travel_plan %>
 <% if plan.errors.any? %>
   <div class="rounded-xl border p-3 text-sm mb-4 flash-alert"><%= plan.errors.full_messages.to_sentence %></div>
 <% end %>
 
 <%= form_with(**(plan.persisted? ? { model: plan } : { url: vacation_travel_plans_path(vacation), scope: :travel_plan }),
-      id: "your-travel", class: "grid gap-5") do |f| %>
-  <% [ [ :arrival, "Arrival" ], [ :departure, "Departure" ] ].each do |leg, label| %>
-    <div class="space-y-2">
-      <p class="text-xs font-semibold text-app-muted flex items-center gap-1.5">
-        <%= icon(:plane, classes: "h-4 w-4 #{'rotate-90' if leg == :arrival}") %> <%= label %>
-      </p>
-      <div class="grid grid-cols-2 gap-2">
-        <%= float_field f, :"#{leg}_on", "Date", :date_field %>
-        <%= float_field f, :"#{leg}_time", "Time", :time_field, include_seconds: false, step: 60 %>
+      id: "your-travel", class: "grid gap-4") do |f| %>
+  <% [ :arrival, :departure ].each do |leg| %>
+    <% none = plan.public_send(:"#{leg}_not_travelling?") %>
+    <div class="tp-leg space-y-3" data-controller="travel-leg">
+      <div class="flex items-center gap-2 flex-wrap">
+        <p class="text-xs font-semibold tracking-wide text-app-muted flex items-center gap-1.5">
+          <%= icon(:plane, classes: "h-4 w-4 #{'rotate-90' if leg == :arrival}") %>
+          <%= TravelPlansHelper::LEG_LABEL[leg] %>
+        </p>
+        <span class="flex-1"></span>
+        <div class="tp-seg">
+          <% [ [ "scheduled", "Travelling" ], [ "not_travelling", TravelPlansHelper::NOT_TRAVELLING_LABEL[leg] ] ].each do |value, text| %>
+            <% id = "#{leg}_state_#{value}" %>
+            <%= f.radio_button :"#{leg}_state", value, id: id, class: "sr-only",
+                  checked: (value == "not_travelling") == none,
+                  data: { "travel-leg-target": "state", action: "travel-leg#refresh" } %>
+            <%= f.label :"#{leg}_state", text, value: value, for: id %>
+          <% end %>
+        </div>
       </div>
-      <div class="float-field" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
-        <%= f.label "#{leg}_place", "Place (optional)", class: "float-label" %>
-        <%= f.text_field "#{leg}_place", class: "float-input", autocomplete: "off",
-              data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
-        <%= f.hidden_field "#{leg}_latitude", data: { "location-autocomplete-target": "latitude" } %>
-        <%= f.hidden_field "#{leg}_longitude", data: { "location-autocomplete-target": "longitude" } %>
-        <ul data-location-autocomplete-target="results" hidden
-            class="menu-panel absolute z-20 left-0 right-0 top-full mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
+
+      <div class="space-y-2.5" data-travel-leg-target="journey" <%= "hidden" if none %>>
+        <div class="grid grid-cols-2 gap-2">
+          <%= float_field f, :"#{leg}_on", "Date", :date_field %>
+          <%= float_field f, :"#{leg}_time", "Time (optional)", :time_field, include_seconds: false, step: 60 %>
+        </div>
+
+        <div class="space-y-1.5">
+          <p class="text-xs font-semibold tracking-wide text-app-muted">How</p>
+          <div class="tp-pick flex flex-wrap gap-1.5">
+            <% TravelPlansHelper::MODES.each do |mode| %>
+              <% id = "#{leg}_mode_#{mode.key}" %>
+              <%= f.radio_button :"#{leg}_mode", mode.key, id: id, class: "sr-only",
+                    data: { "travel-leg-target": "mode", action: "travel-leg#refresh",
+                            field: mode.field, hint: mode.hint, example: mode.example } %>
+              <%= f.label :"#{leg}_mode", value: mode.key, for: id do %>
+                <%= icon(mode.icon, classes: "h-4 w-4") %> <%= mode.verb %>
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+
+        <%# One number field, relabelled by the chosen mode — never five fields,
+            and never offered at all for a car. %>
+        <div class="space-y-1" data-travel-leg-target="numberField" hidden>
+          <%= float_field f, :"#{leg}_reference", "Reference (optional)" do %>
+            <%= f.text_field :"#{leg}_reference", class: "float-input", autocomplete: "off",
+                  maxlength: 40, data: { "travel-leg-target": "numberInput" } %>
+          <% end %>
+          <p class="text-xs text-app-muted" data-travel-leg-target="numberHint"></p>
+        </div>
+
+        <div class="float-field" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
+          <%= f.label "#{leg}_place", "Place (optional)", class: "float-label" %>
+          <%= f.text_field "#{leg}_place", class: "float-input", autocomplete: "off", maxlength: 120,
+                data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
+          <%= f.hidden_field "#{leg}_latitude", data: { "location-autocomplete-target": "latitude" } %>
+          <%= f.hidden_field "#{leg}_longitude", data: { "location-autocomplete-target": "longitude" } %>
+          <ul data-location-autocomplete-target="results" hidden
+              class="menu-panel absolute z-20 left-0 right-0 top-full mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
+        </div>
+      </div>
+
+      <div class="space-y-2.5" data-travel-leg-target="none" <%= "hidden" unless none %>>
+        <div class="tp-none">
+          <span class="tp-none-icon"><%= icon(:home, classes: "h-4 w-4") %></span>
+          <span class="text-sm text-app-muted">
+            <% if leg == :arrival %>
+              No arrival to record — you're in the destination already. Your departure is still yours to set.
+            <% else %>
+              No departure to record — you're staying on after the trip ends.
+            <% end %>
+          </span>
+        </div>
+        <%= float_field f, :"#{leg}_note", "Note (optional)", :text_field, maxlength: 140 %>
       </div>
     </div>
   <% end %>
 <% end %>
 
-<div class="mt-5 flex flex-wrap items-center justify-end gap-2">
+<div class="mt-5 flex flex-wrap items-center gap-2">
+  <p class="flex-1 min-w-0 text-xs text-app-muted">A date each way is all that's required.</p>
   <% if plan.persisted? %>
     <%= button_to travel_plan_path(plan), method: :delete, class: "btn btn-ghost btn-sm",
           form: { data: { turbo_confirm: "Clear your travel?" } } do %>
