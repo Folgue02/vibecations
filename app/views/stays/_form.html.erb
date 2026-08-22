@@ -36,7 +36,11 @@
     <span class="block text-sm text-app-muted">Cover photo</span>
     <p class="text-app-muted text-xs">A wide banner shown at the top of the stay.</p>
     <div class="mt-1">
-      <%= render "shared/crop_upload", form: f, field: :cover_photo, ratio: 3.5, width: 1600, height: 457,
+      <%# 2400 wide, not 1600: this banner renders ~1310px on a 1920 window, which a
+          2× screen draws with 2620 device pixels — at the old cap it had 1600 and
+          looked pixelated. There is no image processor here, so this one file is
+          what every device downloads; 2400 is the balance (see DESIGN_SYSTEM). %>
+      <%= render "shared/crop_upload", form: f, field: :cover_photo, ratio: 3.5, width: 2400, height: 686,
             current: (stay.cover_photo.attached? ? image_tag(stay.cover_photo, class: "rounded-lg w-full max-w-sm object-cover") : nil) %>
     </div>
   </div>

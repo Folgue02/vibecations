@@ -23,6 +23,17 @@ Decisions already made. Don't relitigate them without a reason:
   control (sticky bar on mobile, the sidebar's trip block on desktop).
 - **Imagery** is reserved for the **hero**, **stays** and **dashboard cards**.
   Everywhere else is type + tokens.
+- **Uploads are sized in the browser, once, and that file serves every screen.**
+  There is no image processor (see CLAUDE.md), so Active Storage can't make
+  variants: `crop_upload` re-encodes to WebP at a cap and the result is what a
+  phone and a 27" display both download. The caps are therefore a deliberate
+  trade, not a default — the two wide banners (trip hero `2400×800`, stay cover
+  `2400×686`) are set so a desktop-width banner still has pixels on a 2× screen:
+  measured, the hero renders ~1360px at a 1920 window, i.e. 2720 device pixels,
+  and the old 1600 cap visibly pixelated. Quality is `0.8` rather than `0.85`,
+  because more pixels slightly softer beats fewer pixels sharper, and it gives
+  back some of the bytes. **Raising a cap costs everyone bytes** — measure before
+  you do, and don't raise the gallery/avatar caps to match without a reason.
 - **Forms** are **floating-label** fields inside **modals / bottom-sheets**.
 - **Map** is a List/Map toggle inside Events, not its own section.
 

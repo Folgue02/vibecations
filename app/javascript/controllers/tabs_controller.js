@@ -76,7 +76,12 @@ export default class extends Controller {
     const url = new URL(window.location)
     url.searchParams.set("tab", name)
     url.hash = name
-    history.replaceState(null, "", url)
+    // Through Turbo, not `history.replaceState`. Turbo Drive owns history: a raw
+    // replaceState moves the address bar without telling it, so its idea of the
+    // current location goes stale and the next Back restores the *URL* without
+    // rendering the page you asked for — you sit on the profile with the trip's
+    // URL, and a second Back overshoots to the trips list.
+    window.Turbo.navigator.history.replace(url)
   }
 
   // The one thing the server can't answer: whether the chosen panel exists at

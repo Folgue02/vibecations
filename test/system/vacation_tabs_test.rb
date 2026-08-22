@@ -281,4 +281,31 @@ class VacationTabsTest < ApplicationSystemTestCase
   ensure
     page.driver.browser.manage.window.resize_to(1400, 1400)
   end
+
+  test "Back from a page opened after a tab switch returns to the trip, not past it" do
+    # Regression: the tab switch rewrote the URL with a raw history.replaceState,
+    # which Turbo Drive never saw. Its idea of the current location went stale, so
+    # Back restored the trip's URL while leaving the previous page on screen — and
+    # a second Back skipped the trip entirely.
+    beach = vacations(:beach)
+    beach.update!(status: :planning, start_date: Date.current - 1, end_date: Date.current + 6)
+    beach.travel_plans.create!(user: users(:bob), arrival_on: Date.current, arrival_time: "14:20")
+    beach.update!(status: :on_course)
+    sign_in_as users(:alice)
+
+    visit vacations_path
+    click_link "Beach trip"
+    click_link "Travel"
+    assert_selector "[data-tab-name='travel'][data-tabs-target='panel']", visible: true
+    within("[data-tab-name='travel'][data-tabs-target='panel']") { click_link "bob@example.com" }
+    assert_current_path user_path(users(:bob))
+
+    page.go_back
+    assert_current_path vacation_path(beach, tab: "travel"), ignore_query: false
+    assert_selector ".trip-grid"                                        # the trip, not the profile
+    assert_selector "[data-tab-name='travel'][data-tabs-target='panel']", visible: true
+
+    page.go_back
+    assert_current_path vacations_path
+  end
 end

@@ -11,7 +11,11 @@ export default class extends Controller {
     ratio: Number,
     width: Number,
     height: Number,
-    quality: { type: Number, default: 0.85 },
+    // 0.8, not 0.85: the banner caps went up to 2400px, and more pixels at
+    // slightly lower quality reads better than fewer at higher — while giving
+    // back some of the bytes that resolution costs. There's no image processor
+    // here, so whatever is stored is what every device downloads.
+    quality: { type: Number, default: 0.8 },
     multiple: { type: Boolean, default: false }
   }
 
