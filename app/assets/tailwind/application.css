@@ -1173,21 +1173,37 @@ input:checked + .vibe-chip {
     overflow: hidden;
     isolation: isolate;
   }
-  /* Bottom-up scrim: keeps title/meta legible over any photo (dark band, theme-
-     neutral so light text reads the same everywhere) AND, in the last sliver,
-     dissolves the photo into the page background so the hero bleeds seamlessly
-     rather than ending on a hard card edge. */
+  /* The scrim does two jobs, and they used to fight: a dark band keeps the white
+     title and meta legible over any photo (theme-neutral, so light text reads the
+     same in every theme), while the bottom edge dissolves the photo into the page
+     so the hero bleeds rather than stopping on a hard line.
+     Stacked as two layers, bottom-up:
+       1. the bleed — the page's own colour, fading out over the bottom ~26%, so
+          the hero ends *in the background* instead of in a dark band;
+       2. the dark band — held above the bleed, because white text over a light
+          page colour is unreadable.
+     The two must not overlap: the overlay's bottom padding was raised so the
+     lowest content sits at ~18% (measured), and the bleed is fully transparent
+     by 17%. Shrink the padding or push the bleed higher and the meta line lands
+     in the dissolve — it goes pale before it goes wrong, so check it in a *light*
+     theme, where the wash is brightest. */
   .trip-hero-scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top,
-      var(--bg-base) 0%,
-      rgba(0, 0, 0, 0.92) 15%,
-      rgba(0, 0, 0, 0.78) 32%,
-      rgba(0, 0, 0, 0.55) 48%,
-      rgba(0, 0, 0, 0.28) 66%,
-      rgba(0, 0, 0, 0.08) 84%,
-      rgba(0, 0, 0, 0.22) 100%);
+    background:
+      linear-gradient(to top,
+        var(--bg-base) 0%,
+        color-mix(in oklab, var(--bg-base) 90%, transparent) 5%,
+        color-mix(in oklab, var(--bg-base) 55%, transparent) 10%,
+        color-mix(in oklab, var(--bg-base) 18%, transparent) 14%,
+        transparent 17%),
+      linear-gradient(to top,
+        rgba(0, 0, 0, 0.88) 10%,
+        rgba(0, 0, 0, 0.80) 30%,
+        rgba(0, 0, 0, 0.58) 48%,
+        rgba(0, 0, 0, 0.30) 66%,
+        rgba(0, 0, 0, 0.10) 84%,
+        rgba(0, 0, 0, 0.22) 100%);
   }
   /* Glassy, light-on-dark chrome that sits over the hero (theme-neutral). */
   .hero-chip {

@@ -83,7 +83,9 @@ being underway, to finished.
   roster is a panel on mobile and the side rail on desktop.
 - **Home carries the full-bleed hero banner** (banner photo or an accent
   gradient) holding the status/date pills, a **pace chip**, the title,
-  description and member avatar-stack; its only chrome is the top-right action
+  description and member avatar-stack. Its bottom edge **dissolves into the page's
+  own background colour**, not into a dark band, so the photo bleeds into the page
+  rather than ending on a line; its only chrome is the top-right action
   row (warnings, and Settings/Edit for the author) — getting back to the trip
   list is the top bar's job. On desktop the description sits permanently under
   the title; on mobile it's hidden until you **tap the title**, which unfurls it
