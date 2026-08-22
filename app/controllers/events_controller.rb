@@ -56,8 +56,8 @@ class EventsController < ApplicationController
 
     if saved
       noun = @event.place? ? "place" : "activity"
-      SystemMessage.post(@vacation, current_user, "#{@event.suggested? ? 'suggested' : 'added'} the #{noun} “#{@event.name}”")
-      SystemMessage.post(@vacation, current_user, "approved the place “#{place.name}”") if approve_place
+      SystemMessage.post(@vacation, current_user, "#{@event.suggested? ? 'suggested' : 'added'} the #{noun}", subject: @event)
+      SystemMessage.post(@vacation, current_user, "approved the place", subject: place) if approve_place
       respond_saved to: vacation_path(@vacation, tab: "events"), notice: create_notice(approve_place ? place : nil)
     else
       render_overlay new_modal, status: :unprocessable_entity
@@ -87,6 +87,8 @@ class EventsController < ApplicationController
     phrase = @event.suggested? ? "removed the suggested #{noun}" : "removed the #{noun}"
     name = @event.name
     @event.destroy
+    # No subject: the record is gone, so a reference would render a broken chip
+    # on the one line whose point is that the thing no longer exists.
     SystemMessage.post(@vacation, current_user, "#{phrase} “#{name}”")
     redirect_to vacation_path(@vacation, tab: "events"), notice: @event.suggested? ? "Suggestion dismissed." : "Event removed."
   end
@@ -94,7 +96,7 @@ class EventsController < ApplicationController
   # A guide/author accepts a tourist's suggestion into the plan.
   def approve
     @event.update!(status: :confirmed)
-    SystemMessage.post(@vacation, current_user, "approved the #{@event.place? ? 'place' : 'activity'} “#{@event.name}”")
+    SystemMessage.post(@vacation, current_user, "approved the #{@event.place? ? 'place' : 'activity'}", subject: @event)
     redirect_to vacation_path(@vacation, tab: "events"), notice: "Suggestion approved."
   end
 

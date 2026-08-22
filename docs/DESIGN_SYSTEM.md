@@ -23,6 +23,22 @@ Decisions already made. Don't relitigate them without a reason:
   control (sticky bar on mobile, the sidebar's trip block on desktop).
 - **Imagery** is reserved for the **hero**, **stays** and **dashboard cards**.
   Everywhere else is type + tokens.
+- **Uploads are sized in the browser, once, and that file serves every screen.**
+  There is no image processor (see CLAUDE.md), so Active Storage can't make
+  variants: `crop_upload` re-encodes to WebP at a cap and the result is what a
+  phone and a 27" display both download. The caps are therefore a deliberate
+  trade, not a default — the two wide banners (trip hero `2400×800`, stay cover
+  `2400×686`) are set so a desktop-width banner still has pixels on a 2× screen:
+  measured, the hero renders ~1360px at a 1920 window, i.e. 2720 device pixels,
+  and the old 1600 cap visibly pixelated. Quality is `0.8` rather than `0.85`,
+  because more pixels slightly softer beats fewer pixels sharper, and it gives
+  back some of the bytes. **Raising a cap costs everyone bytes** — measure before
+  you do, and don't raise the gallery/avatar caps to match without a reason.
+- **Motion is feedback for something you did**, never decoration: a tab
+  cross-fades (0.16s, via the View Transitions API the theme switcher already
+  uses), a day slides open (0.22s, `grid-template-rows: 0fr → 1fr`, because
+  `height: auto` can't be transitioned). Anything that changes many elements at
+  once is instant. Everything respects `prefers-reduced-motion`.
 - **Forms** are **floating-label** fields inside **modals / bottom-sheets**.
 - **Map** is a List/Map toggle inside Events, not its own section.
 
@@ -64,6 +80,7 @@ Views style themselves through **semantic component classes**, not raw utilities
 | `trip-card`, `trip-card-scrim` | dashboard trip cards |
 | `trip-hero`, `trip-hero-scrim`, `trip-hero-fallback`, `hero-chip` (+ `-solid` / `-dashed`), `hero-btn` | the trip hero (Home only) |
 | `trip-bar` + `trip-bar-pill` / `trip-bar-home`, `trip-block` + `trip-block-home`, and the shared `trip-thumb` / `trip-id-name` / `trip-id-phase` / `trip-id-dot` | the compact trip identity controls — the sticky mobile bar and the desktop sidebar block, both links to Home |
+| `trip-main`, `trip-panels`, `chat-panel`, `chat-embedded` | the trip page's main column and its panel wrapper. `trip-main` owns the bottom padding that clears the mobile tab bar (a `pb-*` utility would outrank the rule that drops it). While `chat-panel` is the open panel the three become a flex column so `chat-embedded` — the conversation card — fills the screen; every other tab is untouched, because the rules are guarded by `:has()`. |
 | `bubble`, `bubble-other`, `msg` (+ `.is-first` / `.is-last` / `.is-own` / `.is-revealed`), `msg-body`, `msg-avatar`, `msg-author-line`, `msg-line`, `msg-time`, `system-row`, `system-line`, `chat-day` | chat |
 | `profile-cover`, `stat-tile`, `avatar-ring` | profiles + avatar stacks |
 | `toolbar`, `toolbar-divider`, `segmented`, `section-link`, `bottom-tab`, `app-topbar` / `app-topbar-row` | chrome |

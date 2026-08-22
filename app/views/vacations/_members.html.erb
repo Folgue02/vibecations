@@ -1,11 +1,16 @@
 <%# Members roster + invite modal. Rendered in the desktop right rail and the
     mobile "Members" sheet. Locals: vacation, is_author, can_invite,
     can_appoint_guides, travel_by_user (user_id => TravelPlan, may be empty).
-    Wrap in an element carrying `data-controller="dialog list-filter"`. %>
+    Wrap in an element carrying `data-controller="dialog list-filter"`.
+
+    `panel: true` is the mobile Members tab, where this heading IS the panel's
+    heading and takes the same size as every other panel's; the desktop rail
+    keeps the smaller rail size. %>
 <% travel_by_user = local_assigns.fetch(:travel_by_user, {}) %>
+<% panel = local_assigns.fetch(:panel, false) %>
 
 <div class="flex items-center justify-between gap-2">
-  <h2 class="font-display text-lg font-bold flex items-center gap-2">
+  <h2 class="font-display <%= panel ? "text-xl" : "text-lg" %> font-bold flex items-center gap-2">
     <%= icon(:users, classes: "h-5 w-5 text-app-muted") %> Members
     <span class="text-sm font-normal text-app-muted"><%= vacation.participants.count %></span>
   </h2>
@@ -15,11 +20,6 @@
         <%= icon(:plus) %> Add
       </button>
     <% end %>
-    <%# Desktop-only: fold the rail away. %>
-    <button type="button" data-action="members#toggle" title="Hide members"
-            class="btn btn-ghost btn-sm hidden lg:inline-flex" aria-label="Hide members">
-      <%= icon(:chevron, classes: "h-4 w-4") %>
-    </button>
   </div>
 </div>
 
@@ -30,28 +30,34 @@
   <% rows.each do |user, membership| %>
     <% plan = travel_by_user[user.id] %>
     <li class="flex items-start gap-2.5 px-1 py-2.5">
-      <%= link_to_profile(user, class: "shrink-0 hover:opacity-80 transition") { user_avatar(user, classes: "h-9 w-9 text-xs") } %>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-1.5">
-          <%= link_to_profile(user, class: "text-sm font-medium truncate hover:underline") %>
-          <% if membership.nil? %>
-            <span class="role-badge role-badge-author shrink-0">Author</span>
-          <% else %>
-            <span class="role-badge shrink-0"><%= membership.role_label %></span>
-          <% end %>
-        </div>
-        <%# When they arrive — from their travel plan, if they've shared one. %>
-        <p class="text-xs text-app-muted mt-0.5 flex items-center gap-1">
-          <%= icon(:plane, classes: "h-3.5 w-3.5 shrink-0 rotate-90") %>
-          <% if plan&.arrival_on %>
-            <span class="truncate">
-              Arrives <%= plan.arrival_on.strftime("%a, %b %-d") %><% if plan.arrival_time %> · <%= plan.arrival_time.strftime("%H:%M") %><% end %>
-            </span>
-          <% else %>
-            <span class="italic opacity-70">No arrival shared</span>
-          <% end %>
-        </p>
-      </div>
+      <%# One link across the person's side of the row — avatar, name, role and
+          arrival — exactly as the friends page wraps avatar + name, and with the
+          same gentle fade rather than an underline. The ⋮ menu is the row's
+          other side and stays outside it, separately clickable. %>
+      <%= link_to_profile(user, class: "flex items-start gap-2.5 min-w-0 flex-1 hover:opacity-80 transition") do %>
+        <%= user_avatar(user, classes: "h-9 w-9 text-xs shrink-0") %>
+        <span class="min-w-0 flex-1">
+          <span class="flex items-center gap-1.5">
+            <span class="text-sm font-medium truncate"><%= user.display_name %></span>
+            <% if membership.nil? %>
+              <span class="role-badge role-badge-author shrink-0">Author</span>
+            <% else %>
+              <span class="role-badge shrink-0"><%= membership.role_label %></span>
+            <% end %>
+          </span>
+          <%# When they arrive — from their travel plan, if they've shared one. %>
+          <span class="flex items-center gap-1 text-xs text-app-muted mt-0.5">
+            <%= icon(:plane, classes: "h-3.5 w-3.5 shrink-0 rotate-90") %>
+            <% if plan&.arrival_on %>
+              <span class="truncate">
+                Arrives <%= plan.arrival_on.strftime("%a, %b %-d") %><% if plan.arrival_time %> · <%= plan.arrival_time.strftime("%H:%M") %><% end %>
+              </span>
+            <% else %>
+              <span class="italic opacity-70">No arrival shared</span>
+            <% end %>
+          </span>
+        </span>
+      <% end %>
 
       <%# Per-member actions. Each row owns its own dialog controller. %>
       <% self_row = user == current_user %>
@@ -122,11 +128,13 @@
   <% if can_invite %>
     <% vacation.memberships.pending.includes(user: { avatar_attachment: :blob }).each do |invite| %>
       <li class="flex items-center gap-2.5 px-1 py-2.5 opacity-70">
-        <%= user_avatar(invite.user, classes: "h-9 w-9 text-xs shrink-0") %>
-        <div class="min-w-0 flex-1">
-          <span class="text-sm font-medium block truncate"><%= invite.user.display_name %></span>
-          <span class="text-xs text-app-muted">Invited · <%= invite.role_label.downcase %></span>
-        </div>
+        <%= link_to_profile(invite.user, class: "flex items-center gap-2.5 min-w-0 flex-1 hover:opacity-80 transition") do %>
+          <%= user_avatar(invite.user, classes: "h-9 w-9 text-xs shrink-0") %>
+          <span class="min-w-0 flex-1">
+            <span class="text-sm font-medium block truncate"><%= invite.user.display_name %></span>
+            <span class="text-xs text-app-muted">Invited · <%= invite.role_label.downcase %></span>
+          </span>
+        <% end %>
         <% if is_author || invite.invited_by_id == current_user.id %>
           <%= button_to membership_path(invite), method: :delete, class: "btn btn-danger btn-sm shrink-0",
                 form: { "aria-label": "Cancel invitation to #{invite.user.display_name}" } do %>

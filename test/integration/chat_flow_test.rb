@@ -176,4 +176,16 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
       post conversation_messages_path(@general), params: { message: { body: "still open" } }
     end
   end
+  test "a mention of a deleted account still names them, muted and unlinked" do
+    carol = users(:carol)
+    carol.update!(nickname: "Carol C.")
+    @beach.memberships.create!(user: carol, role: :tourist, status: :accepted)
+    @beach.general_conversation.messages.create!(user: @bob, body: "welcome @Carol C.!")
+    carol.destroy # the account goes; the message that named it stays
+
+    sign_in @bob
+    get conversation_path(@beach.general_conversation)
+    assert_select ".mention.mention-broken", text: "@Carol C."
+    assert_select "a.mention", count: 0
+  end
 end

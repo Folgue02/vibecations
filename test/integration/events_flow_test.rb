@@ -80,7 +80,29 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_difference -> { @beach.general_conversation.messages.where(system: true).count }, 1 do
       patch approve_event_path(event)
     end
-    assert_match "approved the activity", @beach.general_conversation.messages.where(system: true).order(:id).last.body
+    line = @beach.general_conversation.messages.where(system: true).order(:id).last
+    assert_equal "approved the activity #[event:#{event.id}]", line.body
+    assert_equal event, line.message_references.sole.referenceable
+
+    get conversation_path(@beach.general_conversation)
+    assert_select ".system-line a.mention[href=?]", event_path(event), text: "#Museum"
+  end
+
+  test "a suggested event's log line links it too, and a removal's does not" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    sign_in @carol # tourist → the event arrives as a suggestion
+    post vacation_events_path(@beach), params: {
+      event: { name: "Museum", kind: "activity", start_at_local: "2026-08-02T09:00" }
+    }
+    event = @beach.events.order(:created_at).last
+    line = @beach.general_conversation.messages.where(system: true).order(:id).last
+    assert_equal "suggested the activity #[event:#{event.id}]", line.body
+    assert_equal event, line.message_references.sole.referenceable
+
+    delete event_path(event)
+    removal = @beach.general_conversation.messages.where(system: true).order(:id).last
+    assert_equal "removed the suggested activity “Museum”", removal.body
+    assert_empty removal.message_references
   end
 
   test "an in-range event shows no out-of-trip badge" do

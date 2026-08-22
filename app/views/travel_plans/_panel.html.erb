@@ -6,7 +6,6 @@
 <% can_edit = vacation.travel_editable? && vacation.participant?(current_user) %>
 
 <section class="space-y-4">
-  <p class="text-sm text-app-muted">When people are arriving and heading home — optional, set yours if you like.</p>
 
   <% if mine %>
     <%= render "travel_plans/ticket", plan: mine, you: true %>

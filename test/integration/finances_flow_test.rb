@@ -7,6 +7,23 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
     @beach = vacations(:beach)
   end
 
+  test "the funding card links each member to their profile" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    sign_in @bob
+    get vacation_path(@beach, tab: "finances")
+    assert_response :success
+
+    # One link across the person's side of the row — avatar and name together,
+    # the friends-page treatment. The amount stays outside it.
+    assert_select "#funding a[href=?]", user_path(@carol), count: 1
+
+    get user_path(@carol)
+    assert_response :success
+    # A non-friend's profile shows the public name, not the display name the
+    # roster row carries — so identify it by the friend code.
+    assert_select "h1", text: /##{@carol.friend_code}/
+  end
+
   test "a guide can set the budget" do
     sign_in @bob
     patch vacation_budget_path(@beach), params: { vacation: { budget: "1500" } }

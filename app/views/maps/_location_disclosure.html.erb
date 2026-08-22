@@ -17,8 +17,10 @@
 
   <%# Leaflet can't size a hidden container; the map controller's ResizeObserver
       fits it the first time it is revealed. %>
-  <div data-disclosure-target="body" hidden class="space-y-2 px-3 pb-3">
+  <div data-disclosure-target="body" hidden class="disclosure-body">
+    <div class="disclosure-inner space-y-2 px-3 pb-3">
     <%= render "maps/map", markers: markers, class: "h-48" %>
     <%= render "maps/directions_buttons", lat: lat, lng: lng %>
+    </div>
   </div>
 </div>

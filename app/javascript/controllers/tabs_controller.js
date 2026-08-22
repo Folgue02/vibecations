@@ -44,7 +44,25 @@ export default class extends Controller {
     // to the browser.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return
     event.preventDefault()
-    this.writeUrl(this.showRenderable(event.currentTarget.dataset.tabName))
+    const name = event.currentTarget.dataset.tabName
+    // Cross-fade the swap, the same way the theme switcher does. Only here:
+    // connect() and hashchange run on load or on a browser navigation, where an
+    // animation would be noise rather than feedback.
+    this.crossFade(() => this.writeUrl(this.showRenderable(name)))
+  }
+
+  // A view transition if the browser has one and the reader wants motion,
+  // otherwise the plain swap. The root transition is also used for theme
+  // changes, which are deliberately slower — data-tab-switch scopes a quicker
+  // duration to this one (see application.css).
+  crossFade(apply) {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (still || !document.startViewTransition) return apply()
+
+    const root = document.documentElement
+    root.dataset.tabSwitch = ""
+    const transition = document.startViewTransition(apply)
+    transition.finished.finally(() => delete root.dataset.tabSwitch)
   }
 
   // Always reconcile the URL with what ended up on screen: healing silently
@@ -76,7 +94,12 @@ export default class extends Controller {
     const url = new URL(window.location)
     url.searchParams.set("tab", name)
     url.hash = name
-    history.replaceState(null, "", url)
+    // Through Turbo, not `history.replaceState`. Turbo Drive owns history: a raw
+    // replaceState moves the address bar without telling it, so its idea of the
+    // current location goes stale and the next Back restores the *URL* without
+    // rendering the page you asked for — you sit on the profile with the trip's
+    // URL, and a second Back overshoots to the trips list.
+    window.Turbo.navigator.history.replace(url)
   }
 
   // The one thing the server can't answer: whether the chosen panel exists at

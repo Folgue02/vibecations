@@ -31,7 +31,9 @@
 
   <div>
     <%= f.label :banner_photo, class: "block text-sm font-medium text-app-muted mb-1" %>
-    <%= render "shared/crop_upload", form: f, field: :banner_photo, ratio: 3.0, width: 1600, height: 533,
+    <%# 2400 wide for the same reason as the stay cover: the hero renders ~1360px
+        on a 1920 window, 2720 device pixels at 2×. See DESIGN_SYSTEM. %>
+    <%= render "shared/crop_upload", form: f, field: :banner_photo, ratio: 3.0, width: 2400, height: 800,
           current: (vacation.banner_photo.attached? ? image_tag(vacation.banner_photo, class: "rounded-xl max-h-32 w-auto object-cover") : nil) %>
   </div>
 

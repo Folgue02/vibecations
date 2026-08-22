@@ -9,7 +9,8 @@
      data-controller="disclosure" aria-expanded="true">
   <%= render "events/event", event: place, manageable: manageable, nested: true, disclosure_toggle: true %>
 
-  <div data-disclosure-target="body" style="background: color-mix(in oklab, var(--text) 3%, transparent)">
+  <div data-disclosure-target="body" class="disclosure-body" style="background: color-mix(in oklab, var(--text) 3%, transparent)">
+   <div class="disclosure-inner">
     <div class="px-3 pt-2 pb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-app-muted">
       <span><%= pluralize(children.size, "activity") %></span>
       <% if subtotal.positive? %>
@@ -43,5 +44,6 @@
         <% end %>
       </div>
     <% end %>
+   </div>
   </div>
 </div>

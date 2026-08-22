@@ -22,6 +22,10 @@ class DetailSheetSelfsufficientTest < ApplicationSystemTestCase
   def open_stay_sheet
     visit vacation_path(@beach)
     click_button "Stays"
+    # Sync on the panel before clicking a row in it: the click can otherwise land
+    # while the tab is still switching, and the failure surfaces as a sheet that
+    # never opened.
+    assert_selector "[data-tab-name='stays'][data-tabs-target='panel']", visible: true
     within("##{dom_id(@stay)}") { click_link "Seaside Villa" }
     assert_selector "dialog[open]"
   end

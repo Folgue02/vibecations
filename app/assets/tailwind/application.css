@@ -548,9 +548,12 @@ body { font-family: var(--font-body); }
     color: var(--accent);
     font-weight: 600;
   }
+  /* A named colour, not `inherit` + `opacity`: inside a chat bubble the inherited
+     colour is --text and 0.55 of it is fine, but inside a .system-line it
+     inherits --muted and compounds to 2.23:1 on the pill — measured, and well
+     under AA for 12px text. Italic and normal weight already say "not a link". */
   .mention-broken {
-    color: inherit;
-    opacity: 0.55;
+    color: var(--muted);
     font-style: italic;
     font-weight: 400;
   }
@@ -1061,6 +1064,15 @@ body { font-family: var(--font-body); }
     animation-duration: 0.45s;
     animation-timing-function: ease;
   }
+
+  /* Switching a trip tab uses the same root transition, but it is navigation,
+     not a change of skin: at the theme's 0.45s it feels like the app is
+     thinking. tabs_controller stamps this attribute for the duration of the
+     swap. */
+  :root[data-tab-switch]::view-transition-old(root),
+  :root[data-tab-switch]::view-transition-new(root) {
+    animation-duration: 0.16s;
+  }
 }
 
 /* Selectable "travel vibe" chips on the account page: a hidden checkbox drives
@@ -1170,21 +1182,37 @@ input:checked + .vibe-chip {
     overflow: hidden;
     isolation: isolate;
   }
-  /* Bottom-up scrim: keeps title/meta legible over any photo (dark band, theme-
-     neutral so light text reads the same everywhere) AND, in the last sliver,
-     dissolves the photo into the page background so the hero bleeds seamlessly
-     rather than ending on a hard card edge. */
+  /* The scrim does two jobs, and they used to fight: a dark band keeps the white
+     title and meta legible over any photo (theme-neutral, so light text reads the
+     same in every theme), while the bottom edge dissolves the photo into the page
+     so the hero bleeds rather than stopping on a hard line.
+     Stacked as two layers, bottom-up:
+       1. the bleed — the page's own colour, fading out over the bottom ~26%, so
+          the hero ends *in the background* instead of in a dark band;
+       2. the dark band — held above the bleed, because white text over a light
+          page colour is unreadable.
+     The two must not overlap: the overlay's bottom padding was raised so the
+     lowest content sits at ~18% (measured), and the bleed is fully transparent
+     by 17%. Shrink the padding or push the bleed higher and the meta line lands
+     in the dissolve — it goes pale before it goes wrong, so check it in a *light*
+     theme, where the wash is brightest. */
   .trip-hero-scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top,
-      var(--bg-base) 0%,
-      rgba(0, 0, 0, 0.92) 15%,
-      rgba(0, 0, 0, 0.78) 32%,
-      rgba(0, 0, 0, 0.55) 48%,
-      rgba(0, 0, 0, 0.28) 66%,
-      rgba(0, 0, 0, 0.08) 84%,
-      rgba(0, 0, 0, 0.22) 100%);
+    background:
+      linear-gradient(to top,
+        var(--bg-base) 0%,
+        color-mix(in oklab, var(--bg-base) 90%, transparent) 5%,
+        color-mix(in oklab, var(--bg-base) 55%, transparent) 10%,
+        color-mix(in oklab, var(--bg-base) 18%, transparent) 14%,
+        transparent 17%),
+      linear-gradient(to top,
+        rgba(0, 0, 0, 0.88) 10%,
+        rgba(0, 0, 0, 0.80) 30%,
+        rgba(0, 0, 0, 0.58) 48%,
+        rgba(0, 0, 0, 0.30) 66%,
+        rgba(0, 0, 0, 0.10) 84%,
+        rgba(0, 0, 0, 0.22) 100%);
   }
   /* Glassy, light-on-dark chrome that sits over the hero (theme-neutral). */
   .hero-chip {
@@ -1575,31 +1603,85 @@ input:checked + .vibe-chip {
     cursor: not-allowed;
   }
 
-  /* Trip page grid: the members rail is a full-height column that folds away.
-     Animating grid-template-columns keeps the main column reflowing smoothly. */
-  /* The reopen handle belongs to the desktop rail only — hidden by default so it
-     never floats over the mobile layout, where members are a bottom-bar sheet. */
-  .members-handle {
-    display: none;
-  }
+  /* Trip page grid: sidebar, main column, members rail. The rail is a permanent
+     full-height column on desktop — it used to fold away behind a handle, and
+     doesn't any more: it is the roster, and a roster you have to go and find is
+     not a rail. Columns live here rather than in a `lg:grid-cols-*` utility
+     because a utility would outrank this rule (see UI_PATTERNS gotchas). */
   @media (min-width: 1024px) {
     .trip-grid {
       grid-template-columns: 236px minmax(0, 1fr) 320px;
-      transition: grid-template-columns 0.3s ease;
     }
-    .trip-grid[data-members="closed"] {
-      grid-template-columns: 236px minmax(0, 1fr) 0px;
+  }
+
+  /* Trip page main column. The bottom padding clears the fixed mobile tab bar;
+     it lives here rather than as a `pb-28` utility so the open-channel rule
+     below can drop it — a utility would outrank this class. */
+  .trip-main {
+    padding-bottom: 7rem;
+  }
+  @media (min-width: 1024px) {
+    .trip-main {
+      padding-bottom: 2rem;
     }
-    .trip-grid[data-members="closed"] .members-rail {
-      opacity: 0;
-      pointer-events: none;
+  }
+
+  /* ---- Chat fills the main column ---------------------------------------
+     The chat panel is sized by *stretching*, not by a height calculation: while
+     it is the open panel, the main column and the panel wrapper become flex
+     columns it can grow into, so there is no magic number to re-tune when
+     anything above it changes. Every other tab is untouched — the `:has()`
+     guards mean these rules simply don't apply. `:not([hidden])` inside them is
+     what "the Chat panel is the open one" means — the tabs controller toggles
+     that attribute — and `.chat-embedded` is what "a conversation is open, not
+     the thread list" means. Both halves matter: stretching the column for the
+     *thread list* turned its bottom padding into interior space and left the
+     last row unclickable under the tab bar. (It is *not* needed to keep a closed panel closed:
+     Preflight's `[hidden]` rule is `display: none !important`, measured.)
+
+     dvh, not vh: 100vh on mobile ignores the browser chrome and does not move
+     when the on-screen keyboard opens. */
+  .trip-main:has(> .trip-panels > .chat-panel:not([hidden]) .chat-embedded) {
+    display: flex;
+    flex-direction: column;
+    /* A *definite* height, not min-height: `flex: 1` down the chain only caps a
+       child when its container's height is definite, so with min-height a long
+       backlog stretched the column and the page scrolled the composer off
+       screen (measured: 1753px document in an 850px viewport). */
+    height: calc(100dvh - var(--app-header-h));
+  }
+  .trip-panels:has(> .chat-panel:not([hidden]) .chat-embedded),
+  .chat-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  /* The #chat frame: a conversation stretches, the thread list keeps its own
+     height (its list is a plain flex item, so it does not stretch with it). */
+  .chat-panel > turbo-frame {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .chat-embedded {
+    flex: 1;
+    min-height: 0;
+  }
+
+  @media (max-width: 1023.98px) {
+    /* An open channel gets the whole phone screen: the tab bar would otherwise
+       sit on top of the composer. Keyed on `data-chat="live"`, so it applies
+       only where that reason holds — a locked, read-only thread has no composer
+       to protect and keeps its navigation. It reverses itself when the reader
+       taps "Threads", with no state to keep in sync; the trip bar still goes
+       Home. */
+    .trip-grid:has(.chat-panel:not([hidden]) .chat-embedded[data-chat="live"]) .bottom-bar {
+      display: none;
     }
-    .members-rail {
-      transition: opacity 0.2s ease;
-    }
-    /* Reopen handle, pinned to the edge while the rail is folded. */
-    .trip-grid[data-members="closed"] .members-handle {
-      display: inline-flex;
+    .trip-grid:has(.chat-panel:not([hidden]) .chat-embedded[data-chat="live"]) .trip-main {
+      padding-bottom: 1rem;
     }
   }
 
@@ -1919,6 +2001,34 @@ input:checked + .vibe-chip {
      figure rather than the point of the card. */
   .meter-thin {
     height: 0.375rem;
+  }
+
+  /* Expand/collapse that animates its height. `height: auto` can't be
+     transitioned, so the body is a grid whose single row goes 0fr → 1fr — the
+     same technique the hero's description reveal uses. The inner element needs
+     min-height: 0 and overflow: hidden or the content refuses to be squashed.
+     disclosure_controller still sets `hidden` once collapsed, so the content
+     leaves the accessibility tree and stops taking focus. */
+  .disclosure-body {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.22s ease;
+  }
+  .disclosure-body[data-open="false"] {
+    grid-template-rows: 0fr;
+  }
+  /* Set by disclosure_controller while a bulk expand/collapse runs. */
+  .disclosure-body[data-instant] {
+    transition: none;
+  }
+  .disclosure-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .disclosure-body {
+      transition: none;
+    }
   }
 
   /* Pill that opens an overlay from inside a card ("Edit target", "Change"). */

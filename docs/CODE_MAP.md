@@ -36,7 +36,7 @@ changing the file — and keep it true afterwards.
 | Service | Does |
 |---|---|
 | `CreateVacation` | Creates a trip and invites the chosen friends in one transaction, refusing non-friends so a tampered id list can't leak strangers in. |
-| `SystemMessage` | Posts a muted log line into a trip's general channel ("Alice added the stay …"). Reuses the chat machinery but skips mentions and notifications. |
+| `SystemMessage` | Posts a muted log line into a trip's general channel: `post(vacation, actor, text, subject: nil)`. Reuses the chat machinery but skips mention parsing and notifications. An optional `subject` (a persisted Event or Stay — never a User, which would notify) is appended as a canonical mention marker via `MentionParser.marker_for`, so the line links to what it describes; it reaches `Message#system_subject`, which feeds the same `before_create` hook typed mentions use, so the `MessageReference` exists before the broadcast renders. Pass a subject only when it survives the action — a removal would render a broken chip. Failures are swallowed, subjects it can't link are dropped: logging must never break the action it describes. |
 | `Warnings` / `VacationWarnings` | A reusable collector for soft, informational nudges. Subclass `Warnings`, declare checks with a category. Add a check to surface a new nudge. |
 | `Geocoding` | Provider-agnostic location search. The app never names a provider; swap it in `config/initializers/geocoding.rb` or inject one in a test. |
 | `MentionParser` | Turns typed `@user` / `#event` / `$stay` into canonical `@[user:ID]` markers against a candidate set. |
@@ -162,6 +162,12 @@ included).
   accepted); *participants* are the author **plus accepted members**. Use
   `Vacation#participants` for a query and **`#participant_list`** when rendering a
   list (it builds from loaded associations — see the preload note in UI_PATTERNS).
+- **A `MessageReference` remembers a `label`** — the target's name when the
+  reference was made. It's a snapshot, never a mirror: `MessagesHelper` reads it
+  *only* when the polymorphic target is gone (there's no foreign key), so a live
+  target always renders its own current name. Nullable, so pre-existing rows need
+  no backfill; they render "unknown". Set it wherever you create a reference —
+  `MentionParser` carries it on every ref hash it returns.
 - **Conversations** are trip channels (`general`, `thread`) *and* direct messages,
   in one model. Unread state is `ConversationRead` (a per-user, monotonic read
   pointer), not a flag on the message.

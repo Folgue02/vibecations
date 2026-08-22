@@ -4,8 +4,17 @@
             embedded (true when rendered inside the trip shell's #chat frame). %>
 <%= turbo_stream_from conversation %>
 
+<%# Embedded: .chat-embedded stretches into the main column, which .chat-panel
+    turns into a flex context (DESIGN_SYSTEM). Standalone: a height calculation,
+    since that page's column is just the layout container. Both use dvh — 100vh
+    on mobile ignores the browser chrome and doesn't move when the keyboard
+    opens, which is precisely when a composer must stay put. %>
+<%# data-chat says what state this conversation is in, so the CSS doesn't have
+    to sniff incidental markup: "live" has a composer to protect from the mobile
+    tab bar, "reading" (a locked thread on a finished trip) has none. %>
 <div class="flex flex-col app-card overflow-hidden
-            <%= embedded ? "h-[70vh] lg:h-[calc(100vh-13rem)]" : "h-[calc(100vh-9rem)] max-w-2xl mx-auto" %>">
+            <%= embedded ? "chat-embedded" : "h-[calc(100dvh-9rem)] max-w-2xl mx-auto" %>"
+     <%= tag.attributes(data: { chat: conversation.locked? ? "reading" : "live" }) if embedded %>>
   <header class="flex items-center justify-between gap-3 border-b p-4" style="border-color: var(--surface-border)">
     <div class="flex items-center gap-2 min-w-0">
       <% if conversation.direct? %>
@@ -15,7 +24,7 @@
         <% end %>
         <div class="min-w-0">
           <h1 class="font-semibold truncate">
-            <% if other %><%= link_to_profile(other, class: "hover:underline") { name_with_code(other) } %><% else %><%= conversation.title_for(current_user) %><% end %>
+            <% if other %><%= link_to_profile(other, class: "hover:opacity-80 transition") { name_with_code(other) } %><% else %><%= conversation.title_for(current_user) %><% end %>
           </h1>
           <p class="text-xs text-app-muted">Direct message</p>
         </div>
@@ -51,7 +60,9 @@
       Controller order here is not load-bearing — chat-scroll re-pins on a
       settled frame, after every observer has had its turn (UI_PATTERNS Gotchas). %>
   <div id="messages" class="flex-1 overflow-y-auto p-4"
-       data-controller="message-group chat-scroll" data-chat-scroll-read-url-value="<%= read_conversation_path(conversation) %>">
+       data-controller="message-group chat-scroll"
+       data-message-group-today-value="<%= Date.current.strftime("%Y-%m-%d") %>"
+       data-chat-scroll-read-url-value="<%= read_conversation_path(conversation) %>">
     <%= render "conversations/load_older", conversation: conversation,
           oldest: messages.first, more: older_exist %>
     <%# Hidden as soon as any message follows it (including a live-appended one). %>

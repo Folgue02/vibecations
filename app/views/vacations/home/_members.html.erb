@@ -2,29 +2,34 @@
     said yes yet, so they aren't people who are coming — and, like the members
     rail, they're only named to someone who may invite.
 
-    Links to the Members sheet. On a wide screen that panel is `lg:hidden` and
-    the tabs controller falls back to Home (see UI_PATTERNS) — which is right,
-    because the rail already has the roster open beside this card.
+    **Not a link**, like Plan coverage: it names people, so each row reaches its
+    own profile and the header chip is the door into the Members sheet.
+
+    The whole card is lg:hidden, because above lg the members *rail* is on screen
+    saying the same thing — so here it would be duplicate information AND a dead
+    control: the members panel is itself lg:hidden, so a desktop click routes to
+    a panel that can't render and tabs_controller heals straight back to Home.
+    Making it merely inert (pointer-events) left it keyboard-reachable and killed
+    open-in-new-tab; not rendering it is the honest version.
     Locals: vacation, home. %>
 <% shown = home.participants.first(TripHome::NAME_PREVIEW) %>
 <% rest = home.participant_count - shown.size %>
-<%# lg:hidden, because above lg the members *rail* is on screen saying the same
-    thing — so here the card would be duplicate information AND a dead control:
-    the members panel is itself lg:hidden, so a desktop click routes to a panel
-    that can't render and tabs_controller heals straight back to Home. Making it
-    merely inert (pointer-events) left it keyboard-reachable and killed
-    open-in-new-tab; not rendering it is the honest version. %>
-<%= trip_tab_link_to vacation, "members", class: "home-card home-half app-card p-5 space-y-3 lg:hidden", data: { home_card: "members" } do %>
-  <span class="flex items-baseline justify-between gap-3">
-    <span class="caps-label">Members</span>
-    <span class="text-xs text-app-muted shrink-0"><%= pluralize(home.participant_count, "person") %></span>
-  </span>
+<div class="home-card home-half app-card p-5 space-y-3 lg:hidden" data-home-card="members">
+  <div class="flex items-baseline justify-between gap-3">
+    <span class="min-w-0 truncate">
+      <span class="caps-label">Members</span>
+      <span class="text-xs text-app-muted">· <%= pluralize(home.participant_count, "person") %></span>
+    </span>
+    <%= home_card_tab_chip(vacation, "members") %>
+  </div>
 
   <ul class="app-divide">
     <% shown.each do |person| %>
       <li class="flex items-center gap-2.5 py-2">
-        <%= user_avatar(person, classes: "h-7 w-7 text-[10px]") %>
-        <span class="min-w-0 flex-1 text-sm font-medium truncate"><%= person.display_name %></span>
+        <%= link_to_profile(person, class: "flex items-center gap-2.5 min-w-0 flex-1 hover:opacity-80 transition") do %>
+          <%= user_avatar(person, classes: "h-7 w-7 text-[10px] shrink-0") %>
+          <span class="min-w-0 flex-1 text-sm font-medium truncate"><%= person.display_name %></span>
+        <% end %>
         <span class="role-badge <%= "role-badge-author" if home.role_of(person) == :author %> shrink-0">
           <%= home.role_of(person).to_s.capitalize %>
         </span>
@@ -41,4 +46,4 @@
       <%= pluralize(home.pending_invitations.size, "invitation") %> still pending
     </span>
   <% end %>
-<% end %>
+</div>

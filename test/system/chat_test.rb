@@ -86,6 +86,32 @@ class ChatTest < ApplicationSystemTestCase
     assert_selector ".trip-block", text: @beach.name    # still on the trip page
   end
 
+  test "a log line broadcast live links to its subject's sheet" do
+    stay = @beach.stays.create!(name: "Seaside Villa", start_date: @beach.start_date,
+                                end_date: @beach.start_date + 2)
+    visit vacation_path(@beach)
+    click_button "Chat"
+    within("[data-tab-name='chat'][data-tabs-target='panel']") { click_link "General" }
+    assert_text "No messages yet"
+    # Wait for the cable subscription, not just the markup: Turbo stamps
+    # `connected` on the stream source once subscribed, and a broadcast sent
+    # before that never arrives (see UI_PATTERNS Gotchas).
+    assert_selector "turbo-frame#chat turbo-cable-stream-source[connected]", visible: :all
+
+    # Posted while Bob is looking: the copy that arrives over the cable is
+    # rendered server-side at broadcast time, so its reference has to exist by
+    # then or the chip would arrive broken.
+    SystemMessage.post(@beach, users(:alice), "added the stay", subject: stay)
+
+    chip = find(".system-line a.mention", text: "$#{stay.name}")
+    assert_no_selector ".system-line .mention-broken"
+    chip.click
+
+    assert_selector "dialog[open]", text: stay.name
+    assert_no_text "Content missing"
+    assert_selector ".trip-block", text: @beach.name
+  end
+
   test "Enter selects the suggestion instead of submitting when the menu is open" do
     users(:alice).update!(nickname: "Alice")
     visit conversation_path(@general)
@@ -276,5 +302,134 @@ class ChatTest < ApplicationSystemTestCase
 
     assert_equal 0, page.evaluate_script("document.querySelector('#messages').scrollTop"),
                  "a reader who scrolled away was dragged back to the bottom"
+  end
+
+  # ---- Phone: an open channel takes the whole screen -----------------------
+  # The rule is pure CSS, keyed on the #chat frame holding a conversation
+  # (#messages), so nothing has to keep it in sync with the frame's content.
+
+  def phone!
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+      width: 390, height: 850, deviceScaleFactor: 2, mobile: true)
+  end
+
+  def bar_display
+    page.evaluate_script("getComputedStyle(document.querySelector('.bottom-bar')).display")
+  end
+
+  test "on a phone the bottom tab bar steps aside for an open channel" do
+    phone!
+    visit vacation_path(@beach, tab: "chat")
+
+    assert_selector "#chat", text: "everyone on the trip" # the thread list
+    assert_equal "block", bar_display, "the thread list keeps the tab bar"
+
+    click_link "General"
+    assert_selector "#messages"
+    assert_equal "none", bar_display, "an open channel hides the tab bar"
+
+    # The composer sits above the fold with nothing on top of it.
+    composer = page.evaluate_script(<<~JS)
+      (() => {
+        const el = document.querySelector("textarea[name='message[body]']");
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { bottom: r.bottom, viewport: window.innerHeight,
+                 covered: !el.contains(hit) && hit !== el };
+      })()
+    JS
+    assert_operator composer["bottom"], :<, composer["viewport"],
+                    "the composer runs past the bottom of the viewport"
+    assert_not composer["covered"], "something is covering the composer"
+
+    # Stepping back to the thread list brings the bar straight back.
+    click_link "Threads"
+    assert_selector "#chat", text: "everyone on the trip"
+    assert_equal "block", bar_display
+
+    # ...and so does leaving Chat with the conversation still loaded in the
+    # frame — the trip bar's Home is the way out, and Home must keep its bar.
+    click_link "General"
+    assert_selector "#messages"
+    find(".trip-bar-pill").click
+    assert_selector "[data-tab-name='home'][data-tabs-target='panel'] .trip-hero"
+    assert_equal "block", bar_display, "the bar came back with the reader on Home"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "a long thread list keeps its clearance above the mobile tab bar" do
+    # The stretch rules must key on a conversation being open, not on the Chat
+    # tab being open: applied to the thread list they turned its bottom padding
+    # into interior space and left the last row unclickable under the bar.
+    30.times { |i| @beach.conversations.create!(kind: :thread, title: "Thread #{i}", created_by: @bob) }
+    phone!
+    visit vacation_path(@beach, tab: "chat")
+    assert_selector "#chat a", minimum: 5
+    page.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
+
+    clearance = page.evaluate_script(<<~JS)
+      (function () {
+        const rows = document.querySelectorAll('#chat a[data-turbo-frame="chat"]')
+        const last = rows[rows.length - 1].getBoundingClientRect()
+        return document.querySelector('.bottom-bar').getBoundingClientRect().top - last.bottom
+      })()
+    JS
+    assert clearance.positive?,
+           "the last thread row sits under the tab bar (clearance: #{clearance})"
+  end
+
+  test "a locked thread keeps the tab bar, having no composer to protect" do
+    thread = @beach.conversations.create!(kind: :thread, title: "Packing list", created_by: @bob)
+    thread.messages.create!(user: @bob, body: "socks")
+    @beach.update!(status: :finished)
+    phone!
+
+    visit vacation_path(@beach, tab: "chat")
+    click_link "Packing list"
+    assert_selector "#messages"
+
+    assert_equal "reading", page.evaluate_script("document.querySelector('.chat-embedded').dataset.chat")
+    assert_equal "block", page.evaluate_script("getComputedStyle(document.querySelector('.bottom-bar')).display")
+  end
+
+  test "a broken mention is as legible as the text around it" do
+    # .mention-broken used to be `color: inherit` + `opacity: .55`, which is fine
+    # in a bubble (inherits --text) and compounds to 2.23:1 inside a .system-line
+    # (inherits --muted) — measured, well under AA for 12px text.
+    stay = @beach.stays.create!(name: "Cancelled flat", created_by: @bob,
+                                start_date: @beach.start_date, end_date: @beach.start_date + 1)
+    SystemMessage.post(@beach, @bob, "added the stay", subject: stay)
+    stay.destroy
+
+    visit conversation_path(@general)
+    assert_selector ".system-line .mention-broken"
+
+    same = page.evaluate_script(<<~JS)
+      (function () {
+        const line = document.querySelector('.system-line')
+        const chip = line.querySelector('.mention-broken')
+        const cs = getComputedStyle(chip)
+        return cs.color === getComputedStyle(line).color && cs.opacity === '1'
+      })()
+    JS
+    assert same, "the broken chip is dimmer than the line it sits in"
+  end
+
+  test "New thread is attached under the channel list, and absent when threads are closed" do
+    # The same shape a place uses for its activities: the action belongs to the
+    # list it adds to, not floating above it.
+    visit vacation_path(@beach, tab: "chat")
+    assert_selector "#chat .app-card ul li", minimum: 1
+    assert_selector "#chat .app-card button", text: "New thread"
+    click_button "New thread"
+    assert_selector "dialog[open]", text: "New thread"
+
+    # A finished trip can't gain threads: the footer goes, and takes its divider
+    # with it rather than leaving a stub under the last channel.
+    @beach.update!(status: :finished)
+    visit vacation_path(@beach, tab: "chat")
+    assert_selector "#chat .app-card ul li", minimum: 1
+    assert_no_selector "#chat .app-card button", text: "New thread"
   end
 end

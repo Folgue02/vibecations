@@ -3,22 +3,29 @@
     guess. Sharing arrival but not departure is read as staying to the trip's
     end, which is the day they'd otherwise have typed twice.
 
-    Links to Travel, which is where those plans live — Home summarises them, it
-    doesn't replace the tab. Locals: vacation, home. %>
+    **Not a link**, like Plan coverage: it names people, so each row reaches its
+    own person and the chip in the header is the door into Travel — which is
+    where those plans live. Home summarises them, it doesn't replace the tab.
+    Locals: vacation, home. %>
 <% shown = home.participants.first(TripHome::NAME_PREVIEW) %>
 <% rest = home.participant_count - shown.size %>
-<%= trip_tab_link_to vacation, "travel", class: "home-card home-half app-card p-5 space-y-3", data: { home_card: "who-came" } do %>
-  <span class="flex items-baseline justify-between gap-3">
-    <span class="caps-label">Who came</span>
-    <span class="text-xs text-app-muted shrink-0"><%= pluralize(home.participant_count, "person") %></span>
-  </span>
+<div class="home-card home-half app-card p-5 space-y-3" data-home-card="who-came">
+  <div class="flex items-baseline justify-between gap-3">
+    <span class="min-w-0 truncate">
+      <span class="caps-label">Who came</span>
+      <span class="text-xs text-app-muted">· <%= pluralize(home.participant_count, "person") %></span>
+    </span>
+    <%= home_card_tab_chip(vacation, "travel") %>
+  </div>
 
   <ul class="app-divide">
     <% shown.each do |person| %>
       <% days = home.days_for(person) %>
       <li class="flex items-center gap-2.5 py-2">
-        <%= user_avatar(person, classes: "h-7 w-7 text-[10px]") %>
-        <span class="min-w-0 flex-1 text-sm font-medium truncate"><%= person.display_name %></span>
+        <%= link_to_profile(person, class: "flex items-center gap-2.5 min-w-0 flex-1 hover:opacity-80 transition") do %>
+          <%= user_avatar(person, classes: "h-7 w-7 text-[10px] shrink-0") %>
+          <span class="min-w-0 flex-1 text-sm font-medium truncate"><%= person.display_name %></span>
+        <% end %>
         <% if days %>
           <span class="text-xs text-app-muted shrink-0"><%= pluralize(days, "day") %></span>
         <% end %>
@@ -29,4 +36,4 @@
   <% if rest.positive? %>
     <span class="block text-xs text-app-muted">and <%= rest %> more</span>
   <% end %>
-<% end %>
+</div>

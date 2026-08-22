@@ -149,7 +149,7 @@ class TripHomeCardsTest < ActionDispatch::IntegrationTest
     get vacation_path(@beach)
     assert_select "[data-home-card='suggestions']", text: /waiting on you/
     assert_select "[data-home-card='suggestions']", text: /Museum trip/
-    assert_select "[data-home-card='suggestions'][href=?]", vacation_path(@beach, tab: "events")
+    assert_select "[data-home-card='suggestions'] a[href=?]", vacation_path(@beach, tab: "events")
 
     sign_in @carol # the proposer
     get vacation_path(@beach)
@@ -177,7 +177,7 @@ class TripHomeCardsTest < ActionDispatch::IntegrationTest
 
     sign_in @alice
     get vacation_path(@beach)
-    assert_select "[data-home-card='chat'][href=?]", vacation_path(@beach, tab: "chat")
+    assert_select "[data-home-card='chat'] a[href=?]", vacation_path(@beach, tab: "chat")
     assert_select "[data-home-card='chat']", text: /Booked the flights/
     assert_select "[data-home-card='chat']", { text: /added the stay/, count: 0 } # system lines stay out
     assert_select "[data-home-card='chat'] .nav-count", text: /1 unread/
@@ -261,6 +261,16 @@ class TripHomeCardsTest < ActionDispatch::IntegrationTest
   # ---- On course --------------------------------------------------------
 
   test "today lists today's activities, and right now names the one underway" do
+    # Anchored to midday, not to "now": seeding an event at `1.hour.ago` puts it
+    # on *yesterday* when the suite runs just after midnight, and Today then
+    # correctly drops it once it has also ended — a real rule failing a test that
+    # assumed relative times stay inside the current day.
+    travel_to Time.zone.now.midday do
+      run_today_and_right_now_assertions
+    end
+  end
+
+  def run_today_and_right_now_assertions
     on_course!
     swim = @beach.events.create!(name: "Sunset swim", kind: :activity,
                                  starts_at: 1.hour.ago, ends_at: 2.hours.from_now)
@@ -330,7 +340,45 @@ class TripHomeCardsTest < ActionDispatch::IntegrationTest
     get vacation_path(@beach)
     assert_select "[data-home-card='travel']", text: /Arrives today/
     assert_select "[data-home-card='travel']", text: /14:30/
-    assert_select "[data-home-card='travel'][href=?]", vacation_path(@beach, tab: "travel")
+    assert_select "[data-home-card='travel'] a[href=?]", vacation_path(@beach, tab: "travel")
+  end
+
+  test "every Home card that names people reaches their profile" do
+    @beach.general_conversation.messages.create!(user: @bob, body: "Booked the flights")
+    @beach.events.create!(name: "Museum trip", kind: :activity, suggested_by: @bob, status: :suggested)
+    sign_in @alice
+
+    # Planning: the suggestions queue and the chat teaser both name someone.
+    get vacation_path(@beach)
+    assert_select "[data-home-card='suggestions'] a[href=?]", user_path(@bob)
+    assert_select "[data-home-card='chat'] a[href=?]", user_path(@bob)
+    assert_no_person_card_is_a_link
+
+    # On course: arrivals & departures.
+    on_course!
+    @beach.update!(status: :on_course)
+    @beach.travel_plans.create!(user: @bob, arrival_on: Date.current, arrival_time: "14:30")
+    get vacation_path(@beach)
+    assert_select "[data-home-card='travel'] a[href=?]", user_path(@bob)
+    assert_no_person_card_is_a_link
+
+    # Finished: who came.
+    @beach.update!(status: :finished)
+    get vacation_path(@beach)
+    assert_select "[data-home-card='who-came'] a[href=?]", user_path(@bob)
+    assert_no_person_card_is_a_link
+  end
+
+  test "preplan's members card reaches profiles and keeps its door into the roster" do
+    idea = idea_trip!
+    sign_in @alice
+    get vacation_path(idea)
+
+    assert_select "a[data-home-card='members']", 0
+    assert_select "[data-home-card='members'] a[href=?]", vacation_path(idea, tab: "members")
+    idea.participants.first(TripHome::NAME_PREVIEW).each do |person|
+      assert_select "[data-home-card='members'] a[href=?]", user_path(person)
+    end
   end
 
   # ---- Finished ---------------------------------------------------------
@@ -384,7 +432,7 @@ class TripHomeCardsTest < ActionDispatch::IntegrationTest
     get vacation_path(@beach)
     assert_select "[data-home-card='totals']", text: /Stays/
     assert_select "[data-home-card='totals']", text: /3 nights/
-    assert_select "[data-home-card='who-came'][href=?]", vacation_path(@beach, tab: "travel")
+    assert_select "[data-home-card='who-came'] a[href=?]", vacation_path(@beach, tab: "travel")
     assert_select "[data-home-card='who-came']", text: /4 days/       # bob shared a plan
     assert_select "[data-home-card='who-came']", text: /2 people/
   end
@@ -415,6 +463,14 @@ class TripHomeCardsTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  # No card that names people may itself be a link — a profile link cannot nest
+  # inside an anchor, which is exactly what made those people unreachable.
+  def assert_no_person_card_is_a_link
+    %w[travel chat suggestions who-came members].each do |card|
+      assert_select "a[data-home-card='#{card}']", 0, "#{card} must not be a link wrapping its people"
+    end
+  end
 
   # A dateless idea trip with alice (author) and bob (accepted).
   def idea_trip!

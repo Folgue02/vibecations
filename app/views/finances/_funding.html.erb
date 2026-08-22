@@ -76,8 +76,10 @@
       <% others.each do |member| %>
         <% pledge = by_user[member.id] %>
         <li class="flex items-center gap-3 py-3">
-          <%= user_avatar(member, classes: "h-9 w-9 text-xs") %>
-          <span class="min-w-0 flex-1 text-sm truncate"><%= member.display_name %></span>
+          <%= link_to_profile(member, class: "flex items-center gap-3 min-w-0 flex-1 hover:opacity-80 transition") do %>
+            <%= user_avatar(member, classes: "h-9 w-9 text-xs shrink-0") %>
+            <span class="min-w-0 flex-1 text-sm truncate"><%= member.display_name %></span>
+          <% end %>
           <span class="shrink-0 text-sm <%= pledge ? "font-semibold" : "text-app-muted" %>">
             <%= pledge ? money(pledge.amount) : "No pledge yet" %>
           </span>

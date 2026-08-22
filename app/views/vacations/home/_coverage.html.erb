@@ -3,17 +3,16 @@
     confirmed, dated item — places included, so this line agrees with what the
     Events tab shows for the same day, and with the strip below it.
 
-    **This is the one Home card that is not itself a link.** The strip is a row
-    of buttons — a day you can select — and interactive controls cannot live
-    inside an anchor. The door into Stays is therefore the explicit chip in the
-    header rather than the whole surface. Don't "fix" it back to
-    trip_tab_link_to. Locals: vacation, home. %>
+    **This card is not itself a link.** The strip is a row of buttons — a day you
+    can select — and interactive controls cannot live inside an anchor. The door
+    into Stays is therefore the explicit chip in the header rather than the whole
+    surface. Don't "fix" it back to trip_tab_link_to. Every Home card that names
+    people follows the same shape, for the same reason (a profile link can't nest
+    in a card link). Locals: vacation, home. %>
 <div class="home-card app-card p-5 space-y-3" data-home-card="coverage">
   <div class="flex items-baseline justify-between gap-3">
     <span class="caps-label">Plan coverage</span>
-    <%= trip_tab_link_to vacation, "stays", class: "text-xs text-app-muted shrink-0 inline-flex items-center gap-1" do %>
-      Open Stays <%= icon(:chevron, classes: "h-3.5 w-3.5") %>
-    <% end %>
+    <%= home_card_tab_chip(vacation, "stays") %>
   </div>
 
   <p class="text-sm">

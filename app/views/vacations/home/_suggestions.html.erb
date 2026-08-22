@@ -2,28 +2,44 @@
     (manages_events?) sees what's waiting on **them**; everyone else sees their
     own proposals and what they're waiting for. Absent when that person has
     nothing either way, so a tourist is never shown a queue they can't clear.
-    Locals: vacation, home. %>
+
+    **Not a link**, like Plan coverage: it names the proposer, and a profile link
+    cannot nest inside a card-wide anchor. The header chip is the door into the
+    tab, each row's title is a second one, and the proposer is reachable from
+    their avatar and their name. Locals: vacation, home. %>
 <% approver = home.approver? %>
 <% shown = home.suggestions.first(TripHome::SUGGESTION_PREVIEW) %>
 <% rest = home.suggestions.size - shown.size %>
-<%= trip_tab_link_to vacation, home.suggestions_tab, class: "home-card home-half app-card p-5 space-y-3", data: { home_card: "suggestions" } do %>
-  <span class="flex items-baseline justify-between gap-3">
+<div class="home-card home-half app-card p-5 space-y-3" data-home-card="suggestions">
+  <div class="flex items-baseline justify-between gap-3">
     <span class="caps-label min-w-0 truncate">Suggestions</span>
-    <span class="text-xs text-app-muted shrink-0">
+    <%= home_card_tab_chip(vacation, home.suggestions_tab) %>
+  </div>
+
+  <div class="flex items-baseline gap-2">
+    <span class="font-display text-2xl font-bold"><%= home.suggestions.size %></span>
+    <span class="text-xs text-app-muted min-w-0 truncate">
       <%= approver ? "waiting on you" : "waiting on the guides" %>
     </span>
-  </span>
-
-  <span class="block font-display text-2xl font-bold"><%= home.suggestions.size %></span>
+  </div>
 
   <ul class="app-divide">
     <% shown.each do |item| %>
       <li class="flex items-center gap-2.5 py-2">
-        <%= user_avatar(item.suggested_by, classes: "h-7 w-7 text-[10px]") if item.suggested_by %>
+        <% if item.suggested_by %>
+          <%= link_to_profile(item.suggested_by, class: "shrink-0 hover:opacity-80 transition",
+                title: item.suggested_by.display_name) do %>
+            <%= user_avatar(item.suggested_by, classes: "h-7 w-7 text-[10px]") %>
+          <% end %>
+        <% end %>
         <span class="min-w-0 flex-1">
-          <span class="block text-sm font-medium truncate"><%= item.name %></span>
+          <%= trip_tab_link_to vacation, home.suggestions_tab,
+                class: "block text-sm font-medium truncate hover:opacity-80 transition" do %>
+            <%= item.name %>
+          <% end %>
           <span class="block text-xs text-app-muted truncate">
-            <%= item.is_a?(Stay) ? "Stay" : item.kind.capitalize %><% if approver && item.suggested_by %> · <%= item.suggested_by.display_name %><% end %>
+            <%= item.is_a?(Stay) ? "Stay" : item.kind.capitalize %><% if approver && item.suggested_by %>
+              · <%= link_to_profile(item.suggested_by, class: "hover:opacity-80 transition") %><% end %>
           </span>
         </span>
       </li>
@@ -33,4 +49,4 @@
   <% if rest.positive? %>
     <span class="block text-xs text-app-muted">and <%= rest %> more</span>
   <% end %>
-<% end %>
+</div>

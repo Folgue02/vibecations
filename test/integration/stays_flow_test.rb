@@ -36,14 +36,66 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
     assert_difference -> { channel.messages.where(system: true).count }, 1 do
       post vacation_stays_path(@beach), params: { stay: { name: "Seaside flat", start_date: "2026-08-01", end_date: "2026-08-04" } }
     end
+    stay = @beach.stays.order(:created_at).last
     line = channel.messages.where(system: true).order(:id).last
     assert_equal @bob, line.user
-    assert_match "added the stay", line.body
+    assert_equal "added the stay $[stay:#{stay.id}]", line.body
+    assert_equal stay, line.message_references.sole.referenceable
 
-    # It renders on the channel (and is a log line, not a normal message).
+    # It renders on the channel (and is a log line, not a normal message), with
+    # the subject as a chip linking to the stay's sheet.
     get conversation_path(channel)
     assert_response :success
     assert_match "added the stay", response.body
+    assert_select ".system-line a.mention[href=?]", stay_path(stay), text: "$Seaside flat"
+  end
+
+  test "a removal line names the stay in plain text rather than linking it" do
+    stay = @beach.stays.create!(name: "Doomed flat", start_date: "2026-08-01", end_date: "2026-08-02")
+    sign_in @bob
+    delete stay_path(stay)
+
+    line = @beach.general_conversation.messages.where(system: true).order(:id).last
+    assert_equal "removed the stay “Doomed flat”", line.body
+    assert_empty line.message_references, "a destroyed subject would only render as a broken chip"
+
+    get conversation_path(@beach.general_conversation)
+    assert_select ".system-line", text: /removed the stay “Doomed flat”/
+    assert_select ".system-line .mention", count: 0
+  end
+
+  test "a log line follows its subject's current name, and remembers it once it is gone" do
+    stay = @beach.stays.create!(name: "Old name", start_date: "2026-08-01", end_date: "2026-08-02")
+    line = SystemMessage.post(@beach, @bob, "added the stay", subject: stay)
+    sign_in @bob
+
+    stay.update!(name: "Renamed villa")
+    get conversation_path(@beach.general_conversation)
+    assert_select ".system-line a.mention", text: "$Renamed villa" # a live target names itself
+
+    # Deleted: the chip falls back to the label snapshotted when it was made —
+    # the name as it read then, not the rename it never saw.
+    stay.destroy
+    get conversation_path(@beach.general_conversation)
+    assert_select ".system-line .mention.mention-broken", text: "$Old name"
+    assert_select ".system-line a.mention", count: 0
+
+    # A row from before labels were stored still renders the old floor.
+    line.message_references.sole.update_columns(label: nil)
+    get conversation_path(@beach.general_conversation)
+    assert_select ".system-line .mention.mention-broken", text: "$unknown"
+  end
+
+  test "a deleted subject's remembered name is escaped, not injected" do
+    stay = @beach.stays.create!(name: "<img src=x onerror=alert(1)>",
+                                start_date: "2026-08-01", end_date: "2026-08-02")
+    SystemMessage.post(@beach, @bob, "added the stay", subject: stay)
+    stay.destroy
+    sign_in @bob
+
+    get conversation_path(@beach.general_conversation)
+    assert_select ".mention-broken", text: "$<img src=x onerror=alert(1)>" # the rendered text
+    assert_no_match "<img src=x", response.body                            # never as markup
   end
 
   test "the stay form limits its date pickers to the trip's range" do
@@ -120,5 +172,26 @@ class StaysFlowTest < ActionDispatch::IntegrationTest
     assert_difference -> { Stay.count }, -1 do
       delete stay_path(stay)
     end
+  end
+
+  test "a name that looks like a marker stays literal text in the log" do
+    # Removal lines quote the name, and a name is user-controlled — so a stay
+    # called "$[stay:12]" would otherwise be interpreted as a mention of stay 12
+    # and erase itself from the audit line. A marker with no reference row of its
+    # own was never a mention.
+    sign_in users(:alice)
+    beach = vacations(:beach)
+    target = beach.stays.create!(name: "Real Villa", created_by: users(:alice),
+                                 start_date: beach.start_date, end_date: beach.start_date + 1)
+    spoof = beach.stays.create!(name: "$[stay:#{target.id}]", created_by: users(:alice),
+                                start_date: beach.start_date, end_date: beach.start_date + 1)
+
+    delete stay_path(spoof)
+    line = beach.general_conversation.messages.where(system: true).last
+    assert_empty line.message_references
+
+    get conversation_path(beach.general_conversation)
+    assert_select ".system-line", text: /\$\[stay:#{target.id}\]/
+    assert_select ".system-line .mention-broken", 0
   end
 end

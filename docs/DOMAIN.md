@@ -50,8 +50,9 @@ being underway, to finished.
 ## User profiles
 
 - Every user has a **public profile** at `/users/<friend_code>`, reachable by
-  clicking their name or avatar anywhere (member lists, friends, requests, chat
-  @mentions, reactor avatars). **Email is never shown** — the name always uses
+  clicking their name or avatar anywhere (member lists including pending
+  invitations, the funding card's pledge rows, travel tickets, friends,
+  requests, chat @mentions, reactor avatars). **Email is never shown** — the name always uses
   `public_name`.
 - **Everyone sees:** avatar, name, a short **bio**, and self-declared **travel
   vibe tags** (Relaxing, Cultural, Foodie…). Bio + tags are edited in
@@ -82,7 +83,9 @@ being underway, to finished.
   roster is a panel on mobile and the side rail on desktop.
 - **Home carries the full-bleed hero banner** (banner photo or an accent
   gradient) holding the status/date pills, a **pace chip**, the title,
-  description and member avatar-stack; its only chrome is the top-right action
+  description and member avatar-stack. Its bottom edge **dissolves into the page's
+  own background colour**, not into a dark band, so the photo bleeds into the page
+  rather than ending on a line; its only chrome is the top-right action
   row (warnings, and Settings/Edit for the author) — getting back to the trip
   list is the top bar's job. On desktop the description sits permanently under
   the title; on mobile it's hidden until you **tap the title**, which unfurls it
@@ -99,8 +102,12 @@ being underway, to finished.
     the trip's ordinary edit form.
 - **Home states what's going on with the trip**, in a grid of cards below the
   hero — six columns on desktop, one on a phone; the wide cards take a full row.
-  **Every card is a door into the tab that owns it**: the whole card is a link
-  and nothing on Home is editable. A card with nothing to say is **absent**, not
+  **Every card is a door into the tab that owns it**, and nothing on Home is
+  editable. Most cards are a link end to end; **a card that names people or holds
+  its own controls carries a header chip instead** ("Open Travel", "Open Stays"),
+  because a link can't nest inside a link — that's what makes a person on Home
+  reachable at their profile, and it's why the hover lift is scoped to cards that
+  really are links. A card with nothing to say is **absent**, not
   empty, so a brand-new trip reads as calm rather than broken. During
   **planning** the cards are:
   1. **Needs attention** — the trip's warnings, one row per nudge, grouped by
@@ -236,6 +243,13 @@ being underway, to finished.
   and a "Home" chip), on desktop the sidebar's trip block, which is highlighted
   while you're on Home. That control is the **only** route to Home: Home is not a
   sidebar nav row and takes no slot in the mobile bottom bar.
+- **Every panel but Home opens with its own heading and one line saying what the
+  section is for** — written for someone deciding whether this is the tab they
+  want. The heading normally reuses the nav's own label so the two can't drift;
+  a tab may override it where the nav has to stay short (the nav row says
+  **Travel**, because the mobile bar has five slots at 390px, while the panel is
+  titled **Arrivals & Departures**). Home is the exception: its hero already
+  names the page.
 - **Two ways to create one** (buttons on the vacations index): **"New vacation"**
   (dates + description now → starts in *planning*, the normal flow) or **"Start an
   idea"** (dateless → starts in *preplan*, where the group decides dates and a
@@ -269,12 +283,14 @@ being underway, to finished.
 - Invites, joining/leaving, and the general chat all work as usual in preplan;
   thread creation is disabled until planning. Preplan trips list with a **"Dates
   to be decided"** line and an **Idea** status badge.
-- The trip page's **members rail** is a full-height column on desktop that can be
-  **folded away** (the choice is remembered); a handle on the edge brings it back.
-  On mobile it's the "Members" sheet. Each row shows the person's **role**, when
-  they **arrive** (from their travel plan, if shared) and a **⋮ actions menu** —
-  view profile, message, promote/demote, remove — gated by the same permissions as
-  before. Pending invitations are listed below for anyone who can invite.
+- The trip page's **members rail** is a full-height column on desktop, always
+  shown — it used to fold away, and no longer does. On mobile it's the "Members"
+  sheet. Each row shows the person's **role**, when they **arrive** (from their
+  travel plan, if shared) and a **⋮ actions menu** — view profile, message,
+  promote/demote, remove — gated by the same permissions as before. **The
+  person's side of the row is one link to their profile** (a gentle fade on
+  hover, no underline — the same treatment as the friends page); the ⋮ menu sits
+  outside it and stays separately clickable. Pending invitations are listed below for anyone who can invite.
 - Other users join as **members** via memberships (see below). "Participants" =
   author + accepted members; only participants can view the trip.
 - **Roles & permissions** (`role_of` → `:author` / `:guide` / `:tourist` / nil):
@@ -733,6 +749,13 @@ door into Events.
   shell** (sidebar, trip bar and member rail stay put) via a Turbo frame, with a
   **Threads** button to step back to the list. Opening a channel URL directly —
   and every direct message — still renders the standalone conversation page.
+- A conversation **fills the trip page's main column**, top to bottom, so the
+  composer sits at the foot of the screen and the page itself never scrolls.
+  On a phone an open channel also **hides the bottom tab bar**, which would
+  otherwise sit on the composer: a conversation gets the whole screen. The way
+  out is the **Threads** button, or the trip bar at the top, which still goes
+  Home — and the bar returns the moment either is used. The thread list keeps
+  its tab bar; so does every other tab.
 - Messages render as **chat bubbles**: yours sit right in the accent colour (no
   avatar or name — you know who you are), everyone else's sit left with their
   avatar and name; **system lines** are centred muted pills. Since a message is
@@ -771,14 +794,25 @@ door into Events.
 - The **General** channel is always open; **threads** become read-only once the
   trip is finished. Messages are plain text; editing/deleting are not in v1.
 - **Activity log:** meaningful group actions are posted into the **General**
-  channel as muted, avatar-less **system lines** ("Alice added the stay …",
-  "Bob approved the activity …", "Carol joined the trip", trip started/finished,
-  trip dates changed, etc.) so the channel doubles as a lightweight record of what
-  happened. They're deliberately quiet — no `@mention` parsing, no notifications,
-  and **excluded from unread counts** — and are logged by a curated set of actions
-  (adds/removals of places, activities and stays; suggestion approvals; lifecycle
-  transitions and date changes; joins/leaves) via `SystemMessage.post`, not by
-  blanket model callbacks.
+  channel as muted, avatar-less **system lines** ("Alice added the stay
+  *$Seaside Villa*", "Bob approved the activity *#Snorkeling*", "Carol joined the
+  trip", trip started/finished, trip dates changed, etc.) so the channel doubles
+  as a lightweight record of what happened. They're deliberately quiet — no
+  `@mention` parsing, no notifications, and **excluded from unread counts** — and
+  are logged by a curated set of actions (adds/removals of places, activities and
+  stays; suggestion approvals; lifecycle transitions and date changes;
+  joins/leaves) via `SystemMessage.post`, not by blanket model callbacks.
+- A log line whose subject **survives** the action it describes carries that
+  subject as a **reference chip**, identical to a typed `#event` / `$stay`
+  mention: it shows the item's *current* name (so a later rename is reflected)
+  and opens its detail sheet. That covers adding, suggesting and approving a
+  place, activity or stay. A **removal** line keeps the plain quoted name
+  ("removed the stay “Gone flat”") — the item no longer exists, so a chip could
+  only be broken. Nothing else links: lifecycle, membership, vision and
+  date-proposal lines are plain, and a **person is never** the linked subject,
+  because a user reference would send them a "mention" notification. A line whose
+  subject is deleted afterwards degrades to the muted broken chip, which still
+  names it.
 - A channel loads only its most recent page of messages (never the whole
   history); a **"Load earlier messages"** control fetches older pages on demand.
 - **Unread counts:** opening a conversation marks it read up to the latest
@@ -801,7 +835,18 @@ door into Events.
   `#event`/`$stay` chip **opens that item's detail sheet** over the page you're
   on (they're only mentionable inside a trip's conversations, so the reader is
   always a participant). A reference whose target no longer exists shows as a
-  muted broken chip.
+  **muted, unlinked chip carrying the name it was made against** — a snapshot
+  taken when the message was posted, so a deleted stay, event or account is still
+  named rather than reading "unknown". A *live* target always shows its own,
+  current name, so a rename is reflected everywhere it is still referenced; the
+  remembered name only ever surfaces after the target is gone (and a reference
+  made before names were remembered still falls back to "unknown"). **A person is
+  remembered by their `public_name`**, never their `display_name`: the snapshot
+  outlives the account, and `display_name` falls back to the email for anyone
+  without a nickname — which would republish an address the app never shows
+  publicly. A marker with no reference row behind it is not a mention at all and
+  renders as literal text, so a stay named `$[stay:12]` quoted into a removal
+  line stays readable instead of erasing itself.
 
 ## Notifications
 

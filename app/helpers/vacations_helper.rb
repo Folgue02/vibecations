@@ -48,8 +48,31 @@ module VacationsHelper
     "members" => "Members"
   }.freeze
 
+  # A panel's heading may be longer than its nav row: the sidebar and the mobile
+  # bottom bar are narrow (five slots at 390px), so "Travel" navigates while
+  # "Arrivals & Departures" titles the page it opens.
+  TRIP_PANEL_TITLES = { "travel" => "Arrivals & Departures" }.freeze
+
+  # One line under a panel's heading saying what the section is for. Written for
+  # someone who has just arrived and is deciding whether this is the tab they
+  # want — what lives here, not how to use it.
+  TRIP_PANEL_BLURBS = {
+    "events" => "The itinerary: the places you'll go and what you'll do there, day by day.",
+    "stays" => "Where the group sleeps each night, and which nights still have nowhere booked.",
+    "travel" => "How everyone gets there and back, so you know who to expect and when.",
+    "finances" => "What the plan costs, what the group has pledged, and where the money goes.",
+    "chat" => "The group's conversation, plus a log of what everyone has changed.",
+    "dates" => "Propose the dates that work for you and vote — the winning range becomes the trip's.",
+    "vision" => "Agree what kind of trip this is before anyone starts planning it.",
+    "members" => "Who's coming, what they can do, and when they arrive."
+  }.freeze
+
   def trip_tab_label(name)
     TRIP_TAB_LABELS.fetch(name.to_s, name.to_s.humanize)
+  end
+
+  def trip_panel_title(name)
+    TRIP_PANEL_TITLES.fetch(name.to_s) { trip_tab_label(name) }
   end
 
   # A link that opens another panel of the trip page. The href is the real ?tab=
@@ -59,6 +82,29 @@ module VacationsHelper
   def trip_tab_link_to(vacation, tab, html_options = {}, &block)
     data = (html_options[:data] || {}).merge(tab_name: tab, action: "tabs#select")
     link_to vacation_path(vacation, tab: tab), **html_options.merge(data: data), &block
+  end
+
+  # The heading every section panel opens with, plus one line saying what the
+  # section is for. Home is deliberately without one — its hero already names the
+  # page. The title falls back to the nav's own label, so unless a tab needs a
+  # longer form the two can't drift.
+  def trip_panel_heading(tab)
+    blurb = TRIP_PANEL_BLURBS[tab.to_s]
+
+    tag.div class: "space-y-1" do
+      concat tag.h2(trip_panel_title(tab), class: "font-display text-xl font-bold")
+      concat tag.p(blurb, class: "text-sm text-app-muted max-w-prose") if blurb
+    end
+  end
+
+  # The door into a tab, as a chip in a Home card's header. A card that names
+  # people can't itself be a link — a profile link cannot nest inside an anchor
+  # — so this chip carries the navigation the whole surface used to. Plan
+  # coverage set the precedent; every card that lists people now follows it.
+  def home_card_tab_chip(vacation, tab)
+    trip_tab_link_to vacation, tab, class: "text-xs text-app-muted shrink-0 inline-flex items-center gap-1" do
+      safe_join([ "Open #{trip_tab_label(tab)} ", icon(:chevron, classes: "h-3.5 w-3.5") ])
+    end
   end
 
   # The hero's countdown pill — solid, so it's the loudest chip in the row. A
