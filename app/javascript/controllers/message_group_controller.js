@@ -14,6 +14,10 @@ import { Controller } from "@hotwired/stimulus"
 // Grouping deliberately never asks which side a row is on: .is-own is a mirror
 // applied by own_message, so depending on it would create an ordering race.
 export default class extends Controller {
+  // today: the server's calendar day, so the wording never depends on the
+  // reader's clock (see relativeLabel).
+  static values = { today: String }
+
   connect() {
     this.onClick = this.onClick.bind(this)
     this.element.addEventListener("click", this.onClick)
@@ -90,23 +94,27 @@ export default class extends Controller {
   // midnight would still say "Today" the next morning, and "load earlier" would
   // then insert a divider labelled "Today" above what is now yesterday.
   //
-  // The wording is the only part that depends on "now", so the client owns just
-  // that: it never derives a day from its own clock, it only asks whether the
-  // server's key happens to be the reader's today or yesterday. Every pass
-  // recomputes it, so the page self-corrects as soon as anything moves.
+  // The wording is the only part that depends on "now" — and "now" is the
+  // *server's*, handed over as todayValue. Asking the browser was wrong: the app
+  // runs in UTC and a reader in any other zone straddles midnight for part of
+  // every day, so a message posted today rendered as "Yesterday" (and the suite
+  // failed for two hours a night). The client compares two strings and derives
+  // no date of its own.
   relativeLabel(key) {
-    if (!key) return null
+    if (!key || !this.hasTodayValue) return null
+    if (key === this.todayValue) return "Today"
+    if (key === this.dayBefore(this.todayValue)) return "Yesterday"
 
-    const now = new Date()
-    if (key === this.localKey(now)) return "Today"
-    now.setDate(now.getDate() - 1)
-    if (key === this.localKey(now)) return "Yesterday"
     return null
   }
 
-  localKey(date) {
-    const pad = (n) => String(n).padStart(2, "0")
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  // The calendar day before an ISO date, without going through the local zone:
+  // `new Date("2026-08-22")` is UTC midnight, so reading it back with local
+  // getters can land on the wrong day.
+  dayBefore(key) {
+    const date = new Date(`${key}T00:00:00Z`)
+    date.setUTCDate(date.getUTCDate() - 1)
+    return date.toISOString().slice(0, 10)
   }
 
   applyGrouping(rows) {

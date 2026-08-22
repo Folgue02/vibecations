@@ -3,8 +3,10 @@
 <% you = local_assigns.fetch(:you, false) %>
 <div class="app-surface rounded-xl border overflow-hidden">
   <div class="flex items-center gap-2 px-4 py-2 border-b" style="border-color: var(--surface-border)">
-    <%= link_to_profile(plan.user, class: "shrink-0 hover:opacity-80 transition") { user_avatar(plan.user, classes: "h-7 w-7 text-xs") } %>
-    <%= link_to_profile(plan.user, class: "font-medium truncate hover:underline") %>
+    <%= link_to_profile(plan.user, class: "flex items-center gap-2 min-w-0 hover:opacity-80 transition") do %>
+      <%= user_avatar(plan.user, classes: "h-7 w-7 text-xs shrink-0") %>
+      <span class="font-medium truncate"><%= plan.user.display_name %></span>
+    <% end %>
     <% if you %><span class="suggestion-chip">You</span><% end %>
   </div>
 

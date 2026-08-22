@@ -240,4 +240,45 @@ class VacationTabsTest < ApplicationSystemTestCase
     assert_selector "[data-tab-name='home']", visible: true
     assert_selector ".trip-main", text: /\S/ # blank column = the heal didn't run
   end
+
+  # ---- The members rail --------------------------------------------------
+
+  # The rail used to fold away behind a handle, and the choice was remembered in
+  # localStorage. The controller and the CSS that read it are gone; a browser
+  # that still holds the old "closed" value must therefore see the rail, not an
+  # invisible column with no way back.
+  test "a stale folded-away preference cannot hide the members rail" do
+    page.driver.browser.manage.window.resize_to(1250, 950)
+    visit vacation_path(@beach)
+    page.execute_script("localStorage.setItem('vibecations:members-rail', 'closed')")
+    visit vacation_path(@beach)
+
+    assert_selector ".members-rail", visible: true
+    assert_selector ".members-rail h2", text: "Members"
+    assert_no_selector "[aria-label='Show members']", visible: :all
+    assert_no_selector "[aria-label='Hide members']", visible: :all
+    assert_operator page.evaluate_script("document.querySelector('.members-rail').getBoundingClientRect().width"),
+                    :>, 200, "the rail must keep its column"
+  ensure
+    page.execute_script("localStorage.removeItem('vibecations:members-rail')")
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
+  test "a rail row reaches the person's profile, and its actions menu still opens" do
+    page.driver.browser.manage.window.resize_to(1250, 950)
+    visit vacation_path(@beach)
+
+    row = find(".members-rail li", text: users(:bob).display_name)
+    # One link across the person's side of the row — avatar and name together,
+    # the friends page's treatment.
+    assert_equal 1, row.all("a[href='#{user_path(users(:bob))}']", minimum: 0).size
+    within(row) { find("button[aria-label^='Actions for']").click }
+    assert_selector "dialog[open]", text: "View profile"
+    within("dialog[open]") { find("button[aria-label='Close']").click }
+
+    within(row) { find("a[href='#{user_path(users(:bob))}']").click }
+    assert_selector "h1", text: users(:bob).public_name
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
 end

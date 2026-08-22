@@ -113,16 +113,18 @@ module ApplicationHelper
   end
 
   # "Added by <avatar> <name>" — the adder's profile picture followed by a linked
-  # name, or nil when the creator is unknown (legacy content). Render inside a
-  # flex row (`items-center gap-1.5`) so the two align. Callers hide it for
-  # still-pending suggestions, which already show their proposer.
+  # name, or nil when the creator is unknown (legacy content). The avatar is
+  # decoration; the name is the one target, and it fades rather than underlining,
+  # like every other profile link. Render inside a flex row
+  # (`items-center gap-1.5`) so the two align. Callers hide it for still-pending
+  # suggestions, which already show their proposer.
   def added_by(record)
     return if record.created_by.nil?
 
     user = record.created_by
     safe_join([
       user_avatar(user, classes: "h-5 w-5 text-[10px]"),
-      content_tag(:span, safe_join([ "Added by ", link_to_profile(user, class: "font-medium hover:underline") ]))
+      content_tag(:span, safe_join([ "Added by ", link_to_profile(user, class: "font-medium hover:opacity-80 transition") ]))
     ])
   end
 

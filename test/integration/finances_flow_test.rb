@@ -13,8 +13,9 @@ class FinancesFlowTest < ActionDispatch::IntegrationTest
     get vacation_path(@beach, tab: "finances")
     assert_response :success
 
-    # Both halves of the row — avatar and name — are the same link.
-    assert_select "#funding a[href=?]", user_path(@carol), count: 2
+    # One link across the person's side of the row — avatar and name together,
+    # the friends-page treatment. The amount stays outside it.
+    assert_select "#funding a[href=?]", user_path(@carol), count: 1
 
     get user_path(@carol)
     assert_response :success

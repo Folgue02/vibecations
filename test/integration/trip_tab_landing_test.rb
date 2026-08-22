@@ -163,6 +163,40 @@ class TripTabLandingTest < ActionDispatch::IntegrationTest
   private
 
   # The open panel is the one *without* the hidden attribute.
+  # ---- Every panel says which section you're in -------------------------
+  test "every panel but Home opens with its heading and a line saying what it is for" do
+    get vacation_path(@beach)
+    assert_response :success
+    %w[events stays travel finances chat].each do |tab|
+      # The title is usually the nav's own label; a tab may override it where the
+      # nav has to stay short (Travel navigates, "Arrivals & Departures" titles).
+      assert_select "[data-tabs-target='panel'][data-tab-name='#{tab}'] h2.font-display",
+                    text: VacationsHelper::TRIP_PANEL_TITLES.fetch(tab) { VacationsHelper::TRIP_TAB_LABELS.fetch(tab) },
+                    count: 1
+      assert_select "[data-tabs-target='panel'][data-tab-name='#{tab}'] p",
+                    text: VacationsHelper::TRIP_PANEL_BLURBS.fetch(tab),
+                    count: 1
+    end
+    assert_equal "Travel", VacationsHelper::TRIP_TAB_LABELS.fetch("travel"),
+                 "the nav row must stay short — five slots at 390px"
+    # The mobile Members panel's heading is the roster partial's own, at the
+    # panel size — one heading, not two.
+    assert_select "[data-tabs-target='panel'][data-tab-name='members'] h2", 1
+    assert_select "[data-tabs-target='panel'][data-tab-name='members'] h2.text-xl"
+    # Home is the exception: the hero already names the page.
+    assert_select "[data-tabs-target='panel'][data-tab-name='home'] > h2", 0
+  end
+
+  test "preplan's panels are headed too" do
+    idea = Vacation.create!(name: "Someday somewhere", author: @alice, status: :preplan)
+    get vacation_path(idea)
+    assert_response :success
+    %w[dates vision finances chat].each do |tab|
+      assert_select "[data-tabs-target='panel'][data-tab-name='#{tab}'] h2.font-display",
+                    text: VacationsHelper::TRIP_TAB_LABELS.fetch(tab), count: 1
+    end
+  end
+
   def assert_open_panel(name)
     assert_response :success
     assert_select "[data-tabs-target='panel'][data-tab-name='#{name}']:not([hidden])"

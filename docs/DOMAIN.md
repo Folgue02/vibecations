@@ -100,8 +100,12 @@ being underway, to finished.
     the trip's ordinary edit form.
 - **Home states what's going on with the trip**, in a grid of cards below the
   hero — six columns on desktop, one on a phone; the wide cards take a full row.
-  **Every card is a door into the tab that owns it**: the whole card is a link
-  and nothing on Home is editable. A card with nothing to say is **absent**, not
+  **Every card is a door into the tab that owns it**, and nothing on Home is
+  editable. Most cards are a link end to end; **a card that names people or holds
+  its own controls carries a header chip instead** ("Open Travel", "Open Stays"),
+  because a link can't nest inside a link — that's what makes a person on Home
+  reachable at their profile, and it's why the hover lift is scoped to cards that
+  really are links. A card with nothing to say is **absent**, not
   empty, so a brand-new trip reads as calm rather than broken. During
   **planning** the cards are:
   1. **Needs attention** — the trip's warnings, one row per nudge, grouped by
@@ -237,6 +241,13 @@ being underway, to finished.
   and a "Home" chip), on desktop the sidebar's trip block, which is highlighted
   while you're on Home. That control is the **only** route to Home: Home is not a
   sidebar nav row and takes no slot in the mobile bottom bar.
+- **Every panel but Home opens with its own heading and one line saying what the
+  section is for** — written for someone deciding whether this is the tab they
+  want. The heading normally reuses the nav's own label so the two can't drift;
+  a tab may override it where the nav has to stay short (the nav row says
+  **Travel**, because the mobile bar has five slots at 390px, while the panel is
+  titled **Arrivals & Departures**). Home is the exception: its hero already
+  names the page.
 - **Two ways to create one** (buttons on the vacations index): **"New vacation"**
   (dates + description now → starts in *planning*, the normal flow) or **"Start an
   idea"** (dateless → starts in *preplan*, where the group decides dates and a
@@ -270,12 +281,14 @@ being underway, to finished.
 - Invites, joining/leaving, and the general chat all work as usual in preplan;
   thread creation is disabled until planning. Preplan trips list with a **"Dates
   to be decided"** line and an **Idea** status badge.
-- The trip page's **members rail** is a full-height column on desktop that can be
-  **folded away** (the choice is remembered); a handle on the edge brings it back.
-  On mobile it's the "Members" sheet. Each row shows the person's **role**, when
-  they **arrive** (from their travel plan, if shared) and a **⋮ actions menu** —
-  view profile, message, promote/demote, remove — gated by the same permissions as
-  before. Pending invitations are listed below for anyone who can invite.
+- The trip page's **members rail** is a full-height column on desktop, always
+  shown — it used to fold away, and no longer does. On mobile it's the "Members"
+  sheet. Each row shows the person's **role**, when they **arrive** (from their
+  travel plan, if shared) and a **⋮ actions menu** — view profile, message,
+  promote/demote, remove — gated by the same permissions as before. **The
+  person's side of the row is one link to their profile** (a gentle fade on
+  hover, no underline — the same treatment as the friends page); the ⋮ menu sits
+  outside it and stays separately clickable. Pending invitations are listed below for anyone who can invite.
 - Other users join as **members** via memberships (see below). "Participants" =
   author + accepted members; only participants can view the trip.
 - **Roles & permissions** (`role_of` → `:author` / `:guide` / `:tourist` / nil):

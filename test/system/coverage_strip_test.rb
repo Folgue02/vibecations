@@ -103,10 +103,7 @@ class CoverageStripTest < ApplicationSystemTestCase
     # The strip is the first card on the Events tab, so "scrolled until the strip
     # is near the top" is the ordinary reading position — and the pop's default
     # placement is above the column.
-    # Restored in an ensure below: a short window left behind leaks into every
-    # later test in the same serial run, and the failures land somewhere else
-    # entirely (a sidebar row scrolled off a 278px viewport).
-    original = page.driver.browser.manage.window.size
+    # The suite's teardown puts the window back, so this doesn't have to.
     page.driver.browser.manage.window.resize_to(1250, 420)
     visit vacation_path(@beach, tab: "events")
     assert_selector "[data-events-coverage]"
@@ -123,8 +120,6 @@ class CoverageStripTest < ApplicationSystemTestCase
       "document.querySelector('[data-events-coverage] .cov-pop').getBoundingClientRect().top"
     )
     assert top >= 0, "the hover pop was cut off above the viewport (top: #{top})"
-  ensure
-    page.driver.browser.manage.window.resize_to(original.width, original.height) if original
   end
 
   test "closing a day panel hands focus back to the day it closed" do

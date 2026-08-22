@@ -8,7 +8,7 @@
     <p class="system-line min-w-0 break-words">
       <%= icon(:clock, classes: "h-3.5 w-3.5 shrink-0 opacity-70") %>
       <span>
-        <%= link_to_profile(message.user, class: "font-medium hover:underline") %>
+        <%= link_to_profile(message.user, class: "font-medium hover:opacity-80 transition") %>
         <%= message_body_html(message) %>
         <span class="opacity-70">· <%= message.created_at.strftime("%H:%M") %></span>
       </span>
@@ -28,7 +28,7 @@
     <%= link_to_profile(message.user, class: "msg-avatar shrink-0") { user_avatar(message.user, classes: "h-8 w-8 text-xs") } %>
     <div class="msg-body min-w-0">
       <p class="msg-author-line">
-        <%= link_to_profile(message.user, class: "msg-author font-medium hover:underline") %>
+        <%= link_to_profile(message.user, class: "msg-author font-medium hover:opacity-80 transition") %>
       </p>
       <div class="msg-line">
         <div class="bubble bubble-other whitespace-pre-line"><%= message_body_html(message) %></div>

@@ -6,6 +6,8 @@
 <% if record.created_by && !record.suggested? %>
   <p class="mt-5 flex items-center gap-2 text-xs text-app-muted">
     <%= user_avatar(record.created_by, classes: "h-5 w-5 text-[9px]") %>
-    <span>Added by <%= link_to_profile(record.created_by, class: "font-medium hover:underline") %></span>
+    <%# The avatar is decoration here, not a second target — the name carries the
+        link, with the same fade every profile link uses. %>
+    <span>Added by <%= link_to_profile(record.created_by, class: "font-medium hover:opacity-80 transition") %></span>
   </p>
 <% end %>

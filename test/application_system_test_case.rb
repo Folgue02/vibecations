@@ -16,9 +16,17 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # element missing under a phone override). This has caused two rounds of
   # "flaky" failures; clearing it centrally means no individual test has to
   # remember.
+  SCREEN = [ 1400, 1400 ].freeze
+
   teardown do
     Warden.test_reset!
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    # Window size leaks the same way a device override does, and the failure
+    # lands in whichever test runs next — a submit button "not clickable"
+    # because the viewport a previous test shrank is still in force. Put it back
+    # centrally so no individual test has to remember.
+    size = page.driver.browser.manage.window.size
+    page.driver.browser.manage.window.resize_to(*SCREEN) unless [ size.width, size.height ] == SCREEN
   rescue StandardError
     nil # no browser for this test, or already gone
   end

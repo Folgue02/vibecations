@@ -24,7 +24,7 @@
         <% end %>
         <div class="min-w-0">
           <h1 class="font-semibold truncate">
-            <% if other %><%= link_to_profile(other, class: "hover:underline") { name_with_code(other) } %><% else %><%= conversation.title_for(current_user) %><% end %>
+            <% if other %><%= link_to_profile(other, class: "hover:opacity-80 transition") { name_with_code(other) } %><% else %><%= conversation.title_for(current_user) %><% end %>
           </h1>
           <p class="text-xs text-app-muted">Direct message</p>
         </div>
@@ -60,7 +60,9 @@
       Controller order here is not load-bearing — chat-scroll re-pins on a
       settled frame, after every observer has had its turn (UI_PATTERNS Gotchas). %>
   <div id="messages" class="flex-1 overflow-y-auto p-4"
-       data-controller="message-group chat-scroll" data-chat-scroll-read-url-value="<%= read_conversation_path(conversation) %>">
+       data-controller="message-group chat-scroll"
+       data-message-group-today-value="<%= Date.current.strftime("%Y-%m-%d") %>"
+       data-chat-scroll-read-url-value="<%= read_conversation_path(conversation) %>">
     <%= render "conversations/load_older", conversation: conversation,
           oldest: messages.first, more: older_exist %>
     <%# Hidden as soon as any message follows it (including a live-appended one). %>

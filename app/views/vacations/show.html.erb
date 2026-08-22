@@ -23,9 +23,9 @@
 <% members_locals = { vacation: @vacation, is_author: is_author, can_invite: can_invite,
                       can_appoint_guides: can_appoint_guides, travel_by_user: travel_by_user } %>
 
-<%# Columns come from .trip-grid (not a Tailwind utility) so the members rail can
-    fold: a utility would outrank the collapsed grid-template-columns. %>
-<div data-controller="tabs members" data-members="open" class="trip-grid lg:grid">
+<%# Columns come from .trip-grid (not a Tailwind utility): a utility would
+    outrank the class's grid-template-columns. %>
+<div data-controller="tabs" class="trip-grid lg:grid">
 
   <%# ---- Desktop section sidebar ---- %>
   <nav class="hidden lg:flex lg:flex-col gap-1 p-4 lg:sticky lg:top-(--app-header-h) lg:self-start lg:h-[calc(100vh-var(--app-header-h))] border-r" style="border-color: var(--surface-border)">
@@ -221,6 +221,7 @@
       <%= render "vacations/dates_panel" %>
       <%= render "vacations/vision_panel" %>
       <div data-tabs-target="panel" data-tab-name="finances" class="space-y-6" <%= trip_panel_hidden("finances") %>>
+        <%= trip_panel_heading("finances") %>
         <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
       </div>
     <% end %>
@@ -228,6 +229,7 @@
     <% unless @vacation.preplan? %>
     <%# ---- Events panel ---- %>
     <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" <%= trip_panel_hidden("events") %> data-controller="suggestion-filter disclosure-group view-switch">
+      <%= trip_panel_heading("events") %>
       <%# Row 1: List/Map toggle + itinerary summary. %>
       <div class="flex items-center gap-3">
         <div class="segmented">
@@ -338,6 +340,7 @@
 
     <%# ---- Stays panel ---- %>
     <div data-tabs-target="panel" data-tab-name="stays" class="space-y-4" <%= trip_panel_hidden("stays") %> data-controller="suggestion-filter">
+      <%= trip_panel_heading("stays") %>
       <div class="toolbar">
         <div class="toolbar-spacer"></div>
         <% if @stays.any?(&:suggested?) %><%= render "vacations/suggestion_filter" %><% end %>
@@ -385,18 +388,22 @@
 
     <%# ---- Arrivals & departures panel ---- %>
     <div data-tabs-target="panel" data-tab-name="travel" class="space-y-4" <%= trip_panel_hidden("travel") %>>
-      <h2 class="font-display text-xl font-bold">Arrivals &amp; departures</h2>
+      <%= trip_panel_heading("travel") %>
       <%= render "travel_plans/panel", vacation: @vacation, travel_plans: @travel_plans %>
     </div>
 
     <%# ---- Finances panel ---- %>
     <div data-tabs-target="panel" data-tab-name="finances" class="space-y-6" <%= trip_panel_hidden("finances") %>>
+      <%= trip_panel_heading("finances") %>
       <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
     </div>
     <% end %>
 
     <%# ---- Chat panel ---- %>
     <div data-tabs-target="panel" data-tab-name="chat" class="chat-panel space-y-4" <%= trip_panel_hidden("chat") %>>
+      <%# The heading sits outside the #chat frame, so an open channel keeps it
+          and the frame below still stretches to fill the column. %>
+      <%= trip_panel_heading("chat") %>
       <%# Opening a channel swaps this frame in place, so the trip shell stays. %>
       <%= turbo_frame_tag "chat" do %>
       <div data-controller="dialog">
@@ -455,18 +462,12 @@
 
     <%# ---- Members panel (mobile only; desktop shows the right rail) ---- %>
     <div data-tabs-target="panel" data-tab-name="members" class="lg:hidden app-card p-4 space-y-3" <%= trip_panel_hidden("members") %> data-controller="dialog list-filter">
-      <%= render "vacations/members", **members_locals %>
+      <%= render "vacations/members", **members_locals, panel: true %>
     </div>
     </div>
   </div>
 
-  <%# Reopen handle — only visible (via CSS) while the rail is folded. %>
-  <button type="button" data-action="members#toggle" title="Show members" aria-label="Show members"
-          class="members-handle fixed right-0 top-1/2 -translate-y-1/2 z-30 items-center gap-1 rounded-l-xl border border-r-0 py-3 px-2 app-card">
-    <%= icon(:users, classes: "h-5 w-5") %>
-  </button>
-
-  <%# ---- Desktop members rail: full-height column, foldable via members#toggle ---- %>
+  <%# ---- Desktop members rail: a permanent full-height column ---- %>
   <aside class="members-rail hidden lg:flex lg:flex-col min-w-0 overflow-hidden lg:sticky lg:top-(--app-header-h) lg:self-start lg:h-[calc(100vh-var(--app-header-h))] border-l"
          style="border-color: var(--surface-border)">
     <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3" data-controller="dialog list-filter">

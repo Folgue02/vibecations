@@ -508,6 +508,16 @@ the map and `maps/_directions_buttons` behind its location line
   it can never drift from what the strip draws — which means
   `assert_select ".cov-night.is-covered", 2` finds three. Scope state
   assertions to `.cov-strip`.
+- **A test that seeds `1.hour.ago` is a test that fails after midnight.** The app
+  runs in UTC, so for the couple of hours either side of UTC midnight a relative
+  seed lands on *yesterday* — and rules that treat yesterday differently (Today's
+  list drops a carried-over item once it has ended) start firing correctly on
+  data the test didn't mean. Anchor time-sensitive seeds with
+  `travel_to Time.zone.now.midday`. The same clock caught a real bug in the chat
+  day dividers: the wording was derived from the *browser's* date while the key
+  came from the server's, so a message posted today read "Yesterday" for any
+  reader whose zone was ahead of UTC. The server now hands the client its own
+  today (`data-message-group-today-value`).
 - **A viewport a test changes is shared with every test after it.** The browser
   survives the whole serial run, so a `resize_to` or an
   `Emulation.setDeviceMetricsOverride` left in place leaks — and the failure
