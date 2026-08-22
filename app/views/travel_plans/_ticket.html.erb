@@ -37,11 +37,13 @@
     </div>
   <% else %>
     <% row = travel_row(plan, you: you) %>
-    <div class="flex items-center gap-3 px-4 pb-3.5 pt-1">
-      <span class="tp-none-icon shrink-0 <%= "opacity-60" unless row[:answered] %>">
+    <%# Stacks on a phone: at 390px the sentence needs the full width, and a CTA
+        sitting beside it squeezes the text into four wrapped lines. %>
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3 px-4 pb-3.5 pt-1">
+      <span class="tp-none-icon shrink-0 self-start sm:self-auto <%= "opacity-60" unless row[:answered] %>">
         <%= icon(row[:icon], classes: "h-4 w-4") %>
       </span>
-      <span class="min-w-0 flex-1">
+      <span class="min-w-0 flex-1 -mt-8 ml-11 sm:mt-0 sm:ml-0">
         <span class="block text-sm font-semibold <%= "italic text-app-muted" unless row[:answered] %>"><%= row[:title] %></span>
         <span class="block text-xs text-app-muted"><%= row[:body] %></span>
       </span>

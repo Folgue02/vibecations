@@ -11,9 +11,23 @@ quiet guide: *"you gather, I guide"*. Content is the hero — chrome recedes.
 
 Decisions already made. Don't relitigate them without a reason:
 
-- **Type** — self-hosted **Sora** (display) + **Plus Jakarta Sans** (body), in
-  `public/fonts/`, exposed as `--font-display` / `--font-body`. Headings use
-  `.font-display`; body text inherits.
+- **Type** — one self-hosted family, **Plus Jakarta Sans**, in `public/fonts/`.
+  Display type is the same face pushed **heavy and tight** — `.font-display` sets
+  weight **800** at **-0.03em** — rather than a second family; it reads denser and
+  more compact, and it's the treatment the travel card's dates already used. Body
+  text inherits `--font-body`. Both variables still exist (`--font-display` /
+  `--font-body`) and currently resolve to the same stack.
+  - `.font-display` sets the **weight itself**, and the rule is **unlayered**, so
+    it beats Tailwind's layered `font-bold` / `font-semibold` utilities. Adding
+    one of those next to `.font-display` does nothing — change the class.
+  - There was a second display face (**Sora**) until this pass; it and its three
+    `.woff2` files are gone. Don't reintroduce a `font-family` at a call site.
+- **Type scale** — Tailwind's own steps, **8% larger**, set once in the `@theme`
+  block at the top of `application.css`. The app leans small (285 of the size
+  utilities in the views are `text-sm` or `text-xs`), so the scale itself is the
+  lever; sizes edited at call sites drift apart within a week. Line heights scale
+  with it, **spacing does not** — the layout holds still and only the type grows.
+  Change the factor there, in one place, and never compensate at a call site.
 - **Nav** — desktop **top bar** (global) + **left section sidebar** (per-trip) +
   **right members rail**; mobile a **contextual bottom bar**
   (Events · Stays · Travel · Chat · More).
@@ -140,7 +154,7 @@ class — don't inline hex.
      branch; a phone gets the same in-flow time slot, revealed by a tap instead
      of a hover.
 4. **The large-figure style (`.money-figure`) states one number at display
-   size.** Major units big in the Sora display face, minor units
+   size.** Major units big in the display face, minor units
    (`.money-figure-minor`) at 0.55em and muted, so the eye lands on the amount
    rather than the cents; `.money-figure-sm` is the supporting size for a second,
    subordinate number on the same page. It is a reusable rule, currently trialled

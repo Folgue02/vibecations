@@ -1,12 +1,48 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   Typography — self-hosted (see public/fonts). Sora carries display headings;
-   Plus Jakarta Sans is the body face.
+   Type scale — Tailwind's own steps, all 8% larger.
+
+   The app leans small (285 of the size utilities in the views are text-sm or
+   text-xs), so raising the scale itself is the one honest lever: every label,
+   card and heading grows together and the hierarchy between the steps is exactly
+   Tailwind's. Editing sizes at call sites instead would drift apart within a
+   week.
+
+   Line heights scale with the sizes. Spacing does NOT — it's on the rem grid, so
+   the layout holds still and only the type grows. Change the factor here, in one
+   place; don't compensate at a call site.
 --------------------------------------------------------------------------- */
-@font-face { font-family: "Sora"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/sora-600.woff2") format("woff2"); }
-@font-face { font-family: "Sora"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/sora-700.woff2") format("woff2"); }
-@font-face { font-family: "Sora"; font-style: normal; font-weight: 800; font-display: swap; src: url("/fonts/sora-800.woff2") format("woff2"); }
+@theme {
+  --text-xs: 0.81rem;
+  --text-xs--line-height: 1.08rem;
+  --text-sm: 0.945rem;
+  --text-sm--line-height: 1.35rem;
+  --text-base: 1.08rem;
+  --text-base--line-height: 1.62rem;
+  --text-lg: 1.215rem;
+  --text-lg--line-height: 1.89rem;
+  --text-xl: 1.35rem;
+  --text-xl--line-height: 1.89rem;
+  --text-2xl: 1.62rem;
+  --text-2xl--line-height: 2.16rem;
+  --text-3xl: 2.025rem;
+  --text-3xl--line-height: 2.43rem;
+  --text-4xl: 2.43rem;
+  --text-4xl--line-height: 2.7rem;
+  --text-5xl: 3.24rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Typography — self-hosted (see public/fonts). One family, Plus Jakarta Sans,
+   for everything. Display type is the same face pushed heavy and tight (800 at
+   -0.03em) rather than a second family: it reads denser and more compact, and it
+   is what the travel card's dates already used before this was the rule.
+
+   There was a second display face (Sora) until this pass. It is gone, along with
+   its three .woff2 files — nothing references it, so don't reintroduce a
+   font-family without changing --font-display here.
+--------------------------------------------------------------------------- */
 @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/jakarta-400.woff2") format("woff2"); }
 @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/jakarta-500.woff2") format("woff2"); }
 @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/jakarta-600.woff2") format("woff2"); }
@@ -28,10 +64,14 @@
   --app-header-row: 3.5rem;
   --app-header-h: calc(var(--app-header-row) + 1px);
   --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-display: "Sora", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 body { font-family: var(--font-body); }
-.font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+/* Display type. The weight is set here rather than left to a `font-bold` utility
+   because this rule is unlayered and so wins the cascade against Tailwind's
+   layered utilities — a `font-display font-bold` heading would otherwise disagree
+   with itself. Change it here, not at the call site. */
+.font-display { font-family: var(--font-display); letter-spacing: -0.03em; font-weight: 800; }
 
 /* ---------------------------------------------------------------------------
    Theming
