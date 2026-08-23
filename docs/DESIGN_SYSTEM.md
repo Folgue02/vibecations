@@ -280,7 +280,7 @@ its rules live here:
 | `.map-chrome` | The overlay layer. It covers the whole map, so it **must not take the pointer** — `pointer-events: none` on the layer, `auto` on its children. Getting this backwards makes the map undraggable. |
 | `.map-float` | A floating control: the app's card language, thickened (more blur, stronger shadow) to stay legible over map tiles. |
 | `.map-types` / `.map-type` | The merged legend-and-filter. `aria-pressed="false"` hollows the dot rather than greying the chip. |
-| `.map-scrubber` / `.map-days` / `.map-day` | The day cells. On phones the scrubber lifts clear of the floating tab bar. |
+| `.map-scrubber` / `.map-days` / `.map-day` | The day cells. On phones the scrubber lifts clear of the floating tab bar. `flex: 1 0 0` + `min-width` is doing real work: the cells share the width on a short trip and scroll on a long one. Without the floor, a 35-day trip divides the track into **8px** cells — measured — which cannot render a two-digit day number or be tapped. |
 | `.map-veil` / `.map-empty` | The dim + card for the three empty states. |
 
 Two things that are easy to get wrong here:

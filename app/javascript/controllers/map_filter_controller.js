@@ -20,6 +20,7 @@ export default class extends Controller {
     this.from = 0
     this.to = Math.max(this.dayTargets.length - 1, 0)
     this.refresh()
+    this.revealStart()
   }
 
   toggleType(event) {
@@ -44,6 +45,7 @@ export default class extends Controller {
     this.from = 0
     this.to = Math.max(this.dayTargets.length - 1, 0)
     this.refresh()
+    this.revealStart()
   }
 
   // The empty card's escape hatch: widen the days *and* bring every type back,
@@ -94,6 +96,23 @@ export default class extends Controller {
     this.dayTargets.forEach((cell, index) => {
       cell.setAttribute("aria-pressed", String(index >= this.from && index <= this.to))
     })
+  }
+
+  // A long trip's cells scroll, so a selection made anywhere but by tapping —
+  // the initial state, "Whole trip", the empty card's reset — can land off
+  // screen. Nudge the track just far enough to show the range's start, and only
+  // when it isn't already visible, so tapping a cell never yanks the row.
+  revealStart() {
+    const cell = this.dayTargets[this.from]
+    if (!cell) return
+
+    const track = cell.parentElement
+    if (track.scrollWidth <= track.clientWidth) return
+
+    const left = cell.offsetLeft - track.offsetLeft
+    const right = left + cell.offsetWidth
+    if (left < track.scrollLeft) track.scrollLeft = left - 8
+    else if (right > track.scrollLeft + track.clientWidth) track.scrollLeft = right - track.clientWidth + 8
   }
 
   paintSummary(shown) {

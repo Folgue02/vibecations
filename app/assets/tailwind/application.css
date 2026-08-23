@@ -2856,14 +2856,25 @@ input:checked + .vibe-chip {
       bottom: 5.5rem;
     }
   }
+  /* The cells stretch to fill a short trip and scroll for a long one. Without a
+     floor they divide the track evenly however many there are — a 35-day trip
+     measured **8px per cell**, which cannot render a two-digit day number, let
+     alone be tapped. `flex-basis: 0` + `min-width` keeps both behaviours in one
+     rule: equal share when there is room, a real size when there isn't. */
   .map-days {
     display: flex;
     align-items: stretch;
     gap: 0.2rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Room for the selected cell's rounded edges against the panel's own. */
+    padding-inline: 1px;
+    scroll-padding-inline: 1.5rem;
   }
+  .map-days::-webkit-scrollbar { display: none; }
   .map-day {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 0 0;
+    min-width: 2.35rem;
     position: relative;
     display: flex;
     flex-direction: column;

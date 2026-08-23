@@ -121,4 +121,40 @@ class TripMapTest < ApplicationSystemTestCase
     assert_selector ".map-canvas", visible: true
     assert_text "Whole trip"
   end
+  test "a long trip's days stay readable and scroll instead of shrinking" do
+    @vacation.update!(end_date: @vacation.start_date + 34)   # five weeks
+    open_map
+
+    metrics = JSON.parse(page.evaluate_script(<<~JS))
+      (() => {
+        const cells = [...document.querySelectorAll(".map-day")]
+        const track = document.querySelector(".map-days")
+        return JSON.stringify({
+          days: cells.length,
+          width: Math.round(cells[0].getBoundingClientRect().width),
+          scrollable: track.scrollWidth > track.clientWidth
+        })
+      })()
+    JS
+
+    assert_equal 35, metrics["days"]
+    # Dividing the track evenly gave 8px per cell — too narrow for a two-digit
+    # day, let alone a finger.
+    assert_operator metrics["width"], :>=, 32, "a day cell must stay tappable"
+    assert metrics["scrollable"], "the track scrolls rather than squeezing"
+  end
+
+  test "a short trip's days still fill the track rather than clumping left" do
+    open_map     # the fixture trip is 8 days
+
+    slack = page.evaluate_script(<<~JS)
+      (() => {
+        const cells = [...document.querySelectorAll(".map-day")]
+        const track = document.querySelector(".map-days").getBoundingClientRect()
+        const last = cells[cells.length - 1].getBoundingClientRect()
+        return Math.round(track.right - last.right)
+      })()
+    JS
+    assert_operator slack, :<=, 4, "the cells should still share the whole width"
+  end
 end

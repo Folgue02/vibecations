@@ -655,7 +655,10 @@ door into Events.
   - **The date range is a day scrubber** — one cell per day of the trip, each
     showing up to three dots for the kinds that overlap it. A tap **outside** the
     range moves the nearer end to that day; a tap **inside** collapses the range
-    to that day alone. So two taps reach any range, and "Whole trip" resets.
+    to that day alone. So two taps reach any range, and "Whole trip" resets. The
+    cells share the width on a short trip and **scroll** on a long one rather than
+    shrinking — they never go below a tappable size — and the selection is kept in
+    view when something other than a tap moves it.
   - **Matching is by overlap, not by start.** A range of Aug 2–4 keeps a stay that
     began on the 1st and an activity still running from the night before — most of
     what is on this map is a span, not a moment.

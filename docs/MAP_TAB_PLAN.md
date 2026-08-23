@@ -94,6 +94,13 @@ Each phase is shippable on its own.
   `scrollWheelZoom` goes **on** — it is currently off, which feels dead full-page.
 - Events: delete the List/Map toggle and map view; add "View on map".
 
+**One thing the design did not survive contact with:** it assumes a 3–10 day trip,
+and the scrubber divided its track evenly however many days there were. A 35-day
+trip gave 8px per cell. The cells now have a minimum size and the track scrolls,
+which keeps one interaction model for every trip length. If trips get long enough
+that scrolling 40 cells is itself the problem, grouping by week is the next move —
+not yet worth building.
+
 **Landed as planned, with two things worth knowing.** The `view-switch` Stimulus
 controller is gone — Events was its only user. And the epoch conversion has a trap
 in it that cost real time: see *"A Float cannot hold end-of-day"* in
