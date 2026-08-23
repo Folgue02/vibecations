@@ -181,6 +181,14 @@ included).
 
 ## Front-end layout
 
+- **`TripHome#strip_days`** is the calendar spine both day strips lay out from —
+  the Map tab's scrubber and the Events coverage strip. It carries the facts
+  neither component owns (weekday, weekend, month start, today, `anchor?`), and
+  `#coverage_days` is that spine plus the coverage payload. Add a calendar fact
+  here, not in a view, or the two strips will disagree. `#strip_months` gives
+  month runs in strip columns; `#coverage_months` gives them in the coverage
+  grid's columns, which differ because that strip opens spacer tracks between
+  weeks.
 - **`TripHome#map_points`** is the one place the Map tab's intervals are derived.
   Every kind is reduced to one `[from, to]` window so the date filter can ask a
   single question of all four. It lives here, not in a map service, because an

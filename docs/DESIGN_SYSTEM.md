@@ -269,6 +269,47 @@ The two ways of being empty must never look alike: `.tp-none` is an *answer* and
 `.tp-blank` is *silence*. The distinction is carried by **border style and font
 style**, not hue, so it survives all seven themes.
 
+## The day-strip language (`.strip-*`)
+
+Two components draw the trip's days as a horizontal strip — the **Map tab's
+scrubber** (a control: you tap it to pick a date range) and the **Events coverage
+strip** (a diagnostic: you scan it for gaps). They share one cell so a weekend or
+a month seam can't mean one thing in one place and another elsewhere. Both lay
+out from `TripHome#strip_days`.
+
+**The cell is four stacked slots, in this order, always:** month chip
+(`.strip-cap`, 1st of a month only) · weekday letter (`.strip-weekday`) · day
+number (`.strip-num`) · payload · today's underbar on the floor.
+
+**Fixed by the language — don't vary these per component:**
+
+- **Weekend = texture, never tone.** `[data-weekend]` gets a 135° hairline hatch.
+  Both strips already spend contrast on *"outside the selected range"* and
+  *"nothing here"*, so a darker weekend would be indistinguishable from an
+  unselected weekday. A hatch is structure: it survives selection, dimming, all
+  seven themes, and map tiles underneath.
+- **Today = accent underbar + accent number**, at full strength regardless of
+  selection. It is the one element exempt from range dimming.
+- **Month start = extra gap + accent hairline + chip.** A month change is *felt*
+  as a break before it is *read* as a word, so the seam carries it and the chip
+  only confirms. The proportional month rail below is the slow read.
+- **Numbers thin, they never all disappear.** At least one per week survives, via
+  `StripDay#anchor?` (the 1st, Mondays, today). A strip you can't count from is a
+  texture, not a diagnostic.
+
+**Free to vary:** the payload (a dot row on the scrubber; two stacked tracks —
+night and activity — on the coverage strip) · cell width, gap and number size ·
+overflow (the scrubber scrolls, because you aim at it; the coverage strip
+compresses and thins, because you take it in whole) · the backing · what
+"selected" means · week-grouping gaps (coverage only).
+
+**Both tracks are grids, not flex rows** (`.strip-track`, and `.cov-strip`). The
+month rail has to span exactly its own days, and it can only stay aligned while
+the strip scrolls if the days and the rail sit in the same columns.
+`grid-template-columns: repeat(N, minmax(floor, 1fr))` also does the density work
+in one line: tracks share the width on a short trip and stop shrinking on a long
+one. Without that floor a 35-day trip measured **8px** per cell.
+
 ## The map tab (`.map-*`)
 
 Chrome floating over a full-bleed map is a pattern the app has nowhere else, so

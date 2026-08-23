@@ -2277,14 +2277,22 @@ input:checked + .vibe-chip {
 
   .cov-day {
     grid-row: 1;
-    display: flex;
-    flex-direction: column;
     gap: 3px;
     min-width: 0;
     padding: 2px;
     border-radius: 5px;
     cursor: pointer;
     background: none;
+  }
+  /* The two payload tracks want the cell's full width; the identity slots above
+     them are centred by .strip-cell. */
+  .cov-day > .cov-night,
+  .cov-day > .cov-act {
+    width: 100%;
+  }
+  .cov-strip {
+    /* Headroom for a month chip, which sits above its cell. */
+    padding-top: 0.8rem;
   }
   .cov-day:focus-visible {
     outline: 2px solid var(--accent);
@@ -2340,9 +2348,9 @@ input:checked + .vibe-chip {
 
   .cov-num {
     font-size: 0.625rem;
+    font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    color: var(--muted);
     text-align: center;
   }
 
@@ -2393,8 +2401,17 @@ input:checked + .vibe-chip {
     height: 15px;
     border-radius: 3px;
   }
-  .cov[data-cov-density="dense"] .cov-strip .cov-num {
+  /* Numbers thin to anchors — the 1st, Mondays, today — instead of disappearing.
+     A strip you cannot count from is a texture, not a diagnostic. */
+  .cov[data-cov-density="dense"] .cov-strip .cov-day:not([data-anchor]) .cov-num {
+    visibility: hidden;
+  }
+  .cov[data-cov-density="dense"] .cov-strip .strip-weekday {
     display: none;
+  }
+  .cov[data-cov-density="tight"] .cov-strip .strip-weekday,
+  .cov[data-cov-density="dense"] .cov-strip .strip-cap {
+    font-size: 0.5rem;
   }
   .cov[data-cov-density="dense"] .cov-strip .cov-dot {
     width: 2px;
@@ -2861,39 +2878,39 @@ input:checked + .vibe-chip {
      measured **8px per cell**, which cannot render a two-digit day number, let
      alone be tapped. `flex-basis: 0` + `min-width` keeps both behaviours in one
      rule: equal share when there is room, a real size when there isn't. */
-  .map-days {
-    display: flex;
+  /* The track: days in row 1, the month rail in row 2, sharing one set of
+     columns so the rail spans exactly its own days however far the strip has
+     scrolled. `minmax(floor, 1fr)` does the density work in a single line — the
+     tracks share the width on a short trip and stop shrinking on a long one,
+     overflowing into a scroll. Without the floor a 35-day trip measured **8px**
+     per cell, which cannot render a two-digit day, let alone be tapped. */
+  .strip-track {
+    display: grid;
+    grid-template-columns: repeat(var(--strip-days), minmax(2.35rem, 1fr));
     align-items: stretch;
-    gap: 0.2rem;
+    column-gap: 0.2rem;
     overflow-x: auto;
     scrollbar-width: none;
-    /* Room for the selected cell's rounded edges against the panel's own. */
+    /* Room for the selected cell's rounded edges, and headroom for the month
+       chip, which sits above its cell. */
     padding-inline: 1px;
+    padding-top: 0.85rem;
     scroll-padding-inline: 1.5rem;
   }
-  .map-days::-webkit-scrollbar { display: none; }
+  .strip-track::-webkit-scrollbar { display: none; }
+  .strip-track > .strip-cell { grid-row: 1; }
   .map-day {
-    flex: 1 0 0;
-    min-width: 2.35rem;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.15rem;
-    padding: 0.3rem 0 0.25rem;
+    cursor: pointer;
+    padding: 0.3rem 0 0.4rem;
     border-radius: 0.55rem;
     border: 1px solid var(--surface-border);
     background-color: var(--surface);
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--muted);
-    cursor: pointer;
   }
   .map-day[aria-pressed="true"] {
     border-color: color-mix(in oklab, var(--accent) 45%, transparent);
     background-color: color-mix(in oklab, var(--accent) 14%, transparent);
-    color: var(--accent);
   }
+  .map-day[aria-pressed="true"] .strip-num { color: var(--accent); }
   /* Dots preview what overlaps each day, so the shape of the trip stays readable
      before you filter. Outside the selection they dim rather than disappear. */
   .map-day-dots {
@@ -2937,5 +2954,108 @@ input:checked + .vibe-chip {
     max-width: calc(100% - 2rem);
     padding: 1rem;
     text-align: center;
+  }
+
+  /* ---- The day-strip language ---------------------------------------------
+     One cell shared by the Map tab's scrubber and the Events coverage strip.
+     Four stacked slots in a fixed order — month chip, weekday, number, payload —
+     with the today underbar pinned to the floor. What each component may vary is
+     the payload, the widths and the overflow behaviour; everything below is
+     fixed, so a weekend or a month seam cannot mean two different things in two
+     places. See DESIGN_SYSTEM. */
+  .strip-cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+  }
+  /* The scrubber's cells are buttons you aim at, so they get a box (see
+     .map-day). The coverage strip's are columns you scan, so they don't — one of
+     the few things the two components are free to vary. */
+  .strip-weekday {
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: color-mix(in oklab, var(--muted) 75%, transparent);
+  }
+  .strip-num {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--muted);
+  }
+
+  /* Weekends are TEXTURE, never tone. Both strips already spend contrast on
+     "outside the selected range" / "nothing here", so a darker weekend would be
+     indistinguishable from an unselected weekday. A hatch is structure, and it
+     survives selection, dimming, seven themes and map tiles underneath. */
+  .strip-cell[data-weekend] {
+    background-image: repeating-linear-gradient(135deg,
+      color-mix(in oklab, var(--text) 14%, transparent) 0 1.5px,
+      transparent 1.5px 5.5px);
+  }
+  .strip-cell[data-weekend] .strip-weekday { color: var(--text); }
+
+  /* Today is the one element exempt from range dimming: full-strength accent
+     wherever the selection happens to be. */
+  .strip-cell[data-today] .strip-num {
+    color: var(--accent);
+    font-weight: 800;
+  }
+  .strip-cell[data-today]::after {
+    content: "";
+    position: absolute;
+    left: 0.25rem;
+    right: 0.25rem;
+    bottom: 0.15rem;
+    height: 2.5px;
+    border-radius: 2px;
+    background-color: var(--accent);
+  }
+
+  /* A month change is felt as a gap before it is read as a word: the break and
+     the hairline carry it, and the chip only confirms. */
+  .strip-cell[data-month-start] {
+    margin-left: 0.55rem;
+  }
+  .strip-cell[data-month-start]::before {
+    content: "";
+    position: absolute;
+    left: -0.3rem;
+    top: -2px;
+    bottom: -2px;
+    width: 1.5px;
+    border-radius: 1px;
+    background-color: color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+  .strip-cap {
+    position: absolute;
+    left: -0.15rem;
+    top: -0.85rem;
+    z-index: 3;
+    padding: 0 0.2rem;
+    border-radius: 0.3rem;
+    background-color: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.55rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  /* The month rail: the slow read under the fast one. Proportional, so a month
+     always covers exactly its own days. */
+  .strip-rail-month {
+    grid-row: 2;
+    min-width: 0;
+    margin-top: 0.45rem;
+    margin-right: 0.2rem;
+    padding-top: 0.2rem;
+    border-top: 1.5px solid var(--surface-border);
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--muted);
   }
 }

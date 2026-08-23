@@ -32,7 +32,8 @@ class MapsHelperTest < ActionView::TestCase
 
   test "the scrubber's days tile the trip without gaps or overlaps" do
     vacation = vacations(:beach)
-    days = trip_map_days(vacation, [])
+    home = TripHome.new(vacation: vacation, user: users(:alice), warnings: VacationWarnings.new(vacation))
+    days = trip_map_days(home, [])
 
     assert_equal (vacation.end_date - vacation.start_date).to_i + 1, days.size
     days.each_cons(2) do |a, b|

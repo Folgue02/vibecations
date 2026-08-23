@@ -131,6 +131,53 @@ class CoverageStripTest < ApplicationSystemTestCase
     assert_selector "[data-events-coverage] .cov-close"
     find("[data-events-coverage] .cov-close").click
 
-    assert_equal "cov-day", page.evaluate_script("document.activeElement.className")
+    # The class list gained the shared day-strip cell; what matters is that focus
+    # landed back on a day button, not on the body.
+    assert page.evaluate_script("document.activeElement.classList.contains('cov-day')"),
+           "focus should return to the day that opened the panel"
+  end
+  test "a dense strip thins its numbers to anchors rather than dropping them" do
+    trip = Vacation.create!(name: "Long one", author: users(:alice), status: :planning,
+                            start_date: Date.new(2026, 8, 26), end_date: Date.new(2026, 9, 29))
+    sign_in_as users(:alice)
+    travel_to Time.zone.parse("2026-08-30 12:00") do
+      visit vacation_path(trip, tab: "events")
+      assert_selector "[data-events-coverage] .cov-day", minimum: 30
+
+      state = JSON.parse(page.evaluate_script(<<~JS))
+        (() => {
+          const days = [...document.querySelectorAll("[data-events-coverage] .cov-day")]
+          const shown = (d) => getComputedStyle(d.querySelector(".cov-num")).visibility !== "hidden"
+          return JSON.stringify({ total: days.length, numbered: days.filter(shown).length,
+                                  weekends: days.filter(d => d.hasAttribute("data-weekend")).length,
+                                  today: days.filter(d => d.hasAttribute("data-today")).length,
+                                  seams: days.filter(d => d.hasAttribute("data-month-start")).length })
+        })()
+      JS
+
+      # A strip you cannot count from is a texture, not a diagnostic — so some
+      # numbers survive, but not all of them.
+      assert_operator state["numbered"], :>, 0
+      assert_operator state["numbered"], :<, state["total"]
+      assert_equal 10, state["weekends"]
+      assert_equal 1, state["today"]
+      assert_equal 1, state["seams"], "Sep 1 opens a seam"
+    end
+  end
+
+  test "weekends are texture, not tone, so they survive the selected state" do
+    sign_in_as users(:alice)
+    visit vacation_path(@beach, tab: "events")
+    assert_selector "[data-events-coverage] .cov-day", minimum: 2
+
+    # Both strips spend contrast on other meanings, so a weekend must not be
+    # expressed as a darker or lighter fill.
+    hatched = page.evaluate_script(<<~JS)
+      (() => {
+        const day = document.querySelector("[data-events-coverage] .cov-day[data-weekend]")
+        return day ? getComputedStyle(day).backgroundImage : "none"
+      })()
+    JS
+    assert_match(/repeating-linear-gradient/, hatched)
   end
 end

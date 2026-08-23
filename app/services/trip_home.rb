@@ -204,7 +204,31 @@ class TripHome
   # `stay` the confirmed stay covering it, `items` everything confirmed and
   # dated that falls on the day, and `column` the grid track it occupies —
   # which is not the day number once week spacers are in play.
-  CoverageDay = Struct.new(:date, :number, :night, :stay, :items, :column, keyword_init: true)
+  # The calendar facts every day strip needs, whatever it draws on top. Both the
+  # coverage strip and the Map tab's scrubber lay out from these, so a month seam
+  # or a weekend can't mean one thing in one place and another elsewhere — see
+  # DESIGN_SYSTEM's day-strip language.
+  StripDay = Struct.new(:date, :number, :column, :weekday, :weekend, :month_start, :today,
+                        keyword_init: true) do
+    def weekend? = weekend
+    def month_start? = month_start
+    def today? = today
+
+    # The days whose number survives when a strip is too dense to number them
+    # all. Enough to count from without a scrollbar: the 1st, every Monday, and
+    # today. A strip may thin its numbers, but never drop them entirely.
+    def anchor? = month_start? || today? || date.monday?
+  end
+
+  # A coverage day is a StripDay with the coverage payload on it: the night's
+  # stay, and what is planned.
+  CoverageDay = Struct.new(:date, :number, :night, :stay, :items, :column, :weekday, :weekend,
+                           :month_start, :today, :anchor, keyword_init: true) do
+    def weekend? = weekend
+    def month_start? = month_start
+    def today? = today
+    def anchor? = anchor
+  end
 
   # Where the three densities change over, in trip days. Chosen against a 390px
   # phone, which is the width that runs out first: twelve columns still carry a
@@ -219,6 +243,27 @@ class TripHome
 
   # The air that opens between weeks at the dense density, as a grid track.
   COVERAGE_WEEK_GAP = "0.28rem"
+
+  # The calendar spine: one entry per day of the trip, with no payload on it.
+  # Empty for an undated or open-ended trip — there is no span to lay out.
+  def strip_days
+    @strip_days ||= dated_range.nil? ? [] : build_strip_days
+  end
+
+  # Month runs over strip_days, as plain day counts. The coverage strip needs grid
+  # coordinates instead (it opens spacer tracks between weeks) — that is
+  # #coverage_months. This one is for a strip that just lays days out in order.
+  # Month runs over strip_days, in the strip's own column coordinates so a rail
+  # can span exactly its own days. The coverage strip needs a different set
+  # (it opens spacer tracks between weeks) — that is #coverage_months.
+  def strip_months
+    @strip_months ||= strip_days
+      .chunk_while { |a, b| a.date.month == b.date.month && a.date.year == b.date.year }
+      .map do |days|
+        { label: days.first.date.strftime("%b").upcase, days: days.size,
+          from: days.first.column, to: days.last.column + 1 }
+      end
+  end
 
   def coverage_days
     @coverage_days ||= dated_range.nil? ? [] : build_coverage_days
@@ -668,15 +713,34 @@ class TripHome
   # Both tracks come from one pass over stays and one over events, indexed by
   # date. Nothing here loops over days *and* items: a 60-day trip walks the
   # itinerary exactly once, same as an 8-day one.
+  # Weekday initials, Sunday-first to match Date#wday. One letter is all a cell
+  # that width can hold, and it is what makes a weekend legible without colour.
+  WEEKDAY_LETTERS = %w[S M T W T F S].freeze
+
+  def build_strip_days
+    dated_range.each_with_index.map do |date, i|
+      StripDay.new(date: date, number: i + 1, column: i + 1,
+                   weekday: WEEKDAY_LETTERS[date.wday],
+                   weekend: date.saturday? || date.sunday?,
+                   # A month start is only a seam *inside* the strip: the first
+                   # day of the trip opens it, and needs no break before it.
+                   month_start: i.positive? && date.day == 1,
+                   today: date == today)
+    end
+  end
+
   def build_coverage_days
     covered = covered_nights
     items = items_by_day
     last = vacation.end_date
 
-    days = dated_range.each_with_index.map do |date, i|
-      CoverageDay.new(date: date, number: i + 1, stay: covered[date],
+    days = strip_days.map do |strip|
+      date = strip.date
+      CoverageDay.new(date: date, number: strip.number, stay: covered[date],
                       night: (date == last ? :none : (covered.key?(date) ? :covered : :uncovered)),
-                      items: items[date] || [], column: i + 1)
+                      items: items[date] || [], column: strip.column,
+                      weekday: strip.weekday, weekend: strip.weekend,
+                      month_start: strip.month_start, today: strip.today, anchor: strip.anchor?)
     end
     place_coverage_columns(days)
     days

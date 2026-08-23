@@ -4,7 +4,7 @@
 <% points = home.map_points %>
 <% plotted = points.select { |p| p.lat.present? && p.lng.present? } %>
 <% markers = plotted.map { |p| trip_map_marker(p) } %>
-<% days = trip_map_days(vacation, plotted) %>
+<% days = trip_map_days(home, plotted) %>
 
 <div class="map-stage" data-controller="map-filter"
      data-map-filter-groups-value="<%= MapsHelper::MAP_GROUPS.map { |g| g[:key] }.to_json %>">
@@ -44,21 +44,44 @@
             Whole trip
           </button>
         </div>
-        <div class="map-days">
+        <%# One cell, four stacked slots in a fixed order — month chip, weekday,
+            number, payload — with the today underbar pinned to the floor. Shared
+            with the coverage strip; see DESIGN_SYSTEM's day-strip language.
+
+            A grid, not a flex row: the month rail below has to span exactly its
+            own days, and it can only stay aligned while the strip scrolls if the
+            days and the rail sit in the same tracks. (The coverage strip solves
+            it the same way.) %>
+        <div class="strip-track" style="--strip-days: <%= days.size %>">
           <% days.each_with_index do |day, index| %>
-            <button type="button" class="map-day" aria-pressed="true"
+            <% strip = day[:day] %>
+            <button type="button" class="strip-cell map-day" aria-pressed="true"
+                    style="grid-column: <%= index + 1 %>"
                     data-map-filter-target="day" data-index="<%= index %>"
                     data-from="<%= day[:from] %>" data-to="<%= day[:to] %>"
                     data-label="<%= day[:label] %>"
+                    <%= "data-month-start" if strip.month_start? %>
+                    <%= "data-weekend" if strip.weekend? %>
+                    <%= "data-today" if strip.today? %>
                     data-action="map-filter#pickDay"
-                    aria-label="<%= day[:label] %>">
-              <span><%= day[:number] %></span>
+                    aria-label="<%= day[:label] %><%= ", today" if strip.today? %>">
+              <% if day[:month] %><span class="strip-cap"><%= day[:month] %></span><% end %>
+              <span class="strip-weekday"><%= strip.weekday %></span>
+              <span class="strip-num"><%= day[:number] %></span>
               <span class="map-day-dots">
                 <% day[:dots].each do |kind| %>
                   <span class="map-day-dot" style="background: var(--kind-<%= kind %>)"></span>
                 <% end %>
               </span>
             </button>
+          <% end %>
+
+          <%# The month rail: the slow read under the fast one. Only worth drawing
+              when the trip actually crosses a boundary. %>
+          <% if home.strip_months.size > 1 %>
+            <% home.strip_months.each do |month| %>
+              <span class="strip-rail-month" style="grid-column: <%= month[:from] %> / <%= month[:to] %>"><%= month[:label] %></span>
+            <% end %>
           <% end %>
         </div>
       </div>

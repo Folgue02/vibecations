@@ -284,6 +284,12 @@ being underway, to finished.
 - Invites, joining/leaving, and the general chat all work as usual in preplan;
   thread creation is disabled until planning. Preplan trips list with a **"Dates
   to be decided"** line and an **Idea** status badge.
+- The **coverage strip** on Home and Events uses that same day-strip language:
+  weekday letters, hatched weekends, today's underbar and month seams, over its
+  own payload (the night's stay and what's planned). On a long trip it compresses
+  rather than scrolling — it's meant to be taken in whole — and its day numbers
+  **thin to anchors** (the 1st, Mondays, today) instead of disappearing.
+
 - The trip page's **members rail** is a full-height column on desktop, always
   shown — it used to fold away, and no longer does. On mobile it's the "Members"
   sheet. Each row shows the person's **role**, one short line about their
@@ -658,7 +664,11 @@ door into Events.
     to that day alone. So two taps reach any range, and "Whole trip" resets. The
     cells share the width on a short trip and **scroll** on a long one rather than
     shrinking — they never go below a tappable size — and the selection is kept in
-    view when something other than a tap moves it.
+    view when something other than a tap moves it. Each cell shows its **weekday
+    letter** and day number, **weekends are hatched**, **today** carries an accent
+    underbar, and the **1st of a month** opens a seam with a month chip above it,
+    over a proportional month rail. This is the same day-strip language the Events
+    coverage strip uses.
   - **Matching is by overlap, not by start.** A range of Aug 2–4 keeps a stay that
     began on the 1st and an activity still running from the night before — most of
     what is on this map is a span, not a moment.

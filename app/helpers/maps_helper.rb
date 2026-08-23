@@ -92,15 +92,14 @@ module MapsHelper
     time.to_i * 1000 + (time.usec / 1000)
   end
 
-  def trip_map_days(vacation, points)
-    return [] if vacation.start_date.blank? || vacation.end_date.blank?
-
-    (vacation.start_date..vacation.end_date).map do |day|
-      from = day.beginning_of_day
-      to = day.end_of_day
+  def trip_map_days(home, points)
+    home.strip_days.map do |day|
+      from = day.date.beginning_of_day
+      to = day.date.end_of_day
       overlapping = points.select { |p| p.from <= to && p.to >= from }
-      { date: day, label: day.strftime("%b %-d"), number: day.day,
+      { day: day, label: day.date.strftime("%b %-d"), number: day.date.day,
         from: map_millis(from), to: map_millis(to),
+        month: (day.date.strftime("%b").upcase if day.month_start?),
         dots: overlapping.map { |p| MAP_KINDS.fetch(p.kind)[:group] }.uniq.first(3) }
     end
   end

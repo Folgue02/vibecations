@@ -101,6 +101,13 @@ which keeps one interaction model for every trip length. If trips get long enoug
 that scrolling 40 cells is itself the problem, grouping by week is the next move —
 not yet worth building.
 
+**A later pass replaced the scrubber's cell with the shared day-strip language**
+(weekday letters, hatched weekends, today's underbar, month seams and a month
+rail), extracted `TripHome#strip_days` as the spine both strips lay out from, and
+brought the Events coverage strip onto it — including thinning its dense numbers
+to anchors rather than dropping them all. See DESIGN_SYSTEM's *day-strip
+language*.
+
 **Landed as planned, with two things worth knowing.** The `view-switch` Stimulus
 controller is gone — Events was its only user. And the epoch conversion has a trap
 in it that cost real time: see *"A Float cannot hold end-of-day"* in

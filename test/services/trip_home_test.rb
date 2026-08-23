@@ -635,6 +635,53 @@ class TripHomeTest < ActiveSupport::TestCase
     assert_nil build.map_points.find { |pt| pt.name == "Maybe" }
   end
 
+  # ---- The shared day-strip calendar spine -------------------------------
+
+  test "the strip spine marks weekends, month starts and today the same way for everyone" do
+    @vacation.update!(start_date: Date.new(2026, 8, 26), end_date: Date.new(2026, 9, 8))
+    days = build(today: Date.new(2026, 8, 30)).strip_days
+
+    assert_equal 14, days.size
+    assert_equal %w[W T F S S M T W T F S S M T], days.map(&:weekday)
+    assert_equal [ Date.new(2026, 8, 29), Date.new(2026, 8, 30),
+                   Date.new(2026, 9, 5), Date.new(2026, 9, 6) ], days.select(&:weekend?).map(&:date)
+    # The trip's own first day opens the strip; it needs no seam before it.
+    assert_equal [ Date.new(2026, 9, 1) ], days.select(&:month_start?).map(&:date)
+    assert_equal Date.new(2026, 8, 30), days.find(&:today?).date
+  end
+
+  test "the coverage strip is the spine plus its own payload" do
+    @vacation.update!(start_date: Date.new(2026, 8, 26), end_date: Date.new(2026, 9, 8))
+    home = build(today: Date.new(2026, 8, 30))
+
+    # Both strips lay out from the same facts, so a weekend or a seam cannot mean
+    # one thing on the map and another on Events.
+    assert_equal home.strip_days.map(&:weekend), home.coverage_days.map(&:weekend)
+    assert_equal home.strip_days.map(&:month_start), home.coverage_days.map(&:month_start)
+    assert_equal home.strip_days.map(&:today), home.coverage_days.map(&:today)
+  end
+
+  test "anchors are enough to count from when a strip cannot number every day" do
+    @vacation.update!(start_date: Date.new(2026, 8, 26), end_date: Date.new(2026, 9, 29))
+    days = build(today: Date.new(2026, 8, 30)).strip_days
+    anchors = days.select(&:anchor?)
+
+    assert_includes anchors.map(&:date), Date.new(2026, 9, 1), "the 1st"
+    assert_includes anchors.map(&:date), Date.new(2026, 8, 30), "today"
+    assert anchors.map(&:date).any?(&:monday?), "Mondays"
+    # Never a texture: every week keeps at least one number.
+    days.each_slice(7) { |week| assert week.any?(&:anchor?), "a week with no number to count from" }
+  end
+
+  test "month runs span exactly their own days" do
+    @vacation.update!(start_date: Date.new(2026, 8, 26), end_date: Date.new(2026, 9, 8))
+    months = build.strip_months
+
+    assert_equal [ "AUG", "SEP" ], months.map { |m| m[:label] }
+    assert_equal [ 6, 8 ], months.map { |m| m[:days] }
+    assert_equal months.first[:to], months.last[:from], "no gap between the runs"
+  end
+
   private
 
   # Built the way the controller builds it: from collections that are already

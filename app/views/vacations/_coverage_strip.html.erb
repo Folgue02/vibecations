@@ -31,17 +31,26 @@
          aria-label="Coverage, day by day" data-action="keydown->coverage#walk"
          style="grid-template-columns: <%= home.coverage_columns %>">
       <% home.coverage_days.each do |day| %>
-        <button type="button" class="cov-day" style="grid-column: <%= day.column %>"
+        <%# The shared day-strip cell: identity on top (month chip, weekday letter,
+            day number), payload below, today's underbar on the floor. Same order
+            as the Map tab's scrubber — see DESIGN_SYSTEM's day-strip language. %>
+        <button type="button" class="strip-cell cov-day" style="grid-column: <%= day.column %>"
                 data-coverage-target="day" data-day="<%= day.number %>"
                 tabindex="<%= day.number == 1 ? 0 : -1 %>"
                 aria-pressed="false" aria-controls="<%= panel_id %>"
+                <%= "data-month-start" if day.month_start? %>
+                <%= "data-weekend" if day.weekend? %>
+                <%= "data-today" if day.today? %>
+                <%= "data-anchor" if day.anchor? %>
                 aria-label="<%= coverage_day_summary(day) %>"
                 data-action="coverage#select mouseenter->coverage#peek mouseleave->coverage#unpeek focus->coverage#peek blur->coverage#unpeek">
+          <% if day.month_start? %><span class="strip-cap"><%= day.date.strftime("%b").upcase %></span><% end %>
+          <span class="strip-weekday"><%= day.weekday %></span>
+          <span class="strip-num cov-num"><%= day.date.day %></span>
           <span class="cov-night is-<%= day.night %>"></span>
           <span class="cov-act <%= "is-filled" if day.items.any? %>">
             <% home.coverage_dots(day).times do %><span class="cov-dot"></span><% end %>
           </span>
-          <span class="cov-num"><%= day.number %></span>
         </button>
       <% end %>
 

@@ -128,7 +128,7 @@ class TripMapTest < ApplicationSystemTestCase
     metrics = JSON.parse(page.evaluate_script(<<~JS))
       (() => {
         const cells = [...document.querySelectorAll(".map-day")]
-        const track = document.querySelector(".map-days")
+        const track = document.querySelector(".strip-track")
         return JSON.stringify({
           days: cells.length,
           width: Math.round(cells[0].getBoundingClientRect().width),
@@ -150,7 +150,7 @@ class TripMapTest < ApplicationSystemTestCase
     slack = page.evaluate_script(<<~JS)
       (() => {
         const cells = [...document.querySelectorAll(".map-day")]
-        const track = document.querySelector(".map-days").getBoundingClientRect()
+        const track = document.querySelector(".strip-track").getBoundingClientRect()
         const last = cells[cells.length - 1].getBoundingClientRect()
         return Math.round(track.right - last.right)
       })()
