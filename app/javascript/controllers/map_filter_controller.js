@@ -38,7 +38,11 @@ export default class extends Controller {
     if (index < this.from) this.from = index
     else if (index > this.to) this.to = index
     else { this.from = index; this.to = index }
-    this.refresh()
+    // Picking a range takes two taps, and the first one lands on a single day
+    // that is often empty. Announcing "nothing in this range" between the taps
+    // reads as a refusal — it tells you that you can't do the thing you are
+    // halfway through doing. So the empty card waits to see if you're finished.
+    this.refresh({ settle: true })
   }
 
   showWholeTrip() {
@@ -55,7 +59,10 @@ export default class extends Controller {
     this.showWholeTrip()
   }
 
-  refresh() {
+  // How long a half-made range is left alone before the empty card speaks up.
+  static SETTLE_MS = 1400
+
+  refresh({ settle = false } = {}) {
     const [start, end] = this.window()
     const keep = new Set()
     const counts = {}
@@ -72,7 +79,19 @@ export default class extends Controller {
     this.paintTypes(counts)
     this.paintDays()
     this.paintSummary(keep.size)
-    this.paintEmpty(keep.size)
+
+    clearTimeout(this.settleTimer)
+    // An empty result is hidden the instant it stops being true, always — only
+    // *announcing* one is ever delayed.
+    if (keep.size > 0 || !settle) this.paintEmpty(keep.size)
+    else {
+      this.paintEmpty(-1)
+      this.settleTimer = setTimeout(() => this.paintEmpty(0), this.constructor.SETTLE_MS)
+    }
+  }
+
+  disconnect() {
+    clearTimeout(this.settleTimer)
   }
 
   // The selected window, from the boundaries the day cells were given. With no
@@ -129,6 +148,7 @@ export default class extends Controller {
     if (this.hasResetTarget) this.resetTarget.hidden = whole
   }
 
+  // `shown` of -1 means "empty, but hold your tongue" — see #refresh.
   paintEmpty(shown) {
     if (!this.hasEmptyTarget) return
 

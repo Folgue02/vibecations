@@ -157,4 +157,39 @@ class TripMapTest < ApplicationSystemTestCase
     JS
     assert_operator slack, :<=, 4, "the cells should still share the whole width"
   end
+  test "picking a range does not accuse you of emptying the map mid-selection" do
+    open_map
+
+    # Aug 7 has nothing on it, but it is only the first half of "Aug 7 to Aug 8".
+    # Announcing the empty result here reads as a refusal of something you are
+    # still in the middle of doing.
+    find(".map-day[data-index='6']").click
+    assert_text "Aug 7"
+    assert_no_selector ".map-empty", visible: true
+    assert_no_selector ".map-veil", visible: true
+
+    find(".map-day[data-index='7']").click
+    assert_text "Aug 7 – Aug 8"
+    assert_no_selector ".map-empty", visible: true
+  end
+
+  test "but it does say so once you have clearly stopped" do
+    open_map
+    find(".map-day[data-index='6']").click
+    assert_text "Aug 7"
+
+    # Left alone, the card arrives — the information is right, only its timing
+    # was wrong.
+    assert_selector ".map-empty", visible: true, wait: 5
+    assert_text "Nothing in this range"
+  end
+
+  test "an empty result vanishes the instant it stops being true" do
+    open_map
+    find(".map-day[data-index='6']").click
+    assert_selector ".map-empty", visible: true, wait: 5
+
+    click_button "Show the whole trip"
+    assert_no_selector ".map-empty", visible: true
+  end
 end

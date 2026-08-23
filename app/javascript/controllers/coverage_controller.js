@@ -19,6 +19,31 @@ export default class extends Controller {
 
   connect() {
     this.selected = null
+    this.showToday()
+  }
+
+  // A long trip's strip scrolls, and its left edge is the *start* of the trip —
+  // which is the least useful place to be while the trip is running. Open on
+  // today when there is one, so "where are we" needs no scrolling at all.
+  showToday() {
+    const today = this.dayTargets.find((day) => day.hasAttribute("data-today"))
+    if (today) this.#reveal(today, { centre: true })
+  }
+
+  // Nudges the strip just enough to bring a column into view. Only ever touches
+  // the strip's own scroll — never scrollIntoView, which would drag the page.
+  #reveal(cell, { centre = false } = {}) {
+    const track = cell.parentElement
+    if (!track || track.scrollWidth <= track.clientWidth) return
+
+    const left = cell.offsetLeft - track.offsetLeft
+    if (centre) {
+      track.scrollLeft = left - (track.clientWidth - cell.offsetWidth) / 2
+      return
+    }
+    const right = left + cell.offsetWidth
+    if (left < track.scrollLeft) track.scrollLeft = left - 8
+    else if (right > track.scrollLeft + track.clientWidth) track.scrollLeft = right - track.clientWidth + 8
   }
 
   // Clicking the open day again closes it — the panel's close button is the
@@ -95,6 +120,9 @@ export default class extends Controller {
     event.preventDefault()
     days.forEach((button, i) => { button.tabIndex = i === to ? 0 : -1 })
     days[to].focus()
+    // Focus alone doesn't scroll a column into view once the strip overflows, so
+    // walking off the edge would move the keyboard somewhere invisible.
+    this.#reveal(days[to])
   }
 
   unpeek() {

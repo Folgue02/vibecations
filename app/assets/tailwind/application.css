@@ -2273,7 +2273,14 @@ input:checked + .vibe-chip {
     column-gap: 4px;
     row-gap: 0.25rem;
     align-items: end;
+    /* The floor a column will not shrink past; below it the strip scrolls.
+       Overridden per density. */
+    --cov-cell: 2.1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding-inline: 2rem;
   }
+  .cov-strip::-webkit-scrollbar { display: none; }
 
   .cov-day {
     grid-row: 1;
@@ -2372,6 +2379,7 @@ input:checked + .vibe-chip {
   /* Tighter: gaps narrow and the block shortens, but the day numbers survive. */
   .cov[data-cov-density="tight"] .cov-strip {
     column-gap: 2px;
+    --cov-cell: 1.7rem;
   }
   .cov[data-cov-density="tight"] .cov-strip .cov-day {
     padding: 1px;
@@ -2388,6 +2396,7 @@ input:checked + .vibe-chip {
      view inserts) and the month rule beneath does the labelling instead. */
   .cov[data-cov-density="dense"] .cov-strip {
     column-gap: 1px;
+    --cov-cell: 1.45rem;
   }
   .cov[data-cov-density="dense"] .cov-strip .cov-day {
     padding: 1px 0;
@@ -2401,13 +2410,11 @@ input:checked + .vibe-chip {
     height: 15px;
     border-radius: 3px;
   }
-  /* Numbers thin to anchors — the 1st, Mondays, today — instead of disappearing.
-     A strip you cannot count from is a texture, not a diagnostic. */
-  .cov[data-cov-density="dense"] .cov-strip .cov-day:not([data-anchor]) .cov-num {
+  /* Every column keeps its number now that the strip scrolls rather than
+     squeezing — but a weekday letter on top of it is a second line the dense
+     cell can't afford, so the anchors keep theirs and the rest go without. */
+  .cov[data-cov-density="dense"] .cov-strip .cov-day:not([data-anchor]) .strip-weekday {
     visibility: hidden;
-  }
-  .cov[data-cov-density="dense"] .cov-strip .strip-weekday {
-    display: none;
   }
   .cov[data-cov-density="tight"] .cov-strip .strip-weekday,
   .cov[data-cov-density="dense"] .cov-strip .strip-cap {

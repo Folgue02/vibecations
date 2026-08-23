@@ -286,9 +286,10 @@ being underway, to finished.
   to be decided"** line and an **Idea** status badge.
 - The **coverage strip** on Home and Events uses that same day-strip language:
   weekday letters, hatched weekends, today's underbar and month seams, over its
-  own payload (the night's stay and what's planned). On a long trip it compresses
-  rather than scrolling — it's meant to be taken in whole — and its day numbers
-  **thin to anchors** (the 1st, Mondays, today) instead of disappearing.
+  own payload (the night's stay and what's planned). On a long trip it **scrolls**
+  rather than squeezing every column flat, and **opens on today** while the trip
+  is running. Every column keeps its day number; on a dense strip the weekday
+  letter is dropped instead, except on the 1st, Mondays and today.
 
 - The trip page's **members rail** is a full-height column on desktop, always
   shown — it used to fold away, and no longer does. On mobile it's the "Members"
@@ -672,6 +673,11 @@ door into Events.
   - **Matching is by overlap, not by start.** A range of Aug 2–4 keeps a stay that
     began on the 1st and an activity still running from the night before — most of
     what is on this map is a span, not a moment.
+  - **An empty result waits before it speaks.** Picking a range takes two taps,
+    and the first often lands on an empty day — announcing "nothing in this
+    range" between the taps reads as a refusal of something you're halfway
+    through doing. The card appears once the range has been left alone for a
+    moment. It disappears the instant the result stops being empty, always.
   - **Three kinds of nothing, told apart.** Nothing overlaps the selected days
     (the reader's doing — one tap undoes it, and the escape hatch brings hidden
     types back too) · nothing on the trip has a location yet · nothing has been

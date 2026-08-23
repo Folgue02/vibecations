@@ -291,11 +291,17 @@ class TripHome
   # The strip's grid-template-columns. Every day is an equal fraction; at the
   # dense density a fixed spacer track is inserted after each Sunday, which is
   # what lets the month rule below share this grid and line up exactly.
+  # `--cov-cell` is the per-density floor, set in CSS. Below it the tracks stop
+  # dividing the width and the strip scrolls instead: a 35-day trip that fits by
+  # squeezing every column to 13px is a texture, not something you can read a
+  # night off.
+  COVERAGE_TRACK = "minmax(var(--cov-cell), 1fr)".freeze
+
   def coverage_columns
-    return "repeat(#{coverage_days.size}, minmax(0, 1fr))" unless coverage_weeks?
+    return "repeat(#{coverage_days.size}, #{COVERAGE_TRACK})" unless coverage_weeks?
 
     coverage_days.each_with_object([]) do |day, tracks|
-      tracks << "minmax(0, 1fr)"
+      tracks << COVERAGE_TRACK
       tracks << COVERAGE_WEEK_GAP if week_break?(day)
     end.join(" ")
   end

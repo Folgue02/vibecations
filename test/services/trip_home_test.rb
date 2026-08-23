@@ -224,8 +224,10 @@ class TripHomeTest < ActiveSupport::TestCase
     assert_equal home.coverage_days.last.column + 1, months.last[:to]
   end
 
-  test "a roomy strip is a plain equal-column grid" do
-    assert_equal "repeat(8, minmax(0, 1fr))", build.coverage_columns
+  test "a roomy strip is a plain equal-column grid, with a floor to scroll past" do
+    # The floor is a CSS variable so each density can set its own; below it the
+    # columns stop dividing the width and the strip scrolls instead.
+    assert_equal "repeat(8, minmax(var(--cov-cell), 1fr))", build.coverage_columns
     assert_equal (1..8).to_a, build.coverage_days.map(&:column)
   end
 

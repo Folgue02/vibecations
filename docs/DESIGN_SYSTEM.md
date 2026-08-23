@@ -293,22 +293,32 @@ number (`.strip-num`) · payload · today's underbar on the floor.
 - **Month start = extra gap + accent hairline + chip.** A month change is *felt*
   as a break before it is *read* as a word, so the seam carries it and the chip
   only confirms. The proportional month rail below is the slow read.
-- **Numbers thin, they never all disappear.** At least one per week survives, via
-  `StripDay#anchor?` (the 1st, Mondays, today). A strip you can't count from is a
-  texture, not a diagnostic.
+- **Every column keeps its day number.** A strip you can't count from is a
+  texture, not a diagnostic. When there isn't room for all of a cell's identity,
+  the *weekday letter* is what goes, and only on the days that aren't anchors —
+  the 1st, Mondays, today (`StripDay#anchor?`).
 
 **Free to vary:** the payload (a dot row on the scrubber; two stacked tracks —
 night and activity — on the coverage strip) · cell width, gap and number size ·
-overflow (the scrubber scrolls, because you aim at it; the coverage strip
-compresses and thins, because you take it in whole) · the backing · what
-"selected" means · week-grouping gaps (coverage only).
+the backing · what "selected" means · week-grouping gaps (coverage only).
+
+**Both strips scroll past their floor.** The imported design had the coverage
+strip compress instead, on the reasoning that a diagnostic should be taken in
+whole — but at 35 days that meant 13px columns, and a night you cannot read is
+not a diagnostic either. The whole-trip summary above it ("17 nights uncovered ·
+30 days empty") carries the at-a-glance shape now. A scrolling coverage strip
+**opens on today** when the trip is running, because its left edge is the start of
+the trip, which is the least useful place to be mid-trip.
 
 **Both tracks are grids, not flex rows** (`.strip-track`, and `.cov-strip`). The
 month rail has to span exactly its own days, and it can only stay aligned while
 the strip scrolls if the days and the rail sit in the same columns.
 `grid-template-columns: repeat(N, minmax(floor, 1fr))` also does the density work
 in one line: tracks share the width on a short trip and stop shrinking on a long
-one. Without that floor a 35-day trip measured **8px** per cell.
+one. Without that floor a 35-day trip measured **8px** per cell on the scrubber
+and **13px** on the coverage strip. The coverage floor is a CSS variable
+(`--cov-cell`) so its three densities can each set their own; `TripHome#coverage_columns`
+interpolates it into the grid template.
 
 ## The map tab (`.map-*`)
 
