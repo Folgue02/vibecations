@@ -58,6 +58,10 @@
   --kind-place: #059669;
   --kind-activity: #d97706;
   --kind-stay: #4f46e5;
+  /* Travel joined the map and needed a fifth: cyan, far enough from both the
+     emerald place and the indigo stay to survive a dark theme, and the 🛬/🛫
+     emoji carry the distinction for anyone who can't rely on hue. */
+  --kind-travel: #0891b2;
   /* App header: the row's height and the header's total height (row + its 1px
      bottom border). Anything sticking to the underside of the header offsets by
      --app-header-h, so a change to either value moves both. */
@@ -2701,5 +2705,226 @@ input:checked + .vibe-chip {
     border-radius: 1rem;
     border: 1px solid var(--surface-border);
     background-color: color-mix(in oklab, var(--text) 3%, transparent);
+  }
+
+  /* ---- Map tab ------------------------------------------------------------
+     The map IS the page: no heading, no card, no padding. It fills the content
+     column and every control floats in a corner the map can spare, so the centre
+     — where the pins are — is never covered.
+
+     Full height is borrowed wholesale from the chat panel above: a *definite*
+     height on .trip-main (not min-height, or `flex: 1` down the chain never caps
+     anything) and dvh so mobile browser chrome doesn't cut it off. Unlike chat,
+     the bottom bar stays: you must be able to leave. */
+  .trip-main:has(> .trip-panels > .map-panel:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--app-header-h));
+    /* The column's bottom padding is clearance for the floating mobile tab bar.
+       A full-bleed map runs *under* the bar instead — the bar is translucent and
+       rounded, and a strip of dead background beneath the map reads as a bug. The
+       scrubber lifts itself clear of the bar on its own. */
+    padding-bottom: 0;
+  }
+  .trip-panels:has(> .map-panel:not([hidden])),
+  .map-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  /* Every other tab's panel is padded away from the column edges; the Map panel
+     escapes it so the map reaches them. This is why .trip-panels carries its
+     padding as a class rather than as utilities — a utility would outrank this. */
+  .trip-panels {
+    padding-inline: 1rem;
+    margin-top: 2rem;
+  }
+  @media (min-width: 640px) {
+    .trip-panels { padding-inline: 1.5rem; }
+  }
+  .trip-panels:has(> .map-panel:not([hidden])) {
+    padding-inline: 0;
+    margin-top: 0;
+  }
+  .map-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+  .map-stage > .map-canvas {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* The chrome layer. It covers the whole map so its children can be positioned
+     anywhere, which means it MUST NOT take the pointer — only the controls
+     inside it do. Getting this backwards makes the map undraggable. */
+  .map-chrome {
+    position: absolute;
+    inset: 0;
+    z-index: 1100;
+    pointer-events: none;
+  }
+  .map-chrome > * {
+    pointer-events: auto;
+  }
+
+  /* A floating control: the app's card language, thickened for legibility over
+     photography-grade map tiles. */
+  .map-float {
+    border-radius: 1rem;
+    background-color: color-mix(in oklab, var(--surface) 92%, transparent);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--surface-border);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+  }
+
+  .map-types {
+    position: absolute;
+    left: 0.75rem;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.3rem;
+    max-width: max-content;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .map-types::-webkit-scrollbar { display: none; }
+  .map-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--text);
+    background-color: color-mix(in oklab, var(--text) 6%, transparent);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .map-type-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+  .map-type-count {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  /* Off: a hollow ring in the type's own hue. Greying the chip out would destroy
+     the colour key at exactly the moment the pins are gone from the map. */
+  .map-type[aria-pressed="false"] {
+    background-color: transparent;
+    color: var(--muted);
+  }
+  .map-type[aria-pressed="false"] .map-type-dot {
+    background-color: transparent !important;
+    box-shadow: inset 0 0 0 1.5px var(--dot);
+  }
+  /* Below sm the labels go and the dot + count stay: those carry the colour key
+     and the density readout, and four labelled chips do not fit 390px. */
+  @media (max-width: 639.98px) {
+    .map-type-label { display: none; }
+  }
+
+  /* The day scrubber. Bottom-left on desktop; a full-width sheet on a phone,
+     lifted clear of the floating tab bar. */
+  .map-scrubber {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    width: 26rem;
+    max-width: calc(100% - 1.5rem);
+    padding: 0.75rem 0.85rem;
+  }
+  @media (max-width: 1023.98px) {
+    .map-scrubber {
+      left: 0.75rem;
+      right: 0.75rem;
+      width: auto;
+      max-width: none;
+      bottom: 5.5rem;
+    }
+  }
+  .map-days {
+    display: flex;
+    align-items: stretch;
+    gap: 0.2rem;
+  }
+  .map-day {
+    flex: 1 1 0;
+    min-width: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.3rem 0 0.25rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--surface-border);
+    background-color: var(--surface);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .map-day[aria-pressed="true"] {
+    border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+    background-color: color-mix(in oklab, var(--accent) 14%, transparent);
+    color: var(--accent);
+  }
+  /* Dots preview what overlaps each day, so the shape of the trip stays readable
+     before you filter. Outside the selection they dim rather than disappear. */
+  .map-day-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    height: 0.35rem;
+  }
+  .map-day-dot {
+    width: 0.24rem;
+    height: 0.24rem;
+    border-radius: 50%;
+  }
+  .map-day:not([aria-pressed="true"]) .map-day-dot { opacity: 0.35; }
+
+  /* The map runs under the floating tab bar, so its attribution — which we are
+     required to show — has to climb above it. */
+  @media (max-width: 1023.98px) {
+    .map-panel .leaflet-bottom.leaflet-right {
+      bottom: 5.25rem;
+    }
+  }
+
+  /* The three kinds of nothing. The map stays visible underneath — it is the
+     screen's identity — but dims so the card reads. */
+  .map-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1050;
+    background-color: color-mix(in oklab, var(--bg-base) 55%, transparent);
+    pointer-events: none;
+  }
+  .map-empty {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    z-index: 1150;
+    transform: translate(-50%, -50%);
+    width: 21rem;
+    max-width: calc(100% - 2rem);
+    padding: 1rem;
+    text-align: center;
   }
 }

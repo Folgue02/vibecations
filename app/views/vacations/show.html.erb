@@ -16,7 +16,7 @@
 <% nav_sections = if @vacation.preplan?
      [ ["dates", "Dates", :calendar], ["vision", "Vision", :bolt], ["finances", "Finances", :money], ["chat", "Chat", :chat] ]
    else
-     [ ["events", "Events", :calendar], ["stays", "Stays", :home], ["travel", "Travel", :plane], ["finances", "Finances", :money], ["chat", "Chat", :chat] ]
+     [ ["events", "Events", :calendar], ["stays", "Stays", :home], ["travel", "Travel", :plane], ["map", "Map", :map], ["finances", "Finances", :money], ["chat", "Chat", :chat] ]
    end %>
 <%# Arrival info per member for the roster; preplan trips have no travel tab. %>
 <% travel_by_user = (@travel_plans || []).index_by(&:user_id) %>
@@ -213,7 +213,10 @@
     <%# No vertical spacing between panels: exactly one is ever visible, and
         `space-y-*` would leave a dead margin under it (the utility keys off
         source order, not visibility). %>
-    <div class="trip-panels px-4 sm:px-6 mt-8">
+    <%# Padding lives in .trip-panels, not in utilities: the Map panel has to be able
+    to drop it to reach the edges, and a utility would outrank that rule
+    (UI_PATTERNS gotchas). %>
+    <div class="trip-panels">
     <%# ==================== Section panels ==================== %>
 
     <%# ---- Preplan panels: Dates & Vision ---- %>
@@ -228,21 +231,19 @@
 
     <% unless @vacation.preplan? %>
     <%# ---- Events panel ---- %>
-    <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" <%= trip_panel_hidden("events") %> data-controller="suggestion-filter disclosure-group view-switch">
+    <div data-tabs-target="panel" data-tab-name="events" class="space-y-4" <%= trip_panel_hidden("events") %> data-controller="suggestion-filter disclosure-group">
       <%= trip_panel_heading("events") %>
-      <%# Row 1: List/Map toggle + itinerary summary. %>
+      <%# Row 1: the door to the Map tab + itinerary summary. The map used to be a
+          List/Map toggle here; it is its own tab now, and one map is better than
+          two. This link is where people ask "where is this?" — while reading the
+          itinerary — which is why it stays even though Map has a nav row. %>
       <div class="flex items-center gap-3">
-        <div class="segmented">
-          <button type="button" class="segmented-btn active inline-flex items-center gap-1.5" data-view-switch-target="btn" data-view-name="list" data-action="view-switch#select">
-            <%= icon(:list, classes: "h-4 w-4") %> List
-          </button>
-          <button type="button" class="segmented-btn inline-flex items-center gap-1.5" data-view-switch-target="btn" data-view-name="map" data-action="view-switch#select">
-            <%= icon(:pin, classes: "h-4 w-4") %> Map
-          </button>
-        </div>
+        <%= trip_tab_link_to @vacation, "map", class: "btn btn-muted btn-sm" do %>
+          <%= icon(:map, classes: "h-4 w-4") %> View on map
+        <% end %>
         <div class="flex-1"></div>
         <% if @events.any? %>
-          <span class="text-xs font-semibold text-app-muted" data-view-switch-target="listonly">
+          <span class="text-xs font-semibold text-app-muted">
             <% days = @vacation.length_in_days %><% if days %><%= pluralize(days, "day") %> · <% end %><%= pluralize(@events.count, "item") %>
           </span>
         <% end %>
@@ -253,7 +254,7 @@
           *missing* — the two read as one thing. List view only: it is a picture
           of the timeline, not of the map. %>
       <% if @trip_home.coverage_strip? %>
-        <div class="app-card p-4 space-y-3" data-view-switch-target="listonly" data-events-coverage>
+        <div class="app-card p-4 space-y-3" data-events-coverage>
           <div class="flex items-baseline justify-between gap-3">
             <span class="caps-label">Coverage</span>
             <span class="text-xs text-app-muted shrink-0">
@@ -271,12 +272,8 @@
         </div>
       <% end %>
 
-      <% located_events = @events.select(&:located?) %>
-      <% located_stays = @stays.select(&:located?) %>
-      <% has_located = located_events.any? || located_stays.any? %>
-
-      <%# Row 2 (List view): itinerary controls, in a bordered strip. Hidden on Map. %>
-      <div class="toolbar" data-view-switch-target="listonly">
+      <%# Row 2: itinerary controls, in a bordered strip. %>
+      <div class="toolbar">
         <% if @events.any? %>
           <span class="flex items-center gap-2">
             <button type="button" aria-label="Collapse all days" title="Collapse all days"
@@ -303,20 +300,9 @@
         <% end %>
       </div>
 
-      <%# Row 2 (Map view): the pin legend, in the same bordered strip. %>
-      <% if has_located %>
-        <div class="toolbar" data-view-switch-target="maponly" hidden>
-          <% [ ["var(--kind-place)", "Places"], ["var(--kind-activity)", "Activities"], ["var(--kind-stay)", "Stays"] ].each do |color, label| %>
-            <span class="flex items-center gap-1.5 text-xs font-semibold text-app-muted">
-              <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background: <%= color %>"></span> <%= label %>
-            </span>
-          <% end %>
-        </div>
-      <% end %>
-
       <%# List view: the day-by-day timeline. Places expand inline into segments;
           loose activities sit among them as ordinary cards. %>
-      <div data-view-switch-target="view" data-view-name="list">
+      <div>
         <% if @events.empty? %>
           <p class="text-app-muted">Nothing planned yet<%= can_add_content ? (can_manage_events ? ". Add a place (a segment of the trip) or an activity." : ". Suggest a place or activity for the guides to approve.") : "." %></p>
         <% else %>
@@ -327,15 +313,6 @@
         <% end %>
       </div>
 
-      <%# Map view: every located event + stay plotted (folded in from the old Map tab). %>
-      <div data-view-switch-target="view" data-view-name="map" hidden>
-        <% if has_located %>
-          <% markers = located_events.map { |e| event_map_marker(e) } + located_stays.map { |s| stay_map_marker(s) } %>
-          <%= render "maps/map", markers: markers, class: "h-[32rem]" %>
-        <% else %>
-          <p class="text-app-muted">No locations pinned yet. Add a place, activity, or stay with a location and it'll show up here.</p>
-        <% end %>
-      </div>
     </div><%# /events panel %>
 
     <%# ---- Stays panel ---- %>
@@ -399,7 +376,13 @@
       <%= trip_panel_heading("finances") %>
       <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
     </div>
+
+    <%# ---- Map panel: the map IS the page (see docs/MAP_TAB_PLAN.md) ---- %>
+    <div data-tabs-target="panel" data-tab-name="map" class="map-panel" <%= trip_panel_hidden("map") %>>
+      <%= render "vacations/map_panel", vacation: @vacation, home: @trip_home %>
+    </div>
     <% end %>
+
 
     <%# ---- Chat panel ---- %>
     <div data-tabs-target="panel" data-tab-name="chat" class="chat-panel space-y-4" <%= trip_panel_hidden("chat") %>>
@@ -502,7 +485,10 @@
               <h3 class="font-display text-lg font-bold">More</h3>
               <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close"><%= icon(:x, classes: "h-5 w-5") %></button>
             </div>
-            <% more_items = @vacation.preplan? ? [] : [ ["finances", "Finances", :money] ] %>
+            <%# Map lives here rather than in a bottom-bar slot: a deliberate call
+                (see docs/MAP_TAB_PLAN.md), with Events' "View on map" as its
+                other door. %>
+            <% more_items = @vacation.preplan? ? [] : [ ["map", "Map", :map], ["finances", "Finances", :money] ] %>
             <% more_items.each do |name, label, ic| %>
               <button type="button" class="section-link w-full<%= trip_tab_active_class(name) %>" data-tabs-target="tab" data-tab-name="<%= name %>" data-action="tabs#select dialog#close">
                 <%= icon(ic, classes: "h-5 w-5 shrink-0") %> <span class="flex-1 text-left"><%= label %></span>

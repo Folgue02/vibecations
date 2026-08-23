@@ -36,6 +36,13 @@ class TripHome
   # time is theirs to give (see TravelPlan).
   Move = Struct.new(:user, :kind, :on, :at, keyword_init: true)
 
+  # One thing the Map tab can draw: what it is, where, and **the window of time it
+  # occupies**. The map filters by overlap, so every kind has to be reduced to one
+  # honest interval — see #map_points, which is the only place that reduction
+  # happens. `subject` is the record itself, so callers can build their own links
+  # and marker payloads without a second lookup.
+  MapPoint = Struct.new(:subject, :kind, :name, :from, :to, :lat, :lng, keyword_init: true)
+
   attr_reader :vacation, :user, :events, :stays, :pledges, :warnings, :travel_plans,
               :date_proposals, :visions, :participants, :memberships, :today, :now
 
@@ -592,7 +599,62 @@ class TripHome
     (finish - start).to_i + 1
   end
 
+  # Everything the Map tab can plot or list, each reduced to one interval so the
+  # date filter can ask a single question of all four kinds: does this overlap the
+  # range? Points with no coordinates are **included** — the list admits them as
+  # "in range, but nowhere to draw", which is the difference between a filter you
+  # trust and one that quietly loses things.
+  #
+  # An activity's end comes from #event_end, the same rule Home uses. That rule is
+  # contextual (an open-ended activity runs until the next one starts), so reusing
+  # it is what keeps the map from disagreeing with the itinerary it describes.
+  def map_points
+    @map_points ||= [ *event_points, *stay_points, *travel_points ]
+  end
+
   private
+
+  # Places and activities both reduce through #event_end — a place is simply an
+  # all-day event, and that rule already knows it. One path, so the map cannot
+  # disagree with the itinerary about when something is happening.
+  def event_points
+    events.select { |e| e.confirmed? && e.starts_at.present? }.map do |event|
+      MapPoint.new(subject: event, kind: event.place? ? :place : :activity, name: event.name,
+                   from: event.starts_at, to: event_end(event) || event.starts_at,
+                   lat: event.latitude, lng: event.longitude)
+    end
+  end
+
+  def stay_points
+    stays.select { |s| s.confirmed? && s.start_date.present? }.map do |stay|
+      MapPoint.new(subject: stay, kind: :stay, name: stay.name,
+                   from: stay.start_date.beginning_of_day,
+                   to: (stay.end_date || stay.start_date).end_of_day,
+                   lat: stay.latitude, lng: stay.longitude)
+    end
+  end
+
+  # A leg is a moment, not a span. With no time given it sits at midnight — the
+  # same assumption the filter's own time fields default to.
+  def travel_points
+    travel_plans.flat_map do |plan|
+      %i[arrival departure].filter_map do |leg|
+        on = plan.public_send(:"#{leg}_on")
+        next if on.blank?
+
+        at = plan.public_send(:"#{leg}_time")
+        moment = at ? on.in_time_zone.change(hour: at.hour, min: at.min) : on.beginning_of_day
+        MapPoint.new(subject: plan, kind: leg, name: travel_point_name(plan, leg),
+                     from: moment, to: moment,
+                     lat: plan.public_send(:"#{leg}_latitude"),
+                     lng: plan.public_send(:"#{leg}_longitude"))
+      end
+    end
+  end
+
+  def travel_point_name(plan, leg)
+    "#{plan.user.display_name} #{leg == :arrival ? 'arrives' : 'leaves'}"
+  end
 
   # The trip's inclusive day range, or nil when it can't be known (no end date).
   def dated_range

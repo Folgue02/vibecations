@@ -13,7 +13,13 @@ export default class extends Controller {
     tileUrl: String,
     attribution: String,
     markers: { type: Array, default: [] },
-    zoom: { type: Number, default: 14 }
+    zoom: { type: Number, default: 14 },
+    // The Map tab floats its type chips in the top-left, where Leaflet puts the
+    // zoom control by default — so that map moves it rather than stacking them.
+    zoomPosition: { type: String, default: "topleft" },
+    // A full-page map feels dead without it; a small map inside a card should not
+    // eat the page's scroll.
+    scrollZoom: { type: Boolean, default: false }
   }
 
   connect() {
@@ -24,14 +30,21 @@ export default class extends Controller {
       this.element.innerHTML = ""
     }
 
-    this.map = L.map(this.element, { scrollWheelZoom: false })
+    this.map = L.map(this.element, {
+      scrollWheelZoom: this.scrollZoomValue,
+      zoomControl: false
+    })
+    L.control.zoom({ position: this.zoomPositionValue }).addTo(this.map)
     L.tileLayer(this.tileUrlValue, { attribution: this.attributionValue, maxZoom: 19 }).addTo(this.map)
 
     this.latlngs = []
+    // Kept parallel to markersValue so #showOnly can address them by index.
+    this.markers = []
     for (const point of this.markersValue) {
       const marker = L.marker([point.lat, point.lng], { icon: this.buildIcon(point) }).addTo(this.map)
       if (point.label) marker.bindPopup(this.popupHtml(point))
       this.latlngs.push([point.lat, point.lng])
+      this.markers.push(marker)
     }
 
     // A safe initial view for any container size; the real framing happens in
@@ -56,6 +69,20 @@ export default class extends Controller {
       this.map.fitBounds(this.latlngs, { padding: [30, 30], maxZoom: 15 })
       this.fitted = true
     }
+  }
+
+  // Public API for the Map tab's filter: `keep` is a Set of indices into
+  // markersValue. Adds and removes layers rather than rebuilding them, and does
+  // NOT re-fit the view — the map jumping under you every time you nudge the day
+  // range is worse than a pin being off screen.
+  showOnly(keep) {
+    if (!this.map) return
+    this.markers.forEach((marker, index) => {
+      const wanted = keep.has(index)
+      const shown = this.map.hasLayer(marker)
+      if (wanted && !shown) marker.addTo(this.map)
+      else if (!wanted && shown) this.map.removeLayer(marker)
+    })
   }
 
   buildIcon(point) {

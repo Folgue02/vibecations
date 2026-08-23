@@ -17,4 +17,26 @@ class MapsHelperTest < ActionView::TestCase
     assert_empty directions_urls(nil, 12.5)
     assert_empty directions_urls(41.9, nil)
   end
+  # ---- The Map tab's intervals -------------------------------------------
+
+  test "an end-of-day boundary does not spill into the next day" do
+    day = Time.zone.parse("2026-08-04 00:00")
+
+    # `(t.to_f * 1000)` cannot hold 23:59:59.999999999 at epoch magnitude — it
+    # rounds up to the next whole second, i.e. midnight the next day, and every
+    # span leaked a day forward. One millisecond decides whether a place that ends
+    # on the 4th shows up in a filter on the 5th.
+    assert_equal map_millis(day.end_of_day) + 1, map_millis(day.tomorrow.beginning_of_day)
+    assert_equal 999, map_millis(day.end_of_day) % 1000
+  end
+
+  test "the scrubber's days tile the trip without gaps or overlaps" do
+    vacation = vacations(:beach)
+    days = trip_map_days(vacation, [])
+
+    assert_equal (vacation.end_date - vacation.start_date).to_i + 1, days.size
+    days.each_cons(2) do |a, b|
+      assert_equal a[:to] + 1, b[:from], "#{a[:label]} must hand straight over to #{b[:label]}"
+    end
+  end
 end

@@ -1,10 +1,13 @@
 <%# A Leaflet map. Locals: markers (array of marker hashes from MapsHelper),
-    optional class (container sizing) and zoom. Leaflet's CSS is vendored and
-    loaded app-wide via the :app stylesheet bundle. %>
+    optional class (container sizing), zoom, data (extra attributes — the Map tab
+    uses it to make this element a target of its filter controller) and frame
+    (false drops the card border/radius, for a map that IS the page).
+    Leaflet's CSS is vendored and loaded app-wide via the :app stylesheet bundle. %>
 <div data-controller="map"
+     <%= tag.attributes(data: local_assigns.fetch(:data, {})) if local_assigns[:data].present? %>
      data-map-tile-url-value="<%= map_tile_url %>"
      data-map-attribution-value="<%= map_attribution %>"
      data-map-markers-value="<%= markers.to_json %>"
      <%= local_assigns[:zoom] ? "data-map-zoom-value=#{zoom}".html_safe : "" %>
-     class="<%= local_assigns.fetch(:class, "h-80") %> w-full rounded-xl border overflow-hidden"
+     class="<%= local_assigns.fetch(:class, "h-80") %> w-full overflow-hidden<%= " rounded-xl border" if local_assigns.fetch(:frame, true) %>"
      style="border-color: var(--surface-border);"></div>

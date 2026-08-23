@@ -193,6 +193,32 @@ is why `respond_saved` morph-refreshes the page.
   Pass a block for custom inputs (selects, autocomplete).
 - `float_box("Label", for_id: "code")` — inputs built with tag helpers.
 
+## A Float cannot hold end-of-day
+
+`Time#end_of_day` is `23:59:59.999999999`. Converting it with
+`(time.to_f * 1000)` **rounds up to the next whole second** — a double has nowhere
+near the precision to hold nine decimal places at epoch magnitude — so the value
+lands on **midnight the following day**.
+
+The Map tab filters by overlap against epoch milliseconds, and this made every
+span leak a day forward: a place ending on Aug 4 still appeared in a filter for
+Aug 5. `.floor` does not save you, because the rounding happens in `to_f`, before
+you ever see it. Use integer arithmetic:
+
+```ruby
+def map_millis(time)
+  time.to_i * 1000 + (time.usec / 1000)   # to_i truncates, usec is exact
+end
+```
+
+The symptom is subtle — everything looks *nearly* right, and only a boundary case
+disagrees. If a date filter is off by exactly one day at the edges, suspect this
+before you suspect the filter. `test/helpers/maps_helper_test.rb` pins it.
+
+**The general rule:** send the browser epoch integers the server computed, and let
+it do arithmetic on them. Never parse or build dates client-side — that is also
+what put the chat day dividers a day out (see below).
+
 ## Absent is not an answer
 
 A blank field can mean two different things — "hasn't replied" and "replied, and

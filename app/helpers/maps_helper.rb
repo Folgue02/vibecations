@@ -12,6 +12,44 @@ module MapsHelper
       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   end
 
+  # The Map tab's vocabulary: one entry per kind of thing that can be plotted.
+  # `group` is what the type filter toggles — arrivals and departures are one
+  # "Travel" chip, because nobody wants to hide landings but keep take-offs.
+  #
+  # The colours are the sanctioned theme-neutral exception (DESIGN_SYSTEM): they
+  # must match the --kind-* tokens the legend and the event watermark read, since
+  # a Leaflet pin cannot take a CSS variable.
+  MAP_KINDS = {
+    place: { group: "place", color: "#059669", emoji: "\u{1F3F3}\u{FE0F}", word: "place" },
+    activity: { group: "activity", color: "#d97706", emoji: nil, word: "activity" },
+    stay: { group: "stay", color: "#4f46e5", emoji: "\u{1F6CF}\u{FE0F}", word: "stay" },
+    arrival: { group: "travel", color: "#0891b2", emoji: "\u{1F6EC}", word: "arrival" },
+    departure: { group: "travel", color: "#0891b2", emoji: "\u{1F6EB}", word: "departure" }
+  }.freeze
+
+  # The four filter chips, in display order. Kept here beside MAP_KINDS so a new
+  # kind cannot be added without deciding which chip owns it.
+  MAP_GROUPS = [
+    { key: "place", label: "Places", color: "#059669" },
+    { key: "activity", label: "Activities", color: "#d97706" },
+    { key: "stay", label: "Stays", color: "#4f46e5" },
+    { key: "travel", label: "Travel", color: "#0891b2" }
+  ].freeze
+
+  # A TripHome::MapPoint as the marker payload the map controller consumes. The
+  # interval travels as **epoch milliseconds** so the filter is integer comparison
+  # in the browser — it asks one question of all four kinds, "does [from, to]
+  # overlap the selected window?", and never parses a date.
+  def trip_map_marker(point)
+    kind = MAP_KINDS.fetch(point.kind)
+    { lat: point.lat, lng: point.lng, label: point.name, kind: point.kind.to_s,
+      group: kind[:group], word: kind[:word], color: kind[:color],
+      emoji: map_point_emoji(point, kind), sub: map_point_subtitle(point),
+      url: map_point_url(point),
+      from: map_millis(point.from), to: map_millis(point.to),
+      directions: marker_directions(point.lat, point.lng) }
+  end
+
   # Marker payloads for the map controller. Colour + emoji follow the card's
   # kind cues (green place, amber activity, indigo stay).
   def event_map_marker(event)
@@ -34,6 +72,65 @@ module MapsHelper
   def stay_map_marker(stay)
     { lat: stay.latitude, lng: stay.longitude, label: stay.name, url: stay_path(stay),
       color: "#4f46e5", emoji: "🛏️", directions: marker_directions(stay.latitude, stay.longitude) }
+  end
+
+  # The scrubber's cells: one per day of the trip, each carrying its own epoch
+  # boundaries and up to three dots for the kinds that overlap it.
+  #
+  # The boundaries are computed **here**, not in the browser. The client only ever
+  # adds a minute offset to a number it was given — no client-side date parsing,
+  # which is exactly how the chat day dividers once ended up a day out (see
+  # UI_PATTERNS gotchas).
+  # Epoch milliseconds, computed with integers.
+  #
+  # NOT `(time.to_f * 1000)`: `end_of_day` is 23:59:59.999999999, and a Float has
+  # nowhere near the precision to hold that at epoch magnitude — it rounds to the
+  # next whole second, i.e. **midnight the following day**. Every span then leaked
+  # a day forward, and a filter on Aug 5 still showed a place that ended on the
+  # 4th. Measured, not guessed: the marker came back `to=2026-08-05T00:00:00Z`.
+  def map_millis(time)
+    time.to_i * 1000 + (time.usec / 1000)
+  end
+
+  def trip_map_days(vacation, points)
+    return [] if vacation.start_date.blank? || vacation.end_date.blank?
+
+    (vacation.start_date..vacation.end_date).map do |day|
+      from = day.beginning_of_day
+      to = day.end_of_day
+      overlapping = points.select { |p| p.from <= to && p.to >= from }
+      { date: day, label: day.strftime("%b %-d"), number: day.day,
+        from: map_millis(from), to: map_millis(to),
+        dots: overlapping.map { |p| MAP_KINDS.fetch(p.kind)[:group] }.uniq.first(3) }
+    end
+  end
+
+  # An activity keeps whatever emoji its author gave it; the other kinds have one
+  # each, since there is nothing to personalise.
+  def map_point_emoji(point, kind)
+    return point.subject.display_emoji if point.kind == :activity
+
+    kind[:emoji]
+  end
+
+  def map_point_url(point)
+    case point.kind
+    when :place, :activity then event_path(point.subject)
+    when :stay then stay_path(point.subject)
+    else vacation_path(point.subject.vacation, tab: "travel")
+    end
+  end
+
+  # The one line under a name in the popup and the list: when this thing is, in
+  # the terms its own kind is measured in.
+  def map_point_subtitle(point)
+    day = point.from.to_date
+    case point.kind
+    when :place then "#{day.strftime('%b %-d')} – #{point.to.to_date.strftime('%b %-d')} · place"
+    when :stay then "#{day.strftime('%b %-d')} – #{point.to.to_date.strftime('%b %-d')} · #{pluralize(point.subject.nights, 'night')}"
+    when :activity then point.subject.all_day? ? "#{day.strftime('%b %-d')} · all day" : "#{day.strftime('%b %-d')} · #{point.from.strftime('%H:%M')}"
+    else "#{day.strftime('%b %-d')} · #{point.from.strftime('%H:%M')}"
+    end
   end
 
   # The directions chips (same partial the cards use) as an HTML string, for

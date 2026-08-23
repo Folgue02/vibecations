@@ -1,0 +1,94 @@
+<%# The Map tab. The map *is* the page — no heading, no card, no padding — and
+    every control floats in a corner the map can spare, so the centre where the
+    pins are is never covered. Locals: vacation, home (a TripHome). %>
+<% points = home.map_points %>
+<% plotted = points.select { |p| p.lat.present? && p.lng.present? } %>
+<% markers = plotted.map { |p| trip_map_marker(p) } %>
+<% days = trip_map_days(vacation, plotted) %>
+
+<div class="map-stage" data-controller="map-filter"
+     data-map-filter-groups-value="<%= MapsHelper::MAP_GROUPS.map { |g| g[:key] }.to_json %>">
+  <%= render "maps/map", markers: markers, class: "map-canvas", frame: false,
+        data: { "map-filter-target": "canvas", "map-zoom-position-value": "topright",
+                "map-scroll-zoom-value": "true" } %>
+
+  <div class="map-chrome">
+    <%# The legend and the type filter are the same four rows of information, so
+        they are one control: the dot is the colour key, the count is a density
+        readout for the current range, and tapping turns the type off. %>
+    <div class="map-types map-float" role="group" aria-label="Filter by type">
+      <% MapsHelper::MAP_GROUPS.each do |group| %>
+        <button type="button" class="map-type" aria-pressed="true"
+                style="--dot: <%= group[:color] %>"
+                data-map-filter-target="type" data-group="<%= group[:key] %>"
+                data-action="map-filter#toggleType">
+          <span class="map-type-dot" style="background: <%= group[:color] %>"></span>
+          <span class="map-type-label"><%= group[:label] %></span>
+          <span class="map-type-count" data-map-filter-target="count">0</span>
+        </button>
+      <% end %>
+    </div>
+
+    <% if days.any? %>
+      <%# One cell per day of the trip. A 3–10 day trip is a small ordered set, so
+          the control *is* those days rather than a way of typing them: a tap
+          outside the range moves the nearer end, a tap inside collapses to that
+          day. Two taps reach any range, with no keyboard and no modal. %>
+      <div class="map-scrubber map-float">
+        <div class="flex items-baseline gap-2 mb-2">
+          <p class="text-sm font-bold min-w-0 truncate" data-map-filter-target="rangeLabel"></p>
+          <span class="text-xs text-app-muted shrink-0" data-map-filter-target="shown"></span>
+          <span class="flex-1"></span>
+          <button type="button" class="btn btn-ghost btn-sm shrink-0"
+                  data-map-filter-target="reset" data-action="map-filter#showWholeTrip">
+            Whole trip
+          </button>
+        </div>
+        <div class="map-days">
+          <% days.each_with_index do |day, index| %>
+            <button type="button" class="map-day" aria-pressed="true"
+                    data-map-filter-target="day" data-index="<%= index %>"
+                    data-from="<%= day[:from] %>" data-to="<%= day[:to] %>"
+                    data-label="<%= day[:label] %>"
+                    data-action="map-filter#pickDay"
+                    aria-label="<%= day[:label] %>">
+              <span><%= day[:number] %></span>
+              <span class="map-day-dots">
+                <% day[:dots].each do |kind| %>
+                  <span class="map-day-dot" style="background: var(--kind-<%= kind %>)"></span>
+                <% end %>
+              </span>
+            </button>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <%# Three kinds of nothing, and they need different verbs: an over-narrow
+        filter is the reader's doing and undone in one tap; a trip where nothing
+        has a location is the trip's own state. The map stays underneath either
+        way — it is the screen's identity. %>
+    <div class="map-veil" data-map-filter-target="veil" hidden></div>
+    <div class="map-empty map-float" data-map-filter-target="empty" hidden>
+      <% if plotted.empty? %>
+        <p class="font-semibold"><%= points.any? ? "Nothing here has a location yet" : "Nothing to put on the map yet" %></p>
+        <p class="text-sm text-app-muted mt-1">
+          <% if points.any? %>
+            Places, activities, stays and travel all appear here the moment one of them gets an address.
+          <% else %>
+            Add a place, an activity or a stay and it'll show up here.
+          <% end %>
+        </p>
+        <%= trip_tab_link_to vacation, "events", class: "btn btn-primary btn-sm mt-3" do %>
+          <%= icon(:calendar) %> Open Events
+        <% end %>
+      <% else %>
+        <p class="font-semibold" data-map-filter-target="emptyTitle"></p>
+        <p class="text-sm text-app-muted mt-1" data-map-filter-target="emptyBody"></p>
+        <button type="button" class="btn btn-primary btn-sm mt-3" data-action="map-filter#showEverything">
+          Show the whole trip
+        </button>
+      <% end %>
+    </div>
+  </div>
+</div>

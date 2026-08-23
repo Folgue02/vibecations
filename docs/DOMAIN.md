@@ -636,10 +636,38 @@ door into Events.
   **`/geocode` proxy**. Tests use a network-free stub. This is **independent of the
   map tiles** (still MapTiler) — the geocoder and the tile source are separate.
 - Anything with coordinates shows a **map** behind the location line of its
-  detail sheet, and the vacation page has a **Map tab** plotting every located
-  event and stay — colour-coded (green place, amber activity, indigo stay), each
-  pin linking to its detail sheet. Maps render with **Leaflet**; the tile provider is centralised
-  in one helper (also swappable).
+  detail sheet. Maps render with **Leaflet**; the tile provider is centralised in
+  one helper (also swappable).
+- A planned trip has a **Map tab**, and there the **map is the page** — no
+  heading, no card, no padding. It fills the content column and every control
+  floats in a corner the map can spare, so the centre where the pins are is never
+  covered. Preplan trips have no events or stays, so they have no Map tab.
+  - **Four kinds are plotted**, colour-coded to the `--kind-*` tokens the pins
+    must match: **places** (green), **activities** (amber), **stays** (indigo) and
+    **travel legs** (cyan, 🛬/🛫). Each pin's popup names it and links to its
+    detail sheet, with turn-by-turn directions.
+  - **The legend *is* the type filter.** One control per kind: the dot is the
+    colour key, the count says how many overlap the current date range, and
+    tapping turns the kind off. Off is a **hollow ring in the same hue** — greying
+    it out would destroy the colour key exactly when the pins are gone. Arrivals
+    and departures share one "Travel" chip. Below `sm` the labels drop and the dot
+    and count remain.
+  - **The date range is a day scrubber** — one cell per day of the trip, each
+    showing up to three dots for the kinds that overlap it. A tap **outside** the
+    range moves the nearer end to that day; a tap **inside** collapses the range
+    to that day alone. So two taps reach any range, and "Whole trip" resets.
+  - **Matching is by overlap, not by start.** A range of Aug 2–4 keeps a stay that
+    began on the 1st and an activity still running from the night before — most of
+    what is on this map is a span, not a moment.
+  - **Three kinds of nothing, told apart.** Nothing overlaps the selected days
+    (the reader's doing — one tap undoes it, and the escape hatch brings hidden
+    types back too) · nothing on the trip has a location yet · nothing has been
+    added yet. The map stays visible underneath, dimmed: it is the screen's
+    identity.
+- **Events links to the map rather than carrying one.** It used to hold a
+  List/Map toggle; the map is its own tab now, and one map is better than two. The
+  link stays because "where is this?" is a question people ask while reading the
+  itinerary.
 - Any location with coordinates (events, stays, and both travel-plan legs) offers
   turn-by-turn **directions** to the coordinates in **Google Maps / Apple Maps /
   Waze** (`MapsHelper#directions_urls`). These surface two ways:

@@ -45,7 +45,7 @@ module VacationsHelper
   TRIP_TAB_LABELS = {
     "home" => "Home", "events" => "Events", "stays" => "Stays", "travel" => "Travel",
     "finances" => "Finances", "chat" => "Chat", "dates" => "Dates", "vision" => "Vision",
-    "members" => "Members"
+    "members" => "Members", "map" => "Map"
   }.freeze
 
   # A panel's heading may be longer than its nav row: the sidebar and the mobile

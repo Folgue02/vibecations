@@ -54,7 +54,11 @@ Decisions already made. Don't relitigate them without a reason:
   `height: auto` can't be transitioned). Anything that changes many elements at
   once is instant. Everything respects `prefers-reduced-motion`.
 - **Forms** are **floating-label** fields inside **modals / bottom-sheets**.
-- **Map** is a List/Map toggle inside Events, not its own section.
+- **Map** is its own section, and there the map *is* the page: full-bleed, with
+  every control floating over it. (It was a List/Map toggle inside Events until
+  the `Trip Map` design pass — see docs/MAP_TAB_PLAN.md.) On phones it lives in
+  the **More** sheet rather than taking a bottom-bar slot, a deliberate call
+  against the designer's advice; Events' "View on map" link is its other door.
 
 ## The styling contract
 
@@ -264,6 +268,29 @@ has to survive not having a journey on it:
 The two ways of being empty must never look alike: `.tp-none` is an *answer* and
 `.tp-blank` is *silence*. The distinction is carried by **border style and font
 style**, not hue, so it survives all seven themes.
+
+## The map tab (`.map-*`)
+
+Chrome floating over a full-bleed map is a pattern the app has nowhere else, so
+its rules live here:
+
+| Class | What it is |
+|---|---|
+| `.map-panel` / `.map-stage` / `.map-canvas` | The full-height panel, its positioning context, and the Leaflet element filling it. Height is borrowed wholesale from the chat panel — a *definite* `height` on `.trip-main`, `dvh` not `vh`. Unlike chat, the bottom bar stays: you must be able to leave. |
+| `.map-chrome` | The overlay layer. It covers the whole map, so it **must not take the pointer** — `pointer-events: none` on the layer, `auto` on its children. Getting this backwards makes the map undraggable. |
+| `.map-float` | A floating control: the app's card language, thickened (more blur, stronger shadow) to stay legible over map tiles. |
+| `.map-types` / `.map-type` | The merged legend-and-filter. `aria-pressed="false"` hollows the dot rather than greying the chip. |
+| `.map-scrubber` / `.map-days` / `.map-day` | The day cells. On phones the scrubber lifts clear of the floating tab bar. |
+| `.map-veil` / `.map-empty` | The dim + card for the three empty states. |
+
+Two things that are easy to get wrong here:
+
+- **`.trip-panels` carries its padding as a class, not as utilities**, so the Map
+  panel can drop it and reach the column edges. A utility would outrank that rule
+  (see the UI_PATTERNS gotcha).
+- **Leaflet's zoom control is moved to the top-right** on this map only
+  (`data-map-zoom-position-value`), because the type chips own the top-left corner
+  where Leaflet puts it by default.
 
 ## Deliberate inconsistencies
 

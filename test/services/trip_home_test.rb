@@ -568,6 +568,73 @@ class TripHomeTest < ActiveSupport::TestCase
                  "TripHome asked #{queries} questions of the database it should have derived."
   end
 
+  # ---- Map points: one honest interval per kind --------------------------
+
+  test "a place spans its whole last day, not the instant it starts" do
+    place = @vacation.events.create!(name: "Lisbon", kind: :place, status: :confirmed,
+                                     created_by: @alice, all_day: true,
+                                     starts_at: @vacation.start_date, ends_at: @vacation.start_date + 2)
+    point = build.map_points.find { |pt| pt.subject == place }
+
+    assert_equal :place, point.kind
+    assert_equal @vacation.start_date.beginning_of_day, point.from
+    # Ending at midnight would drop the place from a filter on its final day.
+    assert_equal (@vacation.start_date + 2).end_of_day, point.to
+  end
+
+  test "an activity's end is the same rule Home already uses" do
+    day = @vacation.start_date
+    early = activity("Snorkeling", day, "10:00", nil)
+    @vacation.events.create!(name: "Dinner", kind: :activity, status: :confirmed,
+                             created_by: @alice, starts_at: Time.zone.parse("#{day} 13:00"))
+    point = build.map_points.find { |pt| pt.subject == early }
+
+    # Open-ended, so it runs until the next thing starts — if the map invented its
+    # own rule it would disagree with the itinerary it is describing.
+    assert_equal Time.zone.parse("#{day} 13:00"), point.to
+  end
+
+  test "a stay covers every night it is booked for" do
+    stay = @vacation.stays.create!(name: "Villa", start_date: @vacation.start_date,
+                                   end_date: @vacation.start_date + 3, created_by: @alice, price: 400)
+    point = build.map_points.find { |pt| pt.subject == stay }
+
+    assert_equal :stay, point.kind
+    assert_equal @vacation.start_date.beginning_of_day, point.from
+    assert_equal (@vacation.start_date + 3).end_of_day, point.to
+  end
+
+  test "a travel leg is a moment, and midnight when no time was given" do
+    @vacation.travel_plans.create!(user: @bob, arrival_on: @vacation.start_date, arrival_time: "14:20",
+                                   departure_on: @vacation.end_date)
+    points = build.map_points.select { |pt| [ :arrival, :departure ].include?(pt.kind) }
+    arrival = points.find { |pt| pt.kind == :arrival }
+    departure = points.find { |pt| pt.kind == :departure }
+
+    assert_equal arrival.from, arrival.to, "a leg has no duration"
+    assert_equal 14, arrival.from.hour
+    assert_equal 20, arrival.from.min
+    assert_equal @vacation.end_date.beginning_of_day, departure.from
+    assert_match(/leaves/, departure.name)
+  end
+
+  test "points with no coordinates are kept, not dropped" do
+    @vacation.stays.create!(name: "Somewhere unpinned", start_date: @vacation.start_date,
+                            end_date: @vacation.start_date + 1, created_by: @alice, price: 100)
+    point = build.map_points.find { |pt| pt.name == "Somewhere unpinned" }
+
+    # The list admits them as "in range, nowhere to draw" — silently losing them
+    # is how a filter stops being trusted.
+    assert_not_nil point
+    assert_nil point.lat
+  end
+
+  test "a suggested item is not on the map" do
+    @vacation.stays.create!(name: "Maybe", start_date: @vacation.start_date, status: :suggested,
+                            end_date: @vacation.start_date + 1, created_by: @alice, price: 100)
+    assert_nil build.map_points.find { |pt| pt.name == "Maybe" }
+  end
+
   private
 
   # Built the way the controller builds it: from collections that are already

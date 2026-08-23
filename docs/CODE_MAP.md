@@ -181,6 +181,14 @@ included).
 
 ## Front-end layout
 
+- **`TripHome#map_points`** is the one place the Map tab's intervals are derived.
+  Every kind is reduced to one `[from, to]` window so the date filter can ask a
+  single question of all four. It lives here, not in a map service, because an
+  activity's end comes from `event_end` — the same contextual rule Home uses — and
+  a second copy of that rule would let the map disagree with the itinerary.
+  `MapsHelper#trip_map_marker` / `#trip_map_days` turn those points into the
+  payload, in **epoch milliseconds** (`map_millis` — read its comment before
+  touching it).
 - `app/helpers/` — one per area (`events_`, `stays_`, `finances_`, `maps_`,
   `messages_`, `reactions_`, `travel_plans_`, `vacations_`, `warnings_`, `forms_`) plus `application_helper`,
   which holds the **`ICONS` map** (add icons there, never inline `<svg>` in a view).

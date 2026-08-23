@@ -28,7 +28,7 @@ module TripPage
   # nothing ever *redirects* to it — see MembershipsController.
   COMMON_TABS = %w[home finances chat members].freeze
   PREPLAN_TABS = %w[dates vision].freeze
-  PLANNED_TABS = %w[events stays travel].freeze
+  PLANNED_TABS = %w[events stays travel map].freeze
 
   private
 
