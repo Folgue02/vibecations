@@ -193,6 +193,27 @@ is why `respond_saved` morph-refreshes the page.
   Pass a block for custom inputs (selects, autocomplete).
 - `float_box("Label", for_id: "code")` — inputs built with tag helpers.
 
+## Stack floating chrome, don't offset it
+
+Two controls floating over the same corner, each positioned with its own `bottom`,
+will collide the moment either one grows. The Map tab's "Show what's in range"
+chip was offset above the day scrubber; adding a row of preset buttons to the
+scrubber pushed it up under the chip, and the number had to be retuned.
+
+Put them in one flex column anchored to the corner instead (`.map-dock`), so the
+layout has no magic number to get wrong. Where that container has to override the
+children's own positioning, **win on specificity, not on source order**:
+`.map-dock > *` and `.map-list` are both 0-1-0, so whichever comes later wins, and
+a rule that depends on that is broken by any future reshuffle of the file —
+silently. Over-qualify it (`.map-chrome .map-dock > .map-list`) and the position
+in the file stops mattering.
+
+A screenshot will not always catch this — it depends on the content. Assert it:
+
+```ruby
+assert_not overlapping?(".map-list-toggle", ".map-scrubber")
+```
+
 ## You cannot make a translucent token opaque by mixing it
 
 `--surface` in this app is **already translucent** — `rgba(255,255,255,0.72)` in

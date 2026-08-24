@@ -10,7 +10,7 @@ import { Controller } from "@hotwired/stimulus"
 // arithmetic on a number the server computed. (Doing day maths in the browser is
 // how the chat day dividers once landed a day out — see UI_PATTERNS gotchas.)
 export default class extends Controller {
-  static targets = ["canvas", "type", "count", "day", "rangeLabel", "shown", "reset",
+  static targets = ["canvas", "type", "count", "day", "rangeLabel", "shown", "preset",
                     "list", "listToggle", "listCount", "row", "nowhere", "nowhereText",
                     "emptyRow"]
   static values = { groups: Array, unplotted: Array }
@@ -50,19 +50,27 @@ export default class extends Controller {
     this.refresh()
   }
 
-  showWholeTrip() {
-    this.from = 0
-    this.to = Math.max(this.dayTargets.length - 1, 0)
-    // Closed to begin with: the map is what the reader came for, and the list is
-    // the follow-up question.
-    this.listOpen = false
+  // Shortcuts to ranges the cells can already express, which is why they sit
+  // under the track rather than competing for the top line.
+  pickPreset(event) {
+    const today = this.todayIndex()
+    const last = this.dayTargets.length - 1
+    switch (event.currentTarget.dataset.preset) {
+      case "whole": return this.apply(0, last)
+      case "today": return this.apply(today, today)
+      case "today-tomorrow": return this.apply(today, Math.min(today + 1, last))
+    }
+  }
+
+  apply(from, to) {
+    this.from = from
+    this.to = to
     this.refresh()
     this.revealStart()
   }
 
-  toggleList() {
-    this.listOpen = !this.listOpen
-    this.paintList(this.lastShown, this.lastNowhere)
+  todayIndex() {
+    return this.dayTargets.findIndex((cell) => cell.hasAttribute("data-today"))
   }
 
   refresh() {
@@ -87,6 +95,7 @@ export default class extends Controller {
     this.map()?.showOnly(keep)
     this.paintTypes(counts)
     this.paintDays()
+    this.paintPresets()
     this.paintSummary(keep.size)
     this.paintRows(keep)
     this.paintList(keep.size, nowhere)
@@ -112,6 +121,24 @@ export default class extends Controller {
   paintDays() {
     this.dayTargets.forEach((cell, index) => {
       cell.setAttribute("aria-pressed", String(index >= this.from && index <= this.to))
+    })
+  }
+
+  paintPresets() {
+    const today = this.todayIndex()
+    const last = this.dayTargets.length - 1
+    const matches = {
+      whole: this.from === 0 && this.to === last,
+      today: today >= 0 && this.from === today && this.to === today,
+      "today-tomorrow": today >= 0 && this.from === today && this.to === Math.min(today + 1, last)
+    }
+    this.presetTargets.forEach((chip) => {
+      const key = chip.dataset.preset
+      // A "Today" chip on a trip that starts in March is a control that does
+      // nothing; and on the trip's last day "today + tomorrow" is just "today",
+      // which is one chip too many.
+      chip.hidden = key !== "whole" && (today < 0 || (key === "today-tomorrow" && today === last))
+      chip.setAttribute("aria-pressed", String(matches[key]))
     })
   }
 
@@ -143,7 +170,6 @@ export default class extends Controller {
         whole ? `Whole trip · ${first} – ${last}` : (first === last ? first : `${first} – ${last}`)
     }
     if (this.hasShownTarget) this.shownTarget.textContent = shown === 1 ? "1 pin" : `${shown} pins`
-    if (this.hasResetTarget) this.resetTarget.hidden = whole
   }
 
   // Rows answer to the filter exactly as pins do — the list is a receipt, so it

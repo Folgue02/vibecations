@@ -372,4 +372,99 @@ class TripMapTest < ApplicationSystemTestCase
     JS
     assert_not overlap, "the chip and the zoom buttons must not sit on each other"
   end
+  # Presets need a trip that is actually running; the fixture's is in the past.
+  # The setup's content sits on the old dates, so move something into the new
+  # range too — otherwise the filter catches nothing and the list chip correctly
+  # hides itself.
+  def running_trip!
+    @vacation.update!(start_date: Date.current - 2, end_date: Date.current + 5)
+    @vacation.stays.create!(name: "Riverside Rooms", start_date: Date.current - 1,
+                            end_date: Date.current + 2, created_by: @vacation.author,
+                            address: "Cais do Sodré", latitude: 38.7057, longitude: -9.1447,
+                            price: 300)
+  end
+
+  def preset(name)
+    find(".map-preset[data-preset='#{name}']")
+  end
+
+  test "the presets are shortcuts to ranges the cells can already express" do
+    running_trip!
+    settled_map
+
+    assert_equal "true", preset("whole")["aria-pressed"]
+
+    preset("today").click
+    assert_text Date.current.strftime("%b %-d")
+    assert_equal "true", preset("today")["aria-pressed"]
+    assert_equal "false", preset("whole")["aria-pressed"]
+
+    preset("today-tomorrow").click
+    assert_text "#{Date.current.strftime('%b %-d')} – #{Date.current.next_day.strftime('%b %-d')}"
+    assert_equal "true", preset("today-tomorrow")["aria-pressed"]
+
+    preset("whole").click
+    assert_text "Whole trip"
+    assert_equal "true", preset("whole")["aria-pressed"]
+  end
+
+  test "picking the same range by hand lights the matching preset" do
+    running_trip!
+    settled_map
+
+    # The chips describe the range, they don't own it — reaching a preset's range
+    # with the cells has to light it, or the two controls disagree.
+    today_cell = find(".map-day[data-today]")
+    today_cell.click
+    assert_equal "true", preset("today")["aria-pressed"]
+  end
+
+  test "a trip that isn't running offers no Today" do
+    @vacation.update!(start_date: Date.current + 30, end_date: Date.current + 37)
+    open_map
+
+    # A Today chip on a trip that starts next month is a control that does
+    # nothing at all.
+    assert_selector ".map-preset[data-preset='whole']", visible: true
+    assert_no_selector ".map-preset[data-preset='today']", visible: true
+    assert_no_selector ".map-preset[data-preset='today-tomorrow']", visible: true
+  end
+
+  test "on the last day, today + tomorrow would just be today" do
+    @vacation.update!(start_date: Date.current - 5, end_date: Date.current)
+    open_map
+
+    assert_selector ".map-preset[data-preset='today']", visible: true
+    assert_no_selector ".map-preset[data-preset='today-tomorrow']", visible: true
+  end
+  test "on a phone the floating controls stack instead of sitting on each other" do
+    running_trip!
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+                                    width: 390, height: 850, deviceScaleFactor: 2, mobile: true)
+    settled_map
+
+    # The scrubber's height moves with the month rail and the preset row, so any
+    # control positioned at a fixed offset above it breaks the next time we add a
+    # line — which is exactly how the list chip ended up on top of it.
+    assert_not overlapping?(".map-list-toggle", ".map-scrubber"),
+               "the list chip must not sit on the scrubber"
+    assert_not overlapping?(".map-scrubber", ".bottom-bar"),
+               "the scrubber must clear the mobile tab bar"
+
+    find(".map-list-toggle").click
+    assert_selector ".map-list", visible: true
+    assert_not overlapping?(".map-list", ".map-scrubber"),
+               "the list must stack above the scrubber, not over it"
+  end
+
+  def overlapping?(one, other)
+    page.evaluate_script(<<~JS)
+      (() => {
+        const box = (s) => { const e = document.querySelector(s); return e && !e.hidden ? e.getBoundingClientRect() : null }
+        const a = box("#{one}"), b = box("#{other}")
+        if (!a || !b) return false
+        return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom)
+      })()
+    JS
+  end
 end

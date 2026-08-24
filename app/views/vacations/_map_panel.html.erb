@@ -30,107 +30,125 @@
       <% end %>
     </div>
 
-    <% if days.any? %>
-      <%# One cell per day of the trip. A 3–10 day trip is a small ordered set, so
-          the control *is* those days rather than a way of typing them: a tap
-          outside the range moves the nearer end, a tap inside collapses to that
-          day. Two taps reach any range, with no keyboard and no modal. %>
-      <div class="map-scrubber map-float">
-        <div class="flex items-baseline gap-2 mb-2">
-          <p class="text-sm font-bold min-w-0 truncate" data-map-filter-target="rangeLabel"></p>
-          <span class="text-xs text-app-muted shrink-0" data-map-filter-target="shown"></span>
-          <span class="flex-1"></span>
-          <button type="button" class="btn btn-ghost btn-sm shrink-0"
-                  data-map-filter-target="reset" data-action="map-filter#showWholeTrip">
-            Whole trip
-          </button>
-        </div>
-        <%# One cell, four stacked slots in a fixed order — month chip, weekday,
-            number, payload — with the today underbar pinned to the floor. Shared
-            with the coverage strip; see DESIGN_SYSTEM's day-strip language.
-
-            A grid, not a flex row: the month rail below has to span exactly its
-            own days, and it can only stay aligned while the strip scrolls if the
-            days and the rail sit in the same tracks. (The coverage strip solves
-            it the same way.) %>
-        <div class="strip-track" style="--strip-days: <%= days.size %>">
-          <% days.each_with_index do |day, index| %>
-            <% strip = day[:day] %>
-            <button type="button" class="strip-cell map-day" aria-pressed="true"
-                    style="grid-column: <%= index + 1 %>"
-                    data-map-filter-target="day" data-index="<%= index %>"
-                    data-from="<%= day[:from] %>" data-to="<%= day[:to] %>"
-                    data-label="<%= day[:label] %>"
-                    <%= "data-month-start" if strip.month_start? %>
-                    <%= "data-weekend" if strip.weekend? %>
-                    <%= "data-today" if strip.today? %>
-                    data-action="map-filter#pickDay"
-                    aria-label="<%= day[:label] %><%= ", today" if strip.today? %>">
-              <% if day[:month] %><span class="strip-cap"><%= day[:month] %></span><% end %>
-              <span class="strip-weekday"><%= strip.weekday %></span>
-              <span class="strip-num"><%= day[:number] %></span>
-              <span class="map-day-dots">
-                <% day[:dots].each do |kind| %>
-                  <span class="map-day-dot" style="background: var(--kind-<%= kind %>)"></span>
-                <% end %>
-              </span>
-            </button>
-          <% end %>
-
-          <%# The month rail: the slow read under the fast one. Only worth drawing
-              when the trip actually crosses a boundary. %>
-          <% if home.strip_months.size > 1 %>
-            <% home.strip_months.each do |month| %>
-              <span class="strip-rail-month" style="grid-column: <%= month[:from] %> / <%= month[:to] %>"><%= month[:label] %></span>
+    <%# The bottom dock. On desktop these place themselves in the corners they
+        were given; on a phone there is only one corner worth having, so they
+        become a single stack — which is the only way they cannot overlap. The
+        scrubber's height changes with the month rail and the preset row, so any
+        fixed offset above it is a bug waiting for the next thing we add. %>
+    <div class="map-dock">
+      <%# The list is the receipt for the filter: without it you have to count
+          pins to know what you did. It is also the only place items with no
+          coordinates can be admitted — the map has nowhere to draw them, and
+          silently dropping things is how people stop trusting a filter. %>
+      <% if plotted.any? %>
+        <div class="map-list map-float" data-map-filter-target="list" hidden>
+          <div class="map-list-head">
+            <span class="caps-label flex-1 min-w-0" data-map-filter-target="listCount"></span>
+            <button type="button" class="icon-btn h-6 w-6" data-action="map-filter#toggleList"
+                    aria-label="Hide the list"><%= icon(:x, classes: "h-4 w-4") %></button>
+          </div>
+          <div class="map-list-rows">
+            <% markers.each_with_index do |marker, index| %>
+              <button type="button" class="map-row" data-map-filter-target="row"
+                      data-index="<%= index %>" data-group="<%= marker[:group] %>"
+                      data-from="<%= marker[:from] %>" data-to="<%= marker[:to] %>"
+                      data-action="map-filter#focusRow">
+                <span class="map-row-pin" style="background: <%= marker[:color] %>"><%= marker[:emoji] %></span>
+                <span class="min-w-0 flex-1 text-left">
+                  <span class="block text-sm font-semibold truncate"><%= marker[:label] %></span>
+                  <span class="block text-xs text-app-muted truncate"><%= marker[:sub] %></span>
+                </span>
+              </button>
             <% end %>
-          <% end %>
-        </div>
-      </div>
-    <% end %>
-
-    <%# The list is the receipt for the filter: without it you have to count pins
-        to know what you did. It is also the only place items with no coordinates
-        can be admitted — the map has nowhere to draw them, and silently dropping
-        things is how people stop trusting a filter. %>
-    <% if plotted.any? %>
-      <div class="map-list map-float" data-map-filter-target="list" hidden>
-        <div class="map-list-head">
-          <span class="caps-label flex-1 min-w-0" data-map-filter-target="listCount"></span>
-          <button type="button" class="icon-btn h-6 w-6" data-action="map-filter#toggleList"
-                  aria-label="Hide the list"><%= icon(:x, classes: "h-4 w-4") %></button>
-        </div>
-        <div class="map-list-rows">
-          <% markers.each_with_index do |marker, index| %>
-            <button type="button" class="map-row" data-map-filter-target="row"
-                    data-index="<%= index %>" data-group="<%= marker[:group] %>"
-                    data-from="<%= marker[:from] %>" data-to="<%= marker[:to] %>"
-                    data-action="map-filter#focusRow">
-              <span class="map-row-pin" style="background: <%= marker[:color] %>"><%= marker[:emoji] %></span>
-              <span class="min-w-0 flex-1 text-left">
-                <span class="block text-sm font-semibold truncate"><%= marker[:label] %></span>
-                <span class="block text-xs text-app-muted truncate"><%= marker[:sub] %></span>
+            <%# The list stays open once opened, so it has to be able to say it is
+                bare — inside the panel the reader asked for, not over the map. %>
+            <p class="map-row map-row-nowhere" data-map-filter-target="emptyRow" hidden>
+              <span class="min-w-0 flex-1 text-left text-xs text-app-muted">
+                Nothing overlaps the days you've selected.
               </span>
-            </button>
-          <% end %>
-          <%# The list stays open once opened, so it has to be able to say it is
-              bare — inside the panel the reader asked for, not over the map. %>
-          <p class="map-row map-row-nowhere" data-map-filter-target="emptyRow" hidden>
-            <span class="min-w-0 flex-1 text-left text-xs text-app-muted">
-              Nothing overlaps the days you've selected.
-            </span>
-          </p>
-          <%# Stated once, calmly, where it can be acted on. %>
-          <p class="map-row map-row-nowhere" data-map-filter-target="nowhere" hidden>
-            <span class="map-row-pin map-row-pin-empty">?</span>
-            <span class="min-w-0 flex-1 text-left text-xs text-app-muted"
-                  data-map-filter-target="nowhereText"></span>
-          </p>
+            </p>
+            <%# Stated once, calmly, where it can be acted on. %>
+            <p class="map-row map-row-nowhere" data-map-filter-target="nowhere" hidden>
+              <span class="map-row-pin map-row-pin-empty">?</span>
+              <span class="min-w-0 flex-1 text-left text-xs text-app-muted"
+                    data-map-filter-target="nowhereText"></span>
+            </p>
+          </div>
         </div>
-      </div>
 
-      <button type="button" class="map-list-toggle map-float" data-map-filter-target="listToggle"
-              aria-expanded="false" data-action="map-filter#toggleList"></button>
-    <% end %>
+        <button type="button" class="map-list-toggle map-float" data-map-filter-target="listToggle"
+                aria-expanded="false" data-action="map-filter#toggleList"></button>
+      <% end %>
+
+      <% if days.any? %>
+        <%# One cell per day of the trip. A 3–10 day trip is a small ordered set,
+            so the control *is* those days rather than a way of typing them: a tap
+            outside the range moves the nearer end, a tap inside collapses to that
+            day. Two taps reach any range, with no keyboard and no modal. %>
+        <div class="map-scrubber map-float">
+          <div class="flex items-baseline gap-2 mb-2">
+            <p class="text-sm font-bold min-w-0 truncate" data-map-filter-target="rangeLabel"></p>
+            <span class="text-xs text-app-muted shrink-0" data-map-filter-target="shown"></span>
+          </div>
+
+          <%# One cell, four stacked slots in a fixed order — month chip, weekday,
+              number, payload — with the today underbar pinned to the floor.
+              Shared with the coverage strip; see DESIGN_SYSTEM's day-strip
+              language.
+
+              A grid, not a flex row: the month rail below has to span exactly its
+              own days, and it can only stay aligned while the strip scrolls if
+              the days and the rail sit in the same tracks. (The coverage strip
+              solves it the same way.) %>
+          <div class="strip-track" style="--strip-days: <%= days.size %>">
+            <% days.each_with_index do |day, index| %>
+              <% strip = day[:day] %>
+              <button type="button" class="strip-cell map-day" aria-pressed="true"
+                      style="grid-column: <%= index + 1 %>"
+                      data-map-filter-target="day" data-index="<%= index %>"
+                      data-from="<%= day[:from] %>" data-to="<%= day[:to] %>"
+                      data-label="<%= day[:label] %>"
+                      <%= "data-month-start" if strip.month_start? %>
+                      <%= "data-weekend" if strip.weekend? %>
+                      <%= "data-today" if strip.today? %>
+                      data-action="map-filter#pickDay"
+                      aria-label="<%= day[:label] %><%= ", today" if strip.today? %>">
+                <% if day[:month] %><span class="strip-cap"><%= day[:month] %></span><% end %>
+                <span class="strip-weekday"><%= strip.weekday %></span>
+                <span class="strip-num"><%= day[:number] %></span>
+                <span class="map-day-dots">
+                  <% day[:dots].each do |kind| %>
+                    <span class="map-day-dot" style="background: var(--kind-<%= kind %>)"></span>
+                  <% end %>
+                </span>
+              </button>
+            <% end %>
+
+            <%# The month rail: the slow read under the fast one. Only worth
+                drawing when the trip actually crosses a boundary. %>
+            <% if home.strip_months.size > 1 %>
+              <% home.strip_months.each do |month| %>
+                <span class="strip-rail-month" style="grid-column: <%= month[:from] %> / <%= month[:to] %>"><%= month[:label] %></span>
+              <% end %>
+            <% end %>
+          </div>
+
+          <%# Shortcuts to ranges the cells can already express, so they sit under
+              the track rather than competing for its top line. %>
+          <div class="map-presets">
+            <button type="button" class="map-preset" aria-pressed="false"
+                    data-map-filter-target="preset" data-preset="whole"
+                    data-action="map-filter#pickPreset">Whole trip</button>
+            <button type="button" class="map-preset" aria-pressed="false" hidden
+                    data-map-filter-target="preset" data-preset="today"
+                    data-action="map-filter#pickPreset">Today</button>
+            <button type="button" class="map-preset" aria-pressed="false" hidden
+                    data-map-filter-target="preset" data-preset="today-tomorrow"
+                    data-action="map-filter#pickPreset">Today + tomorrow</button>
+          </div>
+        </div>
+      <% end %>
+    </div>
 
     <%# A trip with nothing to draw says so, once, and stays saying it — this is
         the trip's own state, not a filter result. There is deliberately NO card

@@ -2794,8 +2794,19 @@ input:checked + .vibe-chip {
     z-index: 1100;
     pointer-events: none;
   }
-  .map-chrome > * {
+  .map-chrome > *,
+  .map-dock > * {
     pointer-events: auto;
+  }
+  /* The dock is a container, not a control: on a phone it spans the width, and
+     taking the pointer would make the gaps between its children undraggable. */
+  .map-dock {
+    pointer-events: none;
+  }
+  /* Desktop: no box at all, so the children keep placing themselves in the
+     corners they were given. */
+  .map-dock {
+    display: contents;
   }
 
   /* A floating control: the app's card language, thickened for legibility over
@@ -2871,6 +2882,34 @@ input:checked + .vibe-chip {
 
   /* The day scrubber. Bottom-left on desktop; a full-width sheet on a phone,
      lifted clear of the floating tab bar. */
+  /* Shortcuts to what the cells can already express, so they sit under the track
+     rather than competing for the top line. */
+  .map-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.55rem;
+  }
+  .map-preset {
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+    border: 1px solid var(--surface-border);
+    font-size: 0.72rem;
+    font-weight: 650;
+    color: var(--muted);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .map-preset:hover {
+    border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+    color: var(--accent);
+  }
+  .map-preset[aria-pressed="true"] {
+    border-color: transparent;
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+
   .map-scrubber {
     position: absolute;
     left: 0.75rem;
@@ -2878,15 +2917,6 @@ input:checked + .vibe-chip {
     width: 26rem;
     max-width: calc(100% - 1.5rem);
     padding: 0.75rem 0.85rem;
-  }
-  @media (max-width: 1023.98px) {
-    .map-scrubber {
-      left: 0.75rem;
-      right: 0.75rem;
-      width: auto;
-      max-width: none;
-      bottom: 5.5rem;
-    }
   }
   /* The cells stretch to fill a short trip and scroll for a long one. Without a
      floor they divide the track evenly however many there are — a 35-day trip
@@ -3029,23 +3059,7 @@ input:checked + .vibe-chip {
     white-space: nowrap;
   }
 
-  /* On a phone the list is the same surface as the scrubber, one step taller:
-     it sits directly on top of it rather than competing for another corner. */
   @media (max-width: 1023.98px) {
-    .map-list {
-      left: 0.75rem;
-      right: 0.75rem;
-      top: auto;
-      width: auto;
-      bottom: 11.5rem;
-      max-height: 45%;
-    }
-    .map-list-toggle {
-      left: 0.75rem;
-      right: auto;
-      top: auto;
-      bottom: 11.5rem;
-    }
     .map-stage[data-list-open] .map-list-toggle { display: none; }
   }
 
@@ -3171,5 +3185,37 @@ input:checked + .vibe-chip {
     font-weight: 700;
     letter-spacing: 0.12em;
     color: var(--muted);
+  }
+
+  /* ---- The map's bottom dock, on a phone -----------------------------------
+     One stack anchored above the tab bar, so nothing carries an offset that has
+     to be retuned when something above it grows — which is exactly how the "Show
+     what's in range" chip ended up sitting on the scrubber when the preset row
+     was added.
+
+     The selectors are deliberately over-qualified with `.map-chrome`. Each child
+     sets its own `position: absolute`, and at equal specificity whichever rule
+     comes later wins — so relying on source order would leave this one broken by
+     any future reshuffle of the file, silently. */
+  @media (max-width: 1023.98px) {
+    .map-chrome > .map-dock {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      left: 0.75rem;
+      right: 0.75rem;
+      bottom: 5.5rem;
+    }
+    .map-chrome .map-dock > .map-list,
+    .map-chrome .map-dock > .map-list-toggle,
+    .map-chrome .map-dock > .map-scrubber {
+      position: static;
+      inset: auto;
+      width: auto;
+      max-width: none;
+    }
+    .map-chrome .map-dock > .map-list-toggle { align-self: flex-start; }
+    .map-chrome .map-dock > .map-list { max-height: 45vh; }
   }
 }

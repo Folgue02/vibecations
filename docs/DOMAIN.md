@@ -662,7 +662,12 @@ door into Events.
   - **The date range is a day scrubber** — one cell per day of the trip, each
     showing up to three dots for the kinds that overlap it. A tap **outside** the
     range moves the nearer end to that day; a tap **inside** collapses the range
-    to that day alone. So two taps reach any range, and "Whole trip" resets. The
+    to that day alone. So two taps reach any range. Under the track sit
+    **presets** — *Whole trip*, *Today*, *Today + tomorrow* — as shortcuts to
+    ranges the cells can already express; the last two appear only while the trip
+    is actually running, and *Today + tomorrow* drops on the final day, where it
+    would just be *Today*. A preset lights up whenever the current range matches
+    it, however that range was reached. The
     cells share the width on a short trip and **scroll** on a long one rather than
     shrinking — they never go below a tappable size — and the selection is kept in
     view when something other than a tap moves it. Each cell shows its **weekday
