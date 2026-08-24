@@ -334,6 +334,7 @@ its rules live here:
 | `.map-presets` / `.map-preset` | Range shortcuts, **under** the track rather than competing for its top line — they are shortcuts to what the cells already do. A chip is `aria-pressed` whenever the current range matches it, so hand-picking a preset's range lights it too. |
 | `.map-scrubber` / `.map-days` / `.map-day` | The day cells. On phones the scrubber lifts clear of the floating tab bar. `flex: 1 0 0` + `min-width` is doing real work: the cells share the width on a short trip and scroll on a long one. Without the floor, a 35-day trip divides the track into **8px** cells — measured — which cannot render a two-digit day number or be tapped. |
 | `.map-cluster` / `.map-cluster-count` / `.map-stack-row` | A crowd of pins as one disc: the count in the middle, ringed by a conic gradient of the members' own kind colours (built in the controller, since it depends on what is in the group). `.map-stack-row` separates the entries when several things at one address share a popup. |
+| `.map-locate` / `.map-me` / `.map-leg` | The "where am I" button, the dot it drops (Leaflet draws the accuracy circle around it), and a route leg's distance label. |
 | `.map-veil` / `.map-empty` | The dim + card shown **only** when the trip itself has nothing to draw. A filter that catches nothing deliberately gets no card — the type counts and "0 pins" already say so, and an interruption between the two taps of a range selection reports on the thing it is interrupting. |
 | `.map-dock` | The bottom chrome (list, its chip, the scrubber). `display: contents` on desktop, so each child keeps the corner it was given; a **flex column** on a phone, where there is only one corner worth having. Its mobile rules are **over-qualified with `.map-chrome`** on purpose: they share specificity with each child's own `position: absolute`, so without that the winner would depend on source order and a reshuffle of the file would put the overlap back. |
 | `.map-list` / `.map-row` / `.map-list-toggle` | The filtered list. Floats over the right edge on desktop (so hiding it returns the full width rather than leaving a dead column) and sits on the scrubber on a phone. It hugs its rows — a three-item list is a three-item card, not a full-height pane of frosted nothing. `.map-row-nowhere` is the dashed row for items with no coordinates. |
@@ -343,6 +344,14 @@ Two things that are easy to get wrong here:
 - **`.trip-panels` carries its padding as a class, not as utilities**, so the Map
   panel can drop it and reach the column edges. A utility would outrank that rule
   (see the UI_PATTERNS gotcha).
+- **The right edge is one column**, top to bottom: zoom, locate, then the list
+  chip or the rail it opens into. Each starts below the last, so nothing moves out
+  of anything else's way — and the locate button stays reachable with the rail
+  open, which it would not be if the rail could cover it.
+- **The route line and the day's leg labels take their colour from `--accent`,
+  read at runtime** (`getComputedStyle`). Leaflet needs a literal colour, so this
+  is how a canvas drawing stays theme-correct — and legible on both the light and
+  the dark basemap.
 - **Leaflet's zoom control is moved to the top-right** on this map only
   (`data-map-zoom-position-value`), because the type chips own the top-left corner
   where Leaflet puts it by default. It owns that corner outright: the list chip

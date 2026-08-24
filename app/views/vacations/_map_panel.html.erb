@@ -30,6 +30,14 @@
       <% end %>
     </div>
 
+    <%# Where am I. Asked on a tap, never on load: a map that demands your
+        location to open is a map people close. The position stays in the
+        browser. %>
+    <button type="button" class="map-locate map-float" data-action="map-filter#locate"
+            aria-label="Show where I am" title="Show where I am">
+      <%= icon(:pin, classes: "h-4 w-4") %>
+    </button>
+
     <%# The bottom dock. On desktop these place themselves in the corners they
         were given; on a phone there is only one corner worth having, so they
         become a single stack — which is the only way they cannot overlap. The

@@ -593,4 +593,107 @@ class TripMapTest < ApplicationSystemTestCase
     assert_selector ".map-canvas .leaflet-popup", wait: 5
     within(".map-canvas .leaflet-popup") { assert_text "Casa Alta" }
   end
+  # ---- The day's route ----------------------------------------------------
+
+  # A day with three timed stops, plus a place and a stay that span it — spans
+  # are not stops on a route.
+  def trip_with_a_day
+    trip = Vacation.create!(name: "Routed", author: users(:alice), status: :planning,
+                            start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 8))
+    place = trip.events.create!(name: "Lisbon", kind: :place, status: :confirmed, all_day: true,
+                                created_by: users(:alice), starts_at: trip.start_date,
+                                ends_at: trip.start_date + 3, location: "Lisbon",
+                                latitude: 38.7223, longitude: -9.1393)
+    day = trip.start_date + 1
+    [ [ "Belem", 38.6916, -9.2160, 10 ], [ "Market", 38.7067, -9.1459, 13 ],
+      [ "Alfama", 38.7139, -9.1275, 17 ] ].each do |name, lat, lng, hour|
+      trip.events.create!(name: name, kind: :activity, status: :confirmed, parent: place,
+                          starts_at: day.to_time + hour.hours, created_by: users(:alice),
+                          location: name, latitude: lat, longitude: lng)
+    end
+    trip.stays.create!(name: "Casa Alta", start_date: trip.start_date, end_date: trip.start_date + 3,
+                       created_by: users(:alice), address: "Alfama", price: 600,
+                       latitude: 38.7139, longitude: -9.1275)
+    trip
+  end
+
+  def route_legs
+    page.evaluate_script(<<~JS)
+      (() => ({
+        lines: document.querySelectorAll(".map-canvas .leaflet-overlay-pane path").length,
+        labels: [...document.querySelectorAll(".map-canvas .map-leg")].map(e => e.textContent)
+      }))()
+    JS
+  end
+
+  test "a single day draws its route; a range does not" do
+    visit vacation_path(trip_with_a_day, tab: "map")
+    assert_selector ".map-canvas", visible: true
+    assert_text "Whole trip"
+
+    # A line across eight days is spaghetti and says nothing about any of them.
+    assert_equal 0, route_legs["lines"]
+
+    find(".map-day[data-index='1']").click
+    assert_text "Aug 2"
+    assert_equal 1, route_legs["lines"]
+  end
+
+  test "the route states each leg's distance, and judges none of it" do
+    visit vacation_path(trip_with_a_day, tab: "map")
+    assert_selector ".map-canvas", visible: true
+    find(".map-day[data-index='1']").click
+    assert_text "Aug 2"
+    assert_selector ".map-canvas .map-leg", minimum: 1
+
+    # Whether 6km before lunch is a problem depends on whether you're driving,
+    # which the app cannot know — so it reports and does not warn.
+    labels = route_legs["labels"]
+    assert_equal 2, labels.size, "three stops make two legs"
+    assert labels.all? { |l| l.match?(/\A[\d.]+ (m|km)\z/) }, labels.inspect
+  end
+
+  test "spans are not stops — a place and a stay are not somewhere you travel to" do
+    trip = trip_with_a_day
+    visit vacation_path(trip, tab: "map")
+    assert_selector ".map-canvas", visible: true
+    find(".map-day[data-index='1']").click
+    assert_text "Aug 2"
+
+    # The place and the stay both overlap this day, but you are *inside* them for
+    # days — threading a line through them would draw a journey nobody makes.
+    assert_equal 2, route_legs["labels"].size
+
+    find(".map-type[data-group='activity']").click
+    assert_equal 0, route_legs["lines"], "with the activities hidden there is no day to draw"
+  end
+
+  test "the right edge stacks: zoom, locate, then the list" do
+    open_map
+    pairs = [ [ ".map-canvas .leaflet-control-zoom", ".map-locate" ],
+              [ ".map-locate", ".map-list-toggle" ] ]
+    pairs.each { |a, b| assert_not overlapping?(a, b), "#{a} and #{b} sit on each other" }
+
+    # With the rail open, the locate button has to stay reachable — a control the
+    # list can cover is a control you cannot press when you need it.
+    find(".map-list-toggle").click
+    assert_selector ".map-list", visible: true
+    assert_not overlapping?(".map-locate", ".map-list"), "the list must not cover locate"
+  end
+
+  test "locate puts you on the map, with the accuracy it actually has" do
+    open_map
+    browser = page.driver.browser
+    browser.execute_cdp("Browser.grantPermissions",
+                        origin: page.server_url, permissions: [ "geolocation" ])
+    browser.execute_cdp("Emulation.setGeolocationOverride",
+                        latitude: 38.7100, longitude: -9.1400, accuracy: 40)
+
+    find(".map-locate").click
+
+    # A bare dot would claim a precision a phone indoors does not have, so the
+    # reading's own accuracy is drawn around it.
+    assert_selector ".map-canvas .map-me", wait: 5
+    assert_selector ".map-canvas .leaflet-overlay-pane path", minimum: 1
+  end
 end

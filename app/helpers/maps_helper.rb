@@ -52,6 +52,7 @@ module MapsHelper
       emoji: map_point_emoji(point, kind), sub: map_point_subtitle(point),
       url: map_point_url(point),
       from: map_millis(point.from), to: map_millis(point.to),
+      route: route_point?(point),
       directions: marker_directions(point.lat, point.lng) }
   end
 
@@ -115,6 +116,16 @@ module MapsHelper
         month: (day.date.strftime("%b").upcase if day.month_start?),
         dots: overlapping.map { |p| MAP_KINDS.fetch(p.kind)[:group] }.uniq.first(3) }
     end
+  end
+
+  # Whether this point is a stop on a day's route. Only *moments* qualify —
+  # timed activities and travel legs. A place or a stay is a span you are inside
+  # for days, not somewhere you travel to at a time, and threading a line through
+  # them would draw a journey nobody makes.
+  def route_point?(point)
+    return true if %i[arrival departure].include?(point.kind)
+
+    point.kind == :activity && !point.subject.all_day?
   end
 
   # An activity keeps whatever emoji its author gave it; the other kinds have one

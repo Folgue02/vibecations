@@ -103,6 +103,8 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.me?.remove()
+    this.meAccuracy?.remove()
     this.observer?.disconnect()
     this.element.removeEventListener("wheel", this.onWheel)
     this.map?.remove()
@@ -150,10 +152,11 @@ export default class extends Controller {
   //
   // Never re-fits the view: the map jumping under you every time you nudge the
   // day range is worse than a pin being off screen.
-  showOnly(keep) {
+  showOnly(keep, { route = false } = {}) {
     if (!this.map) return
 
     this.visible = keep
+    this.routeMode = route
     this.spidered = null
     this.draw()
   }
@@ -168,6 +171,10 @@ export default class extends Controller {
 
     this.clusters.forEach((disc) => this.map.removeLayer(disc))
     this.clusters = []
+    if (this.route) {
+      this.map.removeLayer(this.route)
+      this.route = null
+    }
     this.markers.forEach((marker) => {
       marker.setLatLng(marker.home)
       if (this.map.hasLayer(marker)) this.map.removeLayer(marker)
@@ -179,6 +186,8 @@ export default class extends Controller {
       return
     }
 
+    this.#drawRoute(shown)
+
     for (const group of this.#group(shown)) {
       if (group.length === 1) {
         this.markers[group[0]].addTo(this.map)
@@ -188,6 +197,70 @@ export default class extends Controller {
         this.#addDisc(group)
       }
     }
+  }
+
+  // The shape of one day: its stops, in the order you reach them.
+  //
+  // Only ever for a single selected day — a line across a whole trip is
+  // spaghetti, and drawing it would say nothing. It answers a question the pins
+  // cannot: not *what* is on this day, but what the day asks of people. Each leg
+  // carries its own distance as a plain fact; whether 28km between two things is
+  // a problem depends on whether you are driving, and the app does not know that.
+  #drawRoute(shown) {
+    if (!this.routeMode) return
+
+    const stops = shown
+      .filter((i) => this.markersValue[i].route)
+      .sort((a, b) => this.markersValue[a].from - this.markersValue[b].from)
+    if (stops.length < 2) return
+
+    const path = stops.map((i) => this.markers[i].home)
+    // Read the accent from the element so the line belongs to the theme — and
+    // stays legible on both the light and the dark basemap.
+    const accent = getComputedStyle(this.element).getPropertyValue("--accent").trim() || "#4f46e5"
+
+    this.route = L.polyline(path, {
+      color: accent, weight: 3, opacity: 0.75, dashArray: "6 6", interactive: false
+    }).addTo(this.map)
+    // Under the pins: it is context for them, not a thing to read over them.
+    this.route.bringToBack()
+
+    this.#labelLegs(path, accent)
+  }
+
+  // A distance per leg, stated and not judged. Whether 28km between two things
+  // is a problem depends on whether you are driving, and the app has no idea —
+  // so it reports the number and leaves the conclusion to the reader.
+  #labelLegs(path, accent) {
+    for (let index = 0; index < path.length - 1; index++) {
+      const from = path[index]
+      const to = path[index + 1]
+      const metres = from.distanceTo(to)
+      if (metres < 150) continue // two things at one address: nothing to say
+
+      const middle = this.map.layerPointToLatLng(
+        this.map.latLngToLayerPoint(from).add(this.map.latLngToLayerPoint(to)).divideBy(2)
+      )
+      const label = L.marker(middle, {
+        interactive: false,
+        icon: L.divIcon({
+          className: "",
+          html: `<span class="map-leg" style="color:${accent}">${this.#distance(metres)}</span>`,
+          iconSize: [ 0, 0 ]
+        })
+      }).addTo(this.map)
+
+      // Tracked with the clusters so #draw clears it on the next pass, like
+      // everything else it owns.
+      this.clusters.push(label)
+    }
+  }
+
+  #distance(metres) {
+    if (metres < 1000) return `${Math.round(metres / 10) * 10} m`
+
+    const km = metres / 1000
+    return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`
   }
 
   // Groups by *screen* distance, not by data: two things 40m apart are one dot
@@ -265,6 +338,47 @@ export default class extends Controller {
   #stackHtml(group) {
     const rows = group.map((i) => `<div class="map-stack-row">${this.popupHtml(this.markersValue[i])}</div>`)
     return `<p class="caps-label mb-1">${group.length} at this address</p>${rows.join("")}`
+  }
+
+  // Public API for the Map tab's "locate me" button.
+  //
+  // Mid-trip the question stops being "what did we plan" and becomes "how far is
+  // that from here", and no amount of pins answers it. Browser-only: the
+  // position is never sent anywhere, which is also why it is asked for on a tap
+  // rather than on load — a map that demands your location to open is a map
+  // people close.
+  locate() {
+    if (!this.map || !navigator.geolocation) return
+
+    this.element.dataset.locating = ""
+    navigator.geolocation.getCurrentPosition(
+      (position) => this.#placeMe(position.coords),
+      () => { delete this.element.dataset.locating; this.element.dataset.locateFailed = "" },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+    )
+  }
+
+  #placeMe({ latitude, longitude, accuracy }) {
+    delete this.element.dataset.locating
+    delete this.element.dataset.locateFailed
+    const at = L.latLng(latitude, longitude)
+
+    this.me?.remove()
+    this.meAccuracy?.remove()
+    // The circle is the honest part: a phone indoors can be a hundred metres out,
+    // and a bare dot would claim a precision it does not have.
+    this.meAccuracy = L.circle(at, {
+      radius: accuracy, color: "#0891b2", weight: 1, opacity: 0.5,
+      fillColor: "#0891b2", fillOpacity: 0.12, interactive: false
+    }).addTo(this.map)
+    this.me = L.marker(at, {
+      icon: L.divIcon({ className: "", html: '<span class="map-me"></span>',
+                        iconSize: [ 18, 18 ], iconAnchor: [ 9, 9 ] })
+    }).addTo(this.map)
+
+    // Pan, don't zoom: the reader chose the zoom, and yanking it to street level
+    // hides the plan they were looking at.
+    this.map.panTo(at)
   }
 
   // Public API for the Map tab's list: bring a marker into view and say which

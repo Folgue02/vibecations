@@ -27,6 +27,10 @@ export default class extends Controller {
     this.revealStart()
   }
 
+  locate() {
+    this.map()?.locate()
+  }
+
   toggleList() {
     this.listOpen = !this.listOpen
     this.paintList(this.lastShown, this.lastNowhere)
@@ -92,7 +96,9 @@ export default class extends Controller {
       (p) => p.to >= start && p.from <= end && !this.off.has(p.group)
     ).length
 
-    this.map()?.showOnly(keep)
+    // A route is only worth drawing for one day: a line across a whole trip is
+    // spaghetti, and says nothing about what any day asks of people.
+    this.map()?.showOnly(keep, { route: this.from === this.to && this.dayTargets.length > 0 })
     this.paintTypes(counts)
     this.paintDays()
     this.paintPresets()

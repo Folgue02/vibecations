@@ -681,6 +681,22 @@ door into Events.
   - **Matching is by overlap, not by start.** A range of Aug 2–4 keeps a stay that
     began on the 1st and an activity still running from the night before — most of
     what is on this map is a span, not a moment.
+  - **Selecting a single day draws that day's route** — its timed stops joined in
+    the order you reach them, each leg labelled with its distance. Only ever for
+    one day: a line across a whole trip is spaghetti. Only *moments* are stops
+    (timed activities and travel legs); a place or a stay is a span you are
+    **inside** for days, and threading a line through them would draw a journey
+    nobody makes.
+  - **The distance is stated, never judged.** Whether 6km between two activities
+    is a problem depends on whether you mean to walk it or drive it, and the app
+    has no idea — so it reports the number. There is deliberately no "these are
+    too far apart" warning: every other entry in *Needs attention* is a fact the
+    app knows for certain, and one guess among them would cost the rest their
+    credibility.
+  - **"Where am I"** puts you on the map, with a circle showing the reading's own
+    accuracy rather than a bare dot claiming a precision a phone indoors doesn't
+    have. Asked for **on a tap, never on load**, and the position stays in the
+    browser — it is never sent anywhere.
   - **Pins that land on each other group into one disc**, showing how many and
     ringed by the colours of what is inside it, so *"a stay and two activities"*
     reads before you touch it. Grouping is by **screen distance**: two things
