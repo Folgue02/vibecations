@@ -2802,8 +2802,16 @@ input:checked + .vibe-chip {
      photography-grade map tiles. */
   .map-float {
     border-radius: 1rem;
-    background-color: color-mix(in oklab, var(--surface) 92%, transparent);
-    backdrop-filter: blur(12px);
+    /* Opaque. Map tiles are busy at every zoom — roads, labels, coastline — and a
+       translucent control reads as part of the map rather than over it.
+
+       Note --surface is *itself* translucent (0.72 light, 0.62 dark): this app is
+       frosted glass over a page background. Mixing it toward `transparent` can
+       therefore never make it more opaque than 0.72, which is why the obvious
+       fix does nothing. Stack it over an opaque base instead, so the control
+       keeps the surface's colour and loses its transparency. */
+    background-color: var(--bg-base);
+    background-image: linear-gradient(var(--surface), var(--surface));
     border: 1px solid var(--surface-border);
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
   }
@@ -2953,10 +2961,13 @@ input:checked + .vibe-chip {
     flex-direction: column;
     overflow: hidden;
     right: 0.75rem;
-    top: 3.6rem;
+    /* Clear of the zoom control, which owns the top-right corner outright. Both
+       this and the toggle start below it, so nothing has to move out of anything
+       else's way. */
+    top: 6.25rem;
     /* Hugs its rows: a three-item list should be a three-item card, not a
        full-height panel with a pane of frosted nothing under it. */
-    max-height: calc(100% - 4.5rem);
+    max-height: calc(100% - 7rem);
     width: 17rem;
   }
   .map-list-head {
@@ -3010,17 +3021,12 @@ input:checked + .vibe-chip {
     position: absolute;
     z-index: 1120;
     right: 0.75rem;
-    top: 3.6rem;
+    top: 6.25rem;
     padding: 0.45rem 0.7rem;
     font-size: 0.75rem;
     font-weight: 650;
     color: var(--text);
     white-space: nowrap;
-  }
-
-  /* With the rail open the zoom control would sit under it. */
-  .map-stage[data-list-open] .map-canvas .leaflet-top.leaflet-right {
-    margin-right: 17.75rem;
   }
 
   /* On a phone the list is the same surface as the scrubber, one step taller:
@@ -3041,9 +3047,6 @@ input:checked + .vibe-chip {
       bottom: 11.5rem;
     }
     .map-stage[data-list-open] .map-list-toggle { display: none; }
-    .map-stage[data-list-open] .map-canvas .leaflet-top.leaflet-right {
-      margin-right: 0;
-    }
   }
 
   /* The three kinds of nothing. The map stays visible underneath — it is the

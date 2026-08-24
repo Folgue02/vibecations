@@ -17,9 +17,10 @@ export default class extends Controller {
     // The Map tab floats its type chips in the top-left, where Leaflet puts the
     // zoom control by default — so that map moves it rather than stacking them.
     zoomPosition: { type: String, default: "topleft" },
-    // A full-page map feels dead without it; a small map inside a card should not
-    // eat the page's scroll.
-    scrollZoom: { type: Boolean, default: false }
+    // How the wheel behaves. "none" (the default) leaves it to the page, which is
+    // right for a small map inside a card — it must not eat the page's scroll.
+    // "pan" is the full-page behaviour: see #panOnWheel.
+    wheel: { type: String, default: "none" }
   }
 
   connect() {
@@ -30,11 +31,12 @@ export default class extends Controller {
       this.element.innerHTML = ""
     }
 
-    this.map = L.map(this.element, {
-      scrollWheelZoom: this.scrollZoomValue,
-      zoomControl: false
-    })
+    // Leaflet's own wheel-zoom stays off in both modes: "none" leaves the wheel
+    // to the page, and "pan" needs to tell scrolling and pinching apart, which
+    // Leaflet does not do.
+    this.map = L.map(this.element, { scrollWheelZoom: false, zoomControl: false })
     L.control.zoom({ position: this.zoomPositionValue }).addTo(this.map)
+    if (this.wheelValue === "pan") this.#panOnWheel()
     L.tileLayer(this.tileUrlValue, { attribution: this.attributionValue, maxZoom: 19 }).addTo(this.map)
 
     this.latlngs = []
@@ -53,13 +55,46 @@ export default class extends Controller {
     else this.map.setView([20, 0], 2)
     this.fitted = this.latlngs.length <= 1
 
+    // Publish the zoom on the element. Leaflet keeps tiles from the previous
+    // level around while it settles, so reading the level off a tile URL is
+    // unreliable — this is the map's own answer, and it makes an otherwise
+    // opaque third-party widget observable from the outside.
+    this.element.dataset.zoom = this.map.getZoom()
+    this.map.on("zoomend", () => { this.element.dataset.zoom = this.map.getZoom() })
+
     this.observer = new ResizeObserver(() => this.onResize())
     this.observer.observe(this.element)
   }
 
   disconnect() {
     this.observer?.disconnect()
+    this.element.removeEventListener("wheel", this.onWheel)
     this.map?.remove()
+  }
+
+  // A full-page map should behave like every other full-page map: two fingers
+  // move the map, pinching zooms it. Leaflet's scrollWheelZoom maps *any* wheel
+  // event to zoom, which on a trackpad means you cannot pan at all without
+  // click-dragging.
+  //
+  // The distinction is one flag: browsers deliver a trackpad pinch (and ctrl +
+  // wheel) as a wheel event with ctrlKey set, and an ordinary two-finger scroll
+  // without it. deltaX is real on a trackpad, so horizontal scrolling pans too.
+  #panOnWheel() {
+    this.onWheel = (event) => {
+      event.preventDefault()
+      if (event.ctrlKey) {
+        // Zoom about the pointer, not the centre, so the thing under your
+        // fingers stays under them.
+        const at = this.map.mouseEventToContainerPoint(event)
+        this.map.setZoomAround(at, this.map.getZoom() - event.deltaY * 0.01)
+      } else {
+        this.map.panBy([ event.deltaX, event.deltaY ], { animate: false })
+      }
+    }
+    // Not passive: panning and zooming both have to stop the page doing its own
+    // thing with the gesture.
+    this.element.addEventListener("wheel", this.onWheel, { passive: false })
   }
 
   onResize() {

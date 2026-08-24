@@ -37,6 +37,21 @@ class TripMapTest < ApplicationSystemTestCase
     assert_selector ".map-canvas", visible: true
   end
 
+  # The map fits its markers once the container has a real size, so the zoom is
+  # still moving for a moment after the panel appears. Anything measuring zoom or
+  # pan has to let that land first or it races the fit.
+  def settled_map
+    open_map
+    previous = nil
+    10.times do
+      current = page.evaluate_script("document.querySelector('.map-canvas').dataset.zoom")
+      break if current == previous && !current.nil?
+
+      previous = current
+      sleep 0.3
+    end
+  end
+
   test "the map is the page — no card, no padding, and it fills the column" do
     open_map
     gap = page.evaluate_script(<<~JS)
@@ -278,5 +293,83 @@ class TripMapTest < ApplicationSystemTestCase
     assert_selector ".map-list", visible: true
     assert_text "Nothing overlaps the days you've selected."
     assert_no_selector ".map-empty", visible: true, wait: 1
+  end
+  # Everything below reads the *trip* map specifically: every event and stay card
+  # carries its own directions map, so an unscoped selector picks up theirs.
+  def pane_offset
+    page.evaluate_script("document.querySelector('.map-canvas .leaflet-map-pane').style.transform")
+  end
+
+  def pane_y
+    Integer(pane_offset[/translate3d\(.*?px,\s*(-?\d+)px/, 1])
+  end
+
+  # The map's own answer, not a guess from a tile URL: Leaflet keeps tiles from
+  # the previous level around while it settles.
+  def map_zoom
+    Float(page.evaluate_script("document.querySelector('.map-canvas').dataset.zoom"))
+  end
+
+  def wheel(deltaY:, ctrl: false)
+    page.execute_script(<<~JS)
+      document.querySelector(".map-canvas").dispatchEvent(new WheelEvent("wheel", {
+        deltaY: #{deltaY}, ctrlKey: #{ctrl}, bubbles: true, cancelable: true,
+        clientX: 600, clientY: 400
+      }))
+    JS
+    sleep 0.5
+  end
+
+  test "two fingers move the map, they do not zoom it" do
+    settled_map
+    before_zoom = map_zoom
+    before_y = pane_y
+
+    # Leaflet's own scrollWheelZoom maps *any* wheel event to zoom, which on a
+    # trackpad leaves you unable to pan at all without click-dragging.
+    wheel(deltaY: 120)
+
+    assert_equal before_y - 120, pane_y, "two fingers should move the map"
+    assert_equal before_zoom, map_zoom, "scrolling must not change the zoom"
+  end
+
+  test "pinching zooms, because the browser tells it apart with ctrlKey" do
+    settled_map
+    before = map_zoom
+
+    # A trackpad pinch arrives as a wheel event with ctrlKey set — the one flag
+    # that separates the two gestures. (Nothing here asserts *where* it zoomed
+    # from: Leaflet resets the map pane to the origin after a zoom, so the pane's
+    # offset says nothing about it.)
+    wheel(deltaY: -240, ctrl: true)
+    assert_operator map_zoom, :>, before
+
+    wheel(deltaY: 240, ctrl: true)
+    assert_equal before, map_zoom, "and back out again"
+  end
+
+  test "the floating controls are opaque over the tiles" do
+    open_map
+
+    # --surface is itself translucent in this app (frosted glass over the page),
+    # so a control that merely uses it reads as part of the map.
+    # An opaque colour computes as rgb(); anything see-through comes back rgba().
+    background = page.evaluate_script(
+      "getComputedStyle(document.querySelector('.map-types')).backgroundColor"
+    )
+    assert_match(/\Argb\(/, background, "floating controls should not be see-through")
+  end
+
+  test "the list chip keeps clear of the zoom control" do
+    open_map
+
+    overlap = page.evaluate_script(<<~JS)
+      (() => {
+        const box = (s) => document.querySelector(s).getBoundingClientRect()
+        const a = box(".map-list-toggle"), b = box(".map-canvas .leaflet-control-zoom")
+        return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom)
+      })()
+    JS
+    assert_not overlap, "the chip and the zoom buttons must not sit on each other"
   end
 end

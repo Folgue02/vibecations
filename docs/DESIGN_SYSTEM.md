@@ -329,7 +329,7 @@ its rules live here:
 |---|---|
 | `.map-panel` / `.map-stage` / `.map-canvas` | The full-height panel, its positioning context, and the Leaflet element filling it. Height is borrowed wholesale from the chat panel — a *definite* `height` on `.trip-main`, `dvh` not `vh`. Unlike chat, the bottom bar stays: you must be able to leave. |
 | `.map-chrome` | The overlay layer. It covers the whole map, so it **must not take the pointer** — `pointer-events: none` on the layer, `auto` on its children. Getting this backwards makes the map undraggable. |
-| `.map-float` | A floating control: the app's card language, thickened (more blur, stronger shadow) to stay legible over map tiles. |
+| `.map-float` | A floating control: the app's card language, but **opaque** — map tiles are busy at every zoom, and a see-through control reads as part of the map. Note `--surface` is itself translucent, so this stacks it over `--bg-base` rather than mixing toward transparent (see the UI_PATTERNS gotcha). |
 | `.map-types` / `.map-type` | The merged legend-and-filter. `aria-pressed="false"` hollows the dot rather than greying the chip. |
 | `.map-scrubber` / `.map-days` / `.map-day` | The day cells. On phones the scrubber lifts clear of the floating tab bar. `flex: 1 0 0` + `min-width` is doing real work: the cells share the width on a short trip and scroll on a long one. Without the floor, a 35-day trip divides the track into **8px** cells — measured — which cannot render a two-digit day number or be tapped. |
 | `.map-veil` / `.map-empty` | The dim + card shown **only** when the trip itself has nothing to draw. A filter that catches nothing deliberately gets no card — the type counts and "0 pins" already say so, and an interruption between the two taps of a range selection reports on the thing it is interrupting. |
@@ -342,7 +342,16 @@ Two things that are easy to get wrong here:
   (see the UI_PATTERNS gotcha).
 - **Leaflet's zoom control is moved to the top-right** on this map only
   (`data-map-zoom-position-value`), because the type chips own the top-left corner
-  where Leaflet puts it by default.
+  where Leaflet puts it by default. It owns that corner outright: the list chip
+  and the list rail both start *below* it, rather than anything shifting out of
+  anything else's way.
+- **The wheel pans, it doesn't zoom** (`data-map-wheel-value="pan"`, full-page map
+  only). Leaflet's `scrollWheelZoom` maps *any* wheel event to zoom, which on a
+  laptop trackpad means two-finger scrolling zooms and you cannot pan at all
+  without click-dragging. Browsers deliver a trackpad **pinch** as a wheel event
+  with `ctrlKey` set, which is the one flag that separates the gestures — so
+  scroll pans and pinch zooms, about the pointer. Small maps inside cards keep
+  the default (`"none"`): they must not eat the page's scroll.
 
 ## Deliberate inconsistencies
 

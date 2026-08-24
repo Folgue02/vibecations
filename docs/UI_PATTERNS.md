@@ -193,6 +193,31 @@ is why `respond_saved` morph-refreshes the page.
   Pass a block for custom inputs (selects, autocomplete).
 - `float_box("Label", for_id: "code")` — inputs built with tag helpers.
 
+## You cannot make a translucent token opaque by mixing it
+
+`--surface` in this app is **already translucent** — `rgba(255,255,255,0.72)` in
+light, `0.62` in dark — because the whole surface language is frosted glass over a
+page background. So this does nothing useful:
+
+```css
+/* 92% -> 98% moved the real alpha from 0.66 to 0.71. */
+background-color: color-mix(in oklab, var(--surface) 98%, transparent);
+```
+
+Mixing toward `transparent` can only ever take alpha *down* from 0.72. If you need
+an opaque control — the Map tab's floating chrome, for instance, which is
+unreadable over map tiles otherwise — stack the surface over an opaque base
+instead:
+
+```css
+background-color: var(--bg-base);
+background-image: linear-gradient(var(--surface), var(--surface));
+```
+
+The symptom is a change that visibly does almost nothing when the numbers say it
+should. Measure `getComputedStyle(el).backgroundColor`: an opaque colour computes
+as `rgb(...)`, anything see-through as `rgba(...)`.
+
 ## A Float cannot hold end-of-day
 
 `Time#end_of_day` is `23:59:59.999999999`. Converting it with
