@@ -65,4 +65,32 @@ class UserTest < ActiveSupport::TestCase
     ConversationRead.mark_read(@alice, dm, dm.messages.maximum(:id))
     assert_equal 0, @alice.unread_direct_count
   end
+  # ---- Theme darkness ----------------------------------------------------
+
+  test "every theme is classified light or dark, and the list matches the CSS" do
+    css = Rails.root.join("app/assets/tailwind/application.css").read
+
+    # Read each theme's own --bg-base rather than trusting the list: this is the
+    # one thing that tells us whether a theme is dark, and it lives in the
+    # stylesheet. Someone adding a theme without classifying it fails here.
+    User::THEMES.each do |theme|
+      block = css[/\[data-theme="#{theme}"\]\s*\{(.*?)\}/m, 1]
+      assert block, "#{theme} has no [data-theme] block in the stylesheet"
+
+      hex = block[/--bg-base:\s*#([0-9a-fA-F]{6})/, 1]
+      assert hex, "#{theme} does not define --bg-base"
+
+      r, g, b = hex.scan(/../).map { |pair| pair.to_i(16) }
+      dark = ((0.299 * r) + (0.587 * g) + (0.114 * b)) < 128
+
+      assert_equal dark, User::DARK_THEMES.include?(theme),
+                   "#{theme}'s background is #{dark ? 'dark' : 'light'} (##{hex}), " \
+                   "but User::DARK_THEMES says otherwise"
+    end
+  end
+
+  test "the map's basemap follows the reader's theme" do
+    assert users(:alice).becomes(User).tap { |u| u.theme = "deep_sea" }.dark_theme?
+    assert_not users(:alice).becomes(User).tap { |u| u.theme = "sakura" }.dark_theme?
+  end
 end

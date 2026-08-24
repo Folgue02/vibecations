@@ -20,8 +20,19 @@ export default class extends Controller {
     // How the wheel behaves. "none" (the default) leaves it to the page, which is
     // right for a small map inside a card — it must not eat the page's scroll.
     // "pan" is the full-page behaviour: see #panOnWheel.
-    wheel: { type: String, default: "none" }
+    wheel: { type: String, default: "none" },
+    // Group pins that land on top of each other. Off for the small maps inside
+    // cards, which show one point each and have nothing to group.
+    cluster: { type: Boolean, default: false }
   }
+
+  // How close two pins have to be, in screen pixels, before they read as one
+  // blob rather than two things. Roughly a pin's own width — grouping is by
+  // *screen* distance, so the same two points separate as you zoom in.
+  static CLUSTER_RADIUS = 34
+
+  // Where spidered pins sit around their cluster's centre.
+  static SPIDER_RADIUS = 34
 
   connect() {
     // Turbo can restore a cached DOM where Leaflet already initialised this
@@ -43,11 +54,18 @@ export default class extends Controller {
     // Kept parallel to markersValue so #showOnly can address them by index.
     this.markers = []
     for (const point of this.markersValue) {
-      const marker = L.marker([point.lat, point.lng], { icon: this.buildIcon(point) }).addTo(this.map)
+      const marker = L.marker([point.lat, point.lng], { icon: this.buildIcon(point) })
       if (point.label) marker.bindPopup(this.popupHtml(point))
+      // Its real place, kept because spidering moves a marker off it temporarily.
+      marker.home = marker.getLatLng()
       this.latlngs.push([point.lat, point.lng])
       this.markers.push(marker)
     }
+
+    // Everything is visible until the Map tab's filter says otherwise.
+    this.visible = new Set(this.markers.map((_, index) => index))
+    this.clusters = []
+    this.spidered = null
 
     // A safe initial view for any container size; the real framing happens in
     // fit() once the element is measurable.
@@ -55,12 +73,30 @@ export default class extends Controller {
     else this.map.setView([20, 0], 2)
     this.fitted = this.latlngs.length <= 1
 
+    // Only now: grouping projects lat/lng to screen points, which a map with no
+    // view yet cannot do.
+    this.draw()
+
     // Publish the zoom on the element. Leaflet keeps tiles from the previous
     // level around while it settles, so reading the level off a tile URL is
     // unreliable — this is the map's own answer, and it makes an otherwise
     // opaque third-party widget observable from the outside.
     this.element.dataset.zoom = this.map.getZoom()
-    this.map.on("zoomend", () => { this.element.dataset.zoom = this.map.getZoom() })
+    this.map.on("zoomend", () => {
+      this.element.dataset.zoom = this.map.getZoom()
+      // Grouping is by screen distance, so a new zoom is a new answer — and a
+      // spider opened at the old one no longer describes anything.
+      this.spidered = null
+      this.draw()
+    })
+    // Tapping the map itself puts an open spider away, the same way tapping
+    // outside a menu closes it.
+    this.map.on("click", () => {
+      if (!this.spidered) return
+
+      this.spidered = null
+      this.draw()
+    })
 
     this.observer = new ResizeObserver(() => this.onResize())
     this.observer.observe(this.element)
@@ -103,21 +139,132 @@ export default class extends Controller {
     if (!this.fitted) {
       this.map.fitBounds(this.latlngs, { padding: [30, 30], maxZoom: 15 })
       this.fitted = true
+      // The fit changed the projection, so who groups with whom changed too.
+      this.draw()
     }
   }
 
   // Public API for the Map tab's filter: `keep` is a Set of indices into
-  // markersValue. Adds and removes layers rather than rebuilding them, and does
-  // NOT re-fit the view — the map jumping under you every time you nudge the day
-  // range is worse than a pin being off screen.
+  // markersValue. It records *what may be shown* — what actually goes on the map
+  // is #draw's business, since a hidden pin can change how the rest group.
+  //
+  // Never re-fits the view: the map jumping under you every time you nudge the
+  // day range is worse than a pin being off screen.
   showOnly(keep) {
     if (!this.map) return
-    this.markers.forEach((marker, index) => {
-      const wanted = keep.has(index)
-      const shown = this.map.hasLayer(marker)
-      if (wanted && !shown) marker.addTo(this.map)
-      else if (!wanted && shown) this.map.removeLayer(marker)
+
+    this.visible = keep
+    this.spidered = null
+    this.draw()
+  }
+
+  // Puts the right things on the map: lone pins as themselves, crowds as a
+  // cluster disc, and one opened cluster as its members fanned out.
+  //
+  // Trips cluster because a stay, the place it sits in and an activity nearby
+  // genuinely share an address — so this is the normal case, not an edge case.
+  draw() {
+    if (!this.map) return
+
+    this.clusters.forEach((disc) => this.map.removeLayer(disc))
+    this.clusters = []
+    this.markers.forEach((marker) => {
+      marker.setLatLng(marker.home)
+      if (this.map.hasLayer(marker)) this.map.removeLayer(marker)
     })
+
+    const shown = [ ...this.visible ].filter((i) => i < this.markers.length)
+    if (!this.clusterValue) {
+      shown.forEach((i) => this.markers[i].addTo(this.map))
+      return
+    }
+
+    for (const group of this.#group(shown)) {
+      if (group.length === 1) {
+        this.markers[group[0]].addTo(this.map)
+      } else if (this.spidered === group.join(",")) {
+        this.#fanOut(group)
+      } else {
+        this.#addDisc(group)
+      }
+    }
+  }
+
+  // Groups by *screen* distance, not by data: two things 40m apart are one dot
+  // at city zoom and separate once you zoom into the street. Trip-sized (tens of
+  // pins), so a plain sweep beats pulling in a quadtree — which is the whole
+  // reason this isn't leaflet.markercluster.
+  #group(indices) {
+    const groups = []
+    const points = new Map(indices.map((i) => [ i, this.map.latLngToLayerPoint(this.markers[i].home) ]))
+
+    for (const index of indices) {
+      const at = points.get(index)
+      const near = groups.find((g) => at.distanceTo(points.get(g[0])) < this.constructor.CLUSTER_RADIUS)
+      near ? near.push(index) : groups.push([ index ])
+    }
+    return groups
+  }
+
+  // The disc: a count ringed by the colours of what is inside it, so "a stay and
+  // two activities" is readable before you touch it.
+  #addDisc(group) {
+    const at = this.#centre(group)
+    const step = 100 / group.length
+    const ring = group
+      .map((i, n) => `${this.markersValue[i].color} ${n * step}% ${(n + 1) * step}%`)
+      .join(",")
+
+    const disc = L.marker(at, {
+      icon: L.divIcon({
+        className: "",
+        html: `<div class="map-cluster" style="background:conic-gradient(${ring})">` +
+              `<span class="map-cluster-count">${group.length}</span></div>`,
+        iconSize: [ 38, 38 ],
+        iconAnchor: [ 19, 19 ]
+      })
+    })
+
+    // Identical coordinates cannot be spidered apart meaningfully — there is no
+    // "apart" — so those stack into one popup instead, each row with its own
+    // link and directions.
+    if (this.#stacked(group)) disc.bindPopup(this.#stackHtml(group), { maxWidth: 260 })
+    else disc.on("click", () => { this.spidered = group.join(","); this.draw() })
+
+    disc.addTo(this.map)
+    this.clusters.push(disc)
+  }
+
+  // Spidering is a state, not a gesture you hold: the pins stay apart until you
+  // tap the map. Zooming cannot do this job — at any zoom, identical or
+  // near-identical coordinates stay on top of each other.
+  #fanOut(group) {
+    const centre = this.map.latLngToLayerPoint(this.#centre(group))
+    group.forEach((index, n) => {
+      const angle = (2 * Math.PI * n) / group.length - Math.PI / 2
+      const point = centre.add([
+        Math.cos(angle) * this.constructor.SPIDER_RADIUS,
+        Math.sin(angle) * this.constructor.SPIDER_RADIUS
+      ])
+      this.markers[index].setLatLng(this.map.layerPointToLatLng(point)).addTo(this.map)
+    })
+  }
+
+  #centre(group) {
+    const lat = group.reduce((sum, i) => sum + this.markers[i].home.lat, 0) / group.length
+    const lng = group.reduce((sum, i) => sum + this.markers[i].home.lng, 0) / group.length
+    return L.latLng(lat, lng)
+  }
+
+  #stacked(group) {
+    const first = this.markers[group[0]].home
+    return group.every((i) => Math.abs(this.markers[i].home.lat - first.lat) < 1e-7 &&
+                              Math.abs(this.markers[i].home.lng - first.lng) < 1e-7)
+  }
+
+  #stackHtml(group) {
+    const rows = group.map((i) => `<div class="map-stack-row">${this.popupHtml(this.markersValue[i])}</div>`)
+    return `<p class="caps-label mb-1">${group.length} at this address</p>${rows.join("")}`
   }
 
   // Public API for the Map tab's list: bring a marker into view and say which
@@ -125,6 +272,17 @@ export default class extends Controller {
   focusMarker(index) {
     const marker = this.markers?.[index]
     if (!marker || !this.map) return
+
+    // The pin may be inside a cluster right now, in which case it isn't on the
+    // map at all. Open its group first, so a name in the list always leads
+    // somewhere.
+    if (this.clusterValue && !this.map.hasLayer(marker)) {
+      const group = this.#group([ ...this.visible ]).find((g) => g.includes(index))
+      if (group && group.length > 1) {
+        this.spidered = group.join(",")
+        this.draw()
+      }
+    }
 
     this.map.panTo(marker.getLatLng())
     marker.openPopup()

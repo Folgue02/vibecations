@@ -467,4 +467,130 @@ class TripMapTest < ApplicationSystemTestCase
       })()
     JS
   end
+  test "a trip with no end date has no days to scrub, and still filters by type" do
+    open_ended = Vacation.create!(name: "Someday", author: users(:alice), status: :planning,
+                                  start_date: Date.current + 60)
+    open_ended.stays.create!(name: "Hotel", start_date: Date.current + 60,
+                             end_date: Date.current + 62, created_by: users(:alice),
+                             address: "Lisbon", latitude: 38.72, longitude: -9.14, price: 100)
+    visit vacation_path(open_ended, tab: "map")
+    assert_selector ".map-canvas", visible: true
+
+    # No dated range means no day cells — the scrubber has nothing to draw. The
+    # rest of the tab has to carry on regardless: everything is "in range".
+    assert_no_selector ".map-scrubber"
+    assert_selector ".map-canvas .leaflet-marker-icon", count: 1
+    assert_selector ".map-list-toggle", text: "Show what's in range · 1"
+
+    find(".map-type[data-group='stay']").click
+    assert_selector ".map-canvas .leaflet-marker-icon", count: 0
+  end
+
+  # ---- Clustering ---------------------------------------------------------
+
+  # A trip where a place, its stay and an activity share one address — the normal
+  # case, not an edge case — plus one pin far away.
+  def crowded_trip
+    trip = Vacation.create!(name: "Crowded", author: users(:alice), status: :planning,
+                            start_date: Date.new(2026, 8, 1), end_date: Date.new(2026, 8, 8))
+    here = { latitude: 38.7139, longitude: -9.1275 }
+    place = trip.events.create!(name: "Alfama", kind: :place, status: :confirmed, all_day: true,
+                                created_by: users(:alice), starts_at: trip.start_date,
+                                ends_at: trip.start_date + 3, location: "Alfama", **here)
+    trip.events.create!(name: "Live music", kind: :activity, status: :confirmed, parent: place,
+                        starts_at: (trip.start_date + 1).to_time + 21.hours,
+                        created_by: users(:alice), location: "Alfama", **here)
+    trip.stays.create!(name: "Casa Alta", start_date: trip.start_date, end_date: trip.start_date + 3,
+                       created_by: users(:alice), address: "Alfama", price: 600, **here)
+    trip.events.create!(name: "Belem", kind: :activity, status: :confirmed,
+                        starts_at: trip.start_date.to_time + 10.hours, created_by: users(:alice),
+                        location: "Belem", latitude: 38.6916, longitude: -9.2160)
+    trip
+  end
+
+  def map_state
+    JSON.parse(page.evaluate_script(<<~JS))
+      (() => {
+        const discs = [...document.querySelectorAll(".map-canvas .map-cluster")]
+        return JSON.stringify({
+          clusters: discs.map(d => Number(d.textContent.trim())),
+          pins: document.querySelectorAll(".map-canvas .map-pin").length,
+          stackRows: document.querySelectorAll(".map-canvas .leaflet-popup .map-stack-row").length
+        })
+      })()
+    JS
+  end
+
+  test "pins that land on each other become one disc with the count" do
+    visit vacation_path(crowded_trip, tab: "map")
+    assert_selector ".map-canvas", visible: true
+    assert_selector ".map-canvas .map-cluster", wait: 5
+
+    state = map_state
+    assert_equal [ 3 ], state["clusters"], "the three at one address group"
+    assert_equal 1, state["pins"], "Belem is on its own and stays a pin"
+  end
+
+  test "several things at one address open as one popup, since there is no apart" do
+    visit vacation_path(crowded_trip, tab: "map")
+    assert_selector ".map-canvas .map-cluster", wait: 5
+    find(".map-canvas .map-cluster").click
+
+    # Spidering identical coordinates would be theatre — they are the same point.
+    # Each row keeps its own link and directions.
+    assert_selector ".map-canvas .leaflet-popup", wait: 5
+    assert_equal 3, map_state["stackRows"]
+    within(".map-canvas .leaflet-popup") do
+      assert_text "Alfama"
+      assert_text "Casa Alta"
+    end
+  end
+
+  test "grouping is by screen distance, so zooming in separates them" do
+    trip = crowded_trip
+    # Two points ~250m apart: one blob at city zoom, two pins in the street.
+    trip.events.create!(name: "Miradouro", kind: :activity, status: :confirmed,
+                        starts_at: (trip.start_date + 2).to_time + 19.hours,
+                        created_by: users(:alice), location: "Graça",
+                        latitude: 38.7157, longitude: -9.1298)
+    visit vacation_path(trip, tab: "map")
+    assert_selector ".map-canvas .map-cluster", wait: 5
+
+    # Zoom out and 250m stops being 250m on screen — Miradouro joins the address.
+    3.times { find(".map-canvas .leaflet-control-zoom-out").click }
+    sleep 1.0
+    assert_equal [ 4 ], map_state["clusters"], "at city scale they are one blob"
+
+    # Zoom back in and it separates again, because grouping asks the screen, not
+    # the data. The three sharing an address never separate at any zoom, which is
+    # exactly why zooming cannot replace spidering.
+    6.times { find(".map-canvas .leaflet-control-zoom-in").click }
+    sleep 1.2
+    assert_equal [ 3 ], map_state["clusters"]
+    assert_operator map_state["pins"], :>=, 1
+  end
+
+  test "hiding a type regroups what is left" do
+    visit vacation_path(crowded_trip, tab: "map")
+    assert_selector ".map-canvas .map-cluster", wait: 5
+    assert_equal [ 3 ], map_state["clusters"]
+
+    # Take the stay out and the address holds two, not three — a cluster is a
+    # picture of what is shown, not of what exists.
+    find(".map-type[data-group='stay']").click
+    assert_selector ".map-canvas .map-cluster", wait: 5
+    assert_equal [ 2 ], map_state["clusters"]
+  end
+
+  test "the list can reach a pin that is currently inside a cluster" do
+    visit vacation_path(crowded_trip, tab: "map")
+    assert_selector ".map-canvas .map-cluster", wait: 5
+    find(".map-list-toggle").click
+    assert_selector ".map-list", visible: true
+
+    # A name in the list has to lead somewhere even when its pin is grouped away.
+    find(".map-row[data-map-filter-target='row']", text: "Casa Alta").click
+    assert_selector ".map-canvas .leaflet-popup", wait: 5
+    within(".map-canvas .leaflet-popup") { assert_text "Casa Alta" }
+  end
 end

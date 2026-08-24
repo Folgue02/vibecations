@@ -377,7 +377,7 @@
       <%= render "finances/tab", vacation: @vacation, pledges: @pledges %>
     </div>
 
-    <%# ---- Map panel: the map IS the page (see docs/MAP_TAB_PLAN.md) ---- %>
+    <%# ---- Map panel: the map IS the page (see docs/history/MAP_TAB_PLAN.md) ---- %>
     <div data-tabs-target="panel" data-tab-name="map" class="map-panel" <%= trip_panel_hidden("map") %>>
       <%= render "vacations/map_panel", vacation: @vacation, home: @trip_home %>
     </div>
@@ -486,7 +486,7 @@
               <button type="button" data-action="dialog#close" class="link-nav" aria-label="Close"><%= icon(:x, classes: "h-5 w-5") %></button>
             </div>
             <%# Map lives here rather than in a bottom-bar slot: a deliberate call
-                (see docs/MAP_TAB_PLAN.md), with Events' "View on map" as its
+                (see docs/history/MAP_TAB_PLAN.md), with Events' "View on map" as its
                 other door. %>
             <% more_items = @vacation.preplan? ? [] : [ ["map", "Map", :map], ["finances", "Finances", :money] ] %>
             <% more_items.each do |name, label, ic| %>

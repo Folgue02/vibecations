@@ -1,13 +1,14 @@
 # Map tab — phased plan
 
-> **Status: phases 1–2 shipped; phase 3 (clustering) outstanding.** When all three phases have shipped, fold the decisions
-> into [DOMAIN.md](DOMAIN.md) / [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and move this
-> file to [history/](history) with a superseded banner. A shipped plan is not
-> documentation.
+> **History.** All three phases shipped. What the Map tab *does* now lives in
+> [`../DOMAIN.md`](../DOMAIN.md); how it is built lives in
+> [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) (the `.map-*` and day-strip
+> sections) and [`../CODE_MAP.md`](../CODE_MAP.md). This is the roadmap that got
+> us there, kept for the reasoning behind the decisions — **not** current truth.
 
 Imported from the `Trip Map.dc.html` design pass. The map stops being a List/Map
 toggle inside Events (a decision recorded in
-[history/RESTYLE_PLAN.md](history/RESTYLE_PLAN.md), now reversed) and becomes its
+[RESTYLE_PLAN.md](RESTYLE_PLAN.md), now reversed) and becomes its
 own tab: the map *is* the page, with floating chrome.
 
 ## Decisions already made
@@ -111,7 +112,7 @@ language*.
 **Landed as planned, with two things worth knowing.** The `view-switch` Stimulus
 controller is gone — Events was its only user. And the epoch conversion has a trap
 in it that cost real time: see *"A Float cannot hold end-of-day"* in
-[UI_PATTERNS.md](UI_PATTERNS.md).
+[UI_PATTERNS.md](../UI_PATTERNS.md).
 
 ### Phase 2 — the list ✅ shipped
 - Desktop: a floating rail over the right edge, dismissible to a "Show list · N"
@@ -122,7 +123,7 @@ in it that cost real time: see *"A Float cannot hold end-of-day"* in
   dashed row — "3 in range have no location". This is the reason the list exists.
   A filter that silently drops uncoordinated items is how people stop trusting it.
 
-### Phase 3 — clustering
+### Phase 3 — clustering ✅ shipped
 - **Hand-rolled, not `leaflet.markercluster`.** The plugin's value is quadtree
   performance at thousands of markers; a trip has tens. Its costs are real: it is
   UMD expecting a global `L` while ours is an ES module on importmap, and its

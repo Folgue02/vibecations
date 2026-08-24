@@ -2980,6 +2980,41 @@ input:checked + .vibe-chip {
     }
   }
 
+  /* A crowd of pins, as one disc: the count in the middle, ringed by the colours
+     of what is inside it, so "a stay and two activities" reads before you touch
+     it. The ring is a conic gradient built in the controller from the members'
+     own kind colours — the same theme-neutral hexes as the pins. */
+  .map-cluster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+    cursor: pointer;
+  }
+  .map-cluster-count {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 50%;
+    background-color: var(--surface-solid, #fff);
+    color: #111827;
+    font-size: 0.8rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Several things at one address stack into a single popup, each row keeping
+     its own link and directions. */
+  .map-stack-row + .map-stack-row {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid color-mix(in oklab, var(--text) 12%, transparent);
+  }
+
   /* The list: the receipt for the filter, and the only place a thing with no
      coordinates can appear. It floats rather than splitting the layout, so
      hiding it gives the map its full width back instead of leaving a dead

@@ -56,7 +56,7 @@ Decisions already made. Don't relitigate them without a reason:
 - **Forms** are **floating-label** fields inside **modals / bottom-sheets**.
 - **Map** is its own section, and there the map *is* the page: full-bleed, with
   every control floating over it. (It was a List/Map toggle inside Events until
-  the `Trip Map` design pass — see docs/MAP_TAB_PLAN.md.) On phones it lives in
+  the `Trip Map` design pass — see docs/history/MAP_TAB_PLAN.md.) On phones it lives in
   the **More** sheet rather than taking a bottom-bar slot, a deliberate call
   against the designer's advice; Events' "View on map" link is its other door.
 
@@ -333,6 +333,7 @@ its rules live here:
 | `.map-types` / `.map-type` | The merged legend-and-filter. `aria-pressed="false"` hollows the dot rather than greying the chip. |
 | `.map-presets` / `.map-preset` | Range shortcuts, **under** the track rather than competing for its top line — they are shortcuts to what the cells already do. A chip is `aria-pressed` whenever the current range matches it, so hand-picking a preset's range lights it too. |
 | `.map-scrubber` / `.map-days` / `.map-day` | The day cells. On phones the scrubber lifts clear of the floating tab bar. `flex: 1 0 0` + `min-width` is doing real work: the cells share the width on a short trip and scroll on a long one. Without the floor, a 35-day trip divides the track into **8px** cells — measured — which cannot render a two-digit day number or be tapped. |
+| `.map-cluster` / `.map-cluster-count` / `.map-stack-row` | A crowd of pins as one disc: the count in the middle, ringed by a conic gradient of the members' own kind colours (built in the controller, since it depends on what is in the group). `.map-stack-row` separates the entries when several things at one address share a popup. |
 | `.map-veil` / `.map-empty` | The dim + card shown **only** when the trip itself has nothing to draw. A filter that catches nothing deliberately gets no card — the type counts and "0 pins" already say so, and an interruption between the two taps of a range selection reports on the thing it is interrupting. |
 | `.map-dock` | The bottom chrome (list, its chip, the scrubber). `display: contents` on desktop, so each child keeps the corner it was given; a **flex column** on a phone, where there is only one corner worth having. Its mobile rules are **over-qualified with `.map-chrome`** on purpose: they share specificity with each child's own `position: absolute`, so without that the winner would depend on source order and a reshuffle of the file would put the overlap back. |
 | `.map-list` / `.map-row` / `.map-list-toggle` | The filtered list. Floats over the right edge on desktop (so hiding it returns the full width rather than leaving a dead column) and sits on the scrubber on a phone. It hugs its rows — a three-item list is a three-item card, not a full-height pane of frosted nothing. `.map-row-nowhere` is the dashed row for items with no coordinates. |

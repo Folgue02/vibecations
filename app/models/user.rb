@@ -8,6 +8,13 @@ class User < ApplicationRecord
   # [data-theme] token definitions in app/assets/tailwind/application.css.
   THEMES = %w[light dark sakura dark_sakura tropical deep_sea sunset].freeze
 
+  # Which of those are dark. Not derivable from the name — `tropical` and
+  # `sunset` are both dark — so it is a list, kept here beside THEMES because the
+  # two have to move together. The map's basemap reads it (MapsHelper#map_tile_url):
+  # a bright map inside a dark shell is the one thing on the Map tab that never
+  # belonged to it. A test checks this against each theme's own --bg-base.
+  DARK_THEMES = %w[dark dark_sakura tropical deep_sea sunset].freeze
+
   # Self-declared "vibe" tags shown on the profile (key => labelled emoji).
   VIBES = {
     "relaxing"    => "🌴 Relaxing",
@@ -26,6 +33,8 @@ class User < ApplicationRecord
   serialize :preferences, coder: JSON, type: Array
 
   validates :theme, inclusion: { in: THEMES }
+
+  def dark_theme? = DARK_THEMES.include?(theme)
   validates :nickname, length: { maximum: 40 }, allow_blank: true
   validates :friend_code, presence: true, uniqueness: true
   validates :bio, length: { maximum: 300 }, allow_blank: true

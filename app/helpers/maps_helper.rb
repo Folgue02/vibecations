@@ -3,8 +3,13 @@ module MapsHelper
   # …) is a one-place change, mirroring the geocoding abstraction. The key is
   # client-side for tiles (normal for MapTiler — lock it to your domain in their
   # dashboard); geocoding stays server-side behind the /geocode proxy.
-  def map_tile_url
-    "https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=#{ENV['MAPTILER_API_KEY']}"
+  # The basemap follows the reader's theme. A light map is a bright rectangle
+  # inside a dark shell, which is the one part of the Map tab that never looked
+  # like it belonged to the app. Signed-out readers never see a map, but default
+  # to light rather than assuming.
+  def map_tile_url(user = current_user)
+    style = user&.dark_theme? ? "streets-v2-dark" : "streets-v2"
+    "https://api.maptiler.com/maps/#{style}/{z}/{x}/{y}.png?key=#{ENV['MAPTILER_API_KEY']}"
   end
 
   def map_attribution

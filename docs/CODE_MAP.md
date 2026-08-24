@@ -181,6 +181,13 @@ included).
 
 ## Front-end layout
 
+- **Clustering is hand-rolled in `map_controller.js`**, not `leaflet.markercluster`.
+  The plugin's value is quadtree performance at thousands of markers and a trip
+  has tens; its costs are real (UMD expecting a global `L` against our ES-module
+  Leaflet, and stock CSS with hardcoded colours that would fight seven themes).
+  `#draw` owns what is on the map — `showOnly` only records what *may* be shown,
+  because hiding one pin changes how the rest group. Anything that moves the
+  projection (zoom, the initial fit) has to call `#draw` again.
 - **`TripHome#strip_days`** is the calendar spine both day strips lay out from —
   the Map tab's scrubber and the Events coverage strip. It carries the facts
   neither component owns (weekday, weekend, month start, today, `anchor?`), and

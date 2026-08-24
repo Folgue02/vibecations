@@ -40,4 +40,13 @@ class MapsHelperTest < ActionView::TestCase
       assert_equal a[:to] + 1, b[:from], "#{a[:label]} must hand straight over to #{b[:label]}"
     end
   end
+  test "the basemap style follows the reader's theme" do
+    dark = users(:alice).tap { |u| u.theme = "deep_sea" }
+    light = users(:bob).tap { |u| u.theme = "sakura" }
+
+    assert_match(/streets-v2-dark/, map_tile_url(dark))
+    assert_match(%r{maps/streets-v2/}, map_tile_url(light))
+    # Nobody signed out ever sees a map, but don't assume a theme either.
+    assert_match(%r{maps/streets-v2/}, map_tile_url(nil))
+  end
 end

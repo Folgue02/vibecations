@@ -645,6 +645,9 @@ door into Events.
 - Anything with coordinates shows a **map** behind the location line of its
   detail sheet. Maps render with **Leaflet**; the tile provider is centralised in
   one helper (also swappable).
+- The basemap **follows the reader's theme** — a dark style for the five dark
+  themes, light for the two light ones (`User::DARK_THEMES`). A bright map inside
+  a dark shell was the one part of the tab that never looked like it belonged.
 - A planned trip has a **Map tab**, and there the **map is the page** — no
   heading, no card, no padding. It fills the content column and every control
   floats in a corner the map can spare, so the centre where the pins are is never
@@ -678,6 +681,15 @@ door into Events.
   - **Matching is by overlap, not by start.** A range of Aug 2–4 keeps a stay that
     began on the 1st and an activity still running from the night before — most of
     what is on this map is a span, not a moment.
+  - **Pins that land on each other group into one disc**, showing how many and
+    ringed by the colours of what is inside it, so *"a stay and two activities"*
+    reads before you touch it. Grouping is by **screen distance**: two things
+    250m apart are one blob at city scale and two pins in the street.
+  - **Tapping a group opens it where opening means something.** Several things
+    near each other **fan out** around the spot and stay out until you tap the
+    map — zooming cannot do this job, because things at the *same* address never
+    separate at any zoom. Several things at *one* address instead open as a
+    single **popup listing each**, with its own link and directions.
   - **A list says what the filter caught.** Closed by default — the map is what
     you came for — and opened from a **"Show what's in range · N"** chip. *In
     range*, not *here*: the count includes items the map has nowhere to draw, so

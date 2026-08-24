@@ -11,7 +11,7 @@
      data-map-filter-unplotted-value="<%= unplotted_map_points(points).to_json %>">
   <%= render "maps/map", markers: markers, class: "map-canvas", frame: false,
         data: { "map-filter-target": "canvas", "map-zoom-position-value": "topright",
-                "map-wheel-value": "pan" } %>
+                "map-wheel-value": "pan", "map-cluster-value": "true" } %>
 
   <div class="map-chrome">
     <%# The legend and the type filter are the same four rows of information, so
