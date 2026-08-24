@@ -12,7 +12,20 @@ class TripMapTest < ApplicationSystemTestCase
     @stay = @vacation.stays.create!(name: "Alfama Apartment", start_date: @vacation.start_date,
       end_date: @vacation.start_date + 4, created_by: @vacation.author,
       address: "Alfama", latitude: 38.7139, longitude: -9.1275, price: 600)
+    # Two things the map physically cannot draw — the reason the list exists.
+    @unpinned_event = @vacation.events.create!(name: "Dinner somewhere", kind: :activity,
+      status: :confirmed, starts_at: (@vacation.start_date + 1).to_time + 20.hours,
+      created_by: @vacation.author)
+    @unpinned_stay = @vacation.stays.create!(name: "Unpinned hostel", price: 90,
+      start_date: @vacation.start_date, end_date: @vacation.start_date + 2,
+      created_by: @vacation.author)
     sign_in_as users(:alice)
+  end
+
+  def open_list
+    open_map
+    find(".map-list-toggle").click
+    assert_selector ".map-list", visible: true
   end
 
   def counts
@@ -92,16 +105,16 @@ class TripMapTest < ApplicationSystemTestCase
     assert_equal "1", chip.find("[data-map-filter-target='count']").text
   end
 
-  test "filtering to nothing says so, and offers the way back" do
+  test "an empty result is reported by the counts, not by an interruption" do
     open_map
     MapsHelper::MAP_GROUPS.each { |g| find(".map-type[data-group='#{g[:key]}']").click }
 
-    assert_text "Nothing in this range"
-    assert_selector ".map-veil", visible: true
-    click_button "Show the whole trip"
-
-    assert_no_text "Nothing in this range"
-    assert_equal [ "1", "1", "1", "0" ], counts, "the escape hatch brings the types back too"
+    # No card and no veil: the chips read zero and the scrubber says 0 pins,
+    # which is where the reader is already looking.
+    assert_no_selector ".map-empty", visible: true
+    assert_no_selector ".map-veil", visible: true
+    assert_equal [ "1", "1", "1", "0" ], counts, "the counts still say what is in range"
+    assert_text "0 pins"
   end
 
   test "a trip with nothing pinned says that, not that the filter is wrong" do
@@ -157,39 +170,113 @@ class TripMapTest < ApplicationSystemTestCase
     JS
     assert_operator slack, :<=, 4, "the cells should still share the whole width"
   end
-  test "picking a range does not accuse you of emptying the map mid-selection" do
+  test "picking a range never interrupts you mid-selection" do
     open_map
 
     # Aug 7 has nothing on it, but it is only the first half of "Aug 7 to Aug 8".
-    # Announcing the empty result here reads as a refusal of something you are
-    # still in the middle of doing.
+    # A card here would report on the very thing it was interrupting.
     find(".map-day[data-index='6']").click
     assert_text "Aug 7"
+    assert_text "0 pins"
     assert_no_selector ".map-empty", visible: true
-    assert_no_selector ".map-veil", visible: true
 
     find(".map-day[data-index='7']").click
     assert_text "Aug 7 – Aug 8"
     assert_no_selector ".map-empty", visible: true
   end
+  test "the list is the receipt for the filter, and shows what the map is showing" do
+    open_list
 
-  test "but it does say so once you have clearly stopped" do
-    open_map
-    find(".map-day[data-index='6']").click
-    assert_text "Aug 7"
-
-    # Left alone, the card arrives — the information is right, only its timing
-    # was wrong.
-    assert_selector ".map-empty", visible: true, wait: 5
-    assert_text "Nothing in this range"
+    assert_selector ".map-row[data-map-filter-target='row']:not([hidden])", count: 3
+    # .caps-label uppercases it in CSS, which is what Capybara sees.
+    assert_equal "SHOWING 3", find("[data-map-filter-target='listCount']").text
+    assert_text "Lisbon"
+    assert_text "Alfama Apartment"
   end
 
-  test "an empty result vanishes the instant it stops being true" do
-    open_map
-    find(".map-day[data-index='6']").click
-    assert_selector ".map-empty", visible: true, wait: 5
+  test "the list admits what the map has nowhere to draw" do
+    open_list
 
-    click_button "Show the whole trip"
-    assert_no_selector ".map-empty", visible: true
+    # Silently dropping these is how a filter stops being trusted.
+    assert_text "in range have no location"
+    nowhere = find("[data-map-filter-target='nowhereText']").text
+    assert_match(/\A\d+ in range have no location\z/, nowhere)
+    assert_operator nowhere.to_i, :>=, 2
+  end
+
+  test "rows answer to the type filter exactly as pins do" do
+    open_list
+    assert_text "Alfama Apartment"
+
+    find(".map-type[data-group='stay']").click
+    assert_no_text "Alfama Apartment"
+    assert_text "Lisbon"   # the other types are untouched
+  end
+
+  test "the no-location count moves with the range" do
+    open_list
+    before = find("[data-map-filter-target='nowhereText']").text.to_i
+
+    # Aug 6 is past both unpinned items, so they leave the count with everything
+    # else — the line is part of the filter, not a footnote beside it.
+    find(".map-day[data-index='5']").click
+    assert_text "Aug 6"
+    assert_operator page.evaluate_script(
+      "document.querySelector('[data-map-filter-target=nowhere]').hidden ? 0 : 1"), :<=, 1
+    after = page.evaluate_script("document.querySelector('[data-map-filter-target=nowhereText]').textContent")
+    assert_operator after.to_i, :<, before
+  end
+
+  test "a row is a way back to its pin" do
+    open_list
+    find(".map-row[data-map-filter-target='row']", text: "Lisbon").click
+
+    # The popup naming it is what says "this one" — the row answered "where is
+    # that" without a hunt across the map.
+    assert_selector ".leaflet-popup", visible: true
+    within(".leaflet-popup") { assert_text "Lisbon" }
+  end
+
+  test "the list starts closed — the map is what you came for" do
+    open_map
+
+    assert_no_selector ".map-list", visible: true
+    toggle = find(".map-list-toggle")
+    # "In range", not "here": the count includes things the map has nowhere to
+    # draw, and calling those "here" contradicts the row that admits them.
+    assert_match(/\AShow what's in range · \d+\z/, toggle.text)
+    assert_equal "false", toggle["aria-expanded"]
+
+    toggle.click
+    assert_selector ".map-list", visible: true
+    assert_equal "true", find(".map-list-toggle", visible: :all)["aria-expanded"]
+  end
+
+  test "nothing to offer is not an offer" do
+    open_map
+    MapsHelper::MAP_GROUPS.each { |g| find(".map-type[data-group='#{g[:key]}']").click }
+
+    # With the filter catching nothing there is no list worth opening, so the
+    # chip steps aside rather than promising a panel with a bare header in it.
+    assert_no_selector ".map-list-toggle", visible: true
+
+    # Bringing one type back gives it something to offer again. Two, not one:
+    # the unpinned hostel is a stay too, and "in range" counts what the map
+    # cannot draw as well as what it can.
+    find(".map-type[data-group='stay']").click
+    assert_selector ".map-list-toggle", visible: true, text: "Show what's in range · 2"
+  end
+
+  test "a list you opened stays open, and says why it is bare" do
+    open_list
+    assert_text "Alfama Apartment"
+
+    MapsHelper::MAP_GROUPS.each { |g| find(".map-type[data-group='#{g[:key]}']").click }
+
+    # Closing it for them would be rude; leaving it silently empty would be
+    # confusing. It says so inside the panel they asked for.
+    assert_selector ".map-list", visible: true
+    assert_text "Nothing overlaps the days you've selected."
+    assert_no_selector ".map-empty", visible: true, wait: 1
   end
 end

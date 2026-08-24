@@ -332,7 +332,8 @@ its rules live here:
 | `.map-float` | A floating control: the app's card language, thickened (more blur, stronger shadow) to stay legible over map tiles. |
 | `.map-types` / `.map-type` | The merged legend-and-filter. `aria-pressed="false"` hollows the dot rather than greying the chip. |
 | `.map-scrubber` / `.map-days` / `.map-day` | The day cells. On phones the scrubber lifts clear of the floating tab bar. `flex: 1 0 0` + `min-width` is doing real work: the cells share the width on a short trip and scroll on a long one. Without the floor, a 35-day trip divides the track into **8px** cells — measured — which cannot render a two-digit day number or be tapped. |
-| `.map-veil` / `.map-empty` | The dim + card for the three empty states. |
+| `.map-veil` / `.map-empty` | The dim + card shown **only** when the trip itself has nothing to draw. A filter that catches nothing deliberately gets no card — the type counts and "0 pins" already say so, and an interruption between the two taps of a range selection reports on the thing it is interrupting. |
+| `.map-list` / `.map-row` / `.map-list-toggle` | The filtered list. Floats over the right edge on desktop (so hiding it returns the full width rather than leaving a dead column) and sits on the scrubber on a phone. It hugs its rows — a three-item list is a three-item card, not a full-height pane of frosted nothing. `.map-row-nowhere` is the dashed row for items with no coordinates. |
 
 Two things that are easy to get wrong here:
 

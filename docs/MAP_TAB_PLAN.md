@@ -1,6 +1,6 @@
 # Map tab — phased plan
 
-> **Status: phase 1 shipped; phases 2–3 outstanding.** When all three phases have shipped, fold the decisions
+> **Status: phases 1–2 shipped; phase 3 (clustering) outstanding.** When all three phases have shipped, fold the decisions
 > into [DOMAIN.md](DOMAIN.md) / [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and move this
 > file to [history/](history) with a superseded banner. A shipped plan is not
 > documentation.
@@ -113,7 +113,7 @@ controller is gone — Events was its only user. And the epoch conversion has a 
 in it that cost real time: see *"A Float cannot hold end-of-day"* in
 [UI_PATTERNS.md](UI_PATTERNS.md).
 
-### Phase 2 — the list
+### Phase 2 — the list ✅ shipped
 - Desktop: a floating rail over the right edge, dismissible to a "Show list · N"
   chip, so hiding it gives the map full width rather than leaving dead space.
 - Phone: the same list as the scrubber sheet's second position — one surface at

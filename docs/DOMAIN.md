@@ -673,6 +673,21 @@ door into Events.
   - **Matching is by overlap, not by start.** A range of Aug 2–4 keeps a stay that
     began on the 1st and an activity still running from the night before — most of
     what is on this map is a span, not a moment.
+  - **A list says what the filter caught.** Closed by default — the map is what
+    you came for — and opened from a **"Show what's in range · N"** chip. *In
+    range*, not *here*: the count includes items the map has nowhere to draw, so
+    calling them "here" would contradict the row that admits them. With nothing
+    in range the chip disappears rather than offering an empty panel; a list the
+    reader already opened stays open and says why it's bare. On desktop it
+    floats over the right edge, so closing it gives the map its full width back
+    rather than leaving a dead column; on a phone it sits directly on the
+    scrubber, one surface a step taller. Its rows answer to the filter exactly as
+    the pins do, and tapping one centres that pin and opens its popup.
+  - **The list admits what the map cannot draw.** Anything in range with **no
+    coordinates** is counted on a dashed row — *"3 in range have no location"* —
+    which moves with the filter like everything else. They are in your filter and
+    they are real; the map simply has nowhere to put them, and dropping them
+    silently is how people stop trusting a filter.
   - **An empty result waits before it speaks.** Picking a range takes two taps,
     and the first often lands on an empty day — announcing "nothing in this
     range" between the taps reads as a refusal of something you're halfway

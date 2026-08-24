@@ -2942,6 +2942,110 @@ input:checked + .vibe-chip {
     }
   }
 
+  /* The list: the receipt for the filter, and the only place a thing with no
+     coordinates can appear. It floats rather than splitting the layout, so
+     hiding it gives the map its full width back instead of leaving a dead
+     column. */
+  .map-list {
+    position: absolute;
+    z-index: 1120;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    right: 0.75rem;
+    top: 3.6rem;
+    /* Hugs its rows: a three-item list should be a three-item card, not a
+       full-height panel with a pane of frosted nothing under it. */
+    max-height: calc(100% - 4.5rem);
+    width: 17rem;
+  }
+  .map-list-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.6rem 0.5rem 0.8rem;
+    border-bottom: 1px solid var(--surface-border);
+  }
+  .map-list-rows {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .map-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    padding: 0.5rem 0.7rem;
+    border-top: 1px solid color-mix(in oklab, var(--text) 7%, transparent);
+    text-align: left;
+  }
+  .map-row:first-child { border-top: 0; }
+  .map-row[data-map-filter-target="row"]:hover {
+    background-color: color-mix(in oklab, var(--accent) 8%, transparent);
+  }
+  .map-row-pin {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    font-size: 0.7rem;
+  }
+  .map-row-pin-empty {
+    background: transparent;
+    border: 1px dashed color-mix(in oklab, var(--text) 25%, transparent);
+    color: var(--muted);
+  }
+  .map-row-nowhere {
+    background-color: color-mix(in oklab, var(--text) 3%, transparent);
+  }
+
+  /* The toggle sits where the list's top-right corner would be, so opening and
+     closing happens in one place. */
+  .map-list-toggle {
+    position: absolute;
+    z-index: 1120;
+    right: 0.75rem;
+    top: 3.6rem;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  /* With the rail open the zoom control would sit under it. */
+  .map-stage[data-list-open] .map-canvas .leaflet-top.leaflet-right {
+    margin-right: 17.75rem;
+  }
+
+  /* On a phone the list is the same surface as the scrubber, one step taller:
+     it sits directly on top of it rather than competing for another corner. */
+  @media (max-width: 1023.98px) {
+    .map-list {
+      left: 0.75rem;
+      right: 0.75rem;
+      top: auto;
+      width: auto;
+      bottom: 11.5rem;
+      max-height: 45%;
+    }
+    .map-list-toggle {
+      left: 0.75rem;
+      right: auto;
+      top: auto;
+      bottom: 11.5rem;
+    }
+    .map-stage[data-list-open] .map-list-toggle { display: none; }
+    .map-stage[data-list-open] .map-canvas .leaflet-top.leaflet-right {
+      margin-right: 0;
+    }
+  }
+
   /* The three kinds of nothing. The map stays visible underneath — it is the
      screen's identity — but dims so the card reads. */
   .map-veil {

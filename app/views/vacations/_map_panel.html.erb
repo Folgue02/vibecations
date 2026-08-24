@@ -7,7 +7,8 @@
 <% days = trip_map_days(home, plotted) %>
 
 <div class="map-stage" data-controller="map-filter"
-     data-map-filter-groups-value="<%= MapsHelper::MAP_GROUPS.map { |g| g[:key] }.to_json %>">
+     data-map-filter-groups-value="<%= MapsHelper::MAP_GROUPS.map { |g| g[:key] }.to_json %>"
+     data-map-filter-unplotted-value="<%= unplotted_map_points(points).to_json %>">
   <%= render "maps/map", markers: markers, class: "map-canvas", frame: false,
         data: { "map-filter-target": "canvas", "map-zoom-position-value": "topright",
                 "map-scroll-zoom-value": "true" } %>
@@ -87,13 +88,59 @@
       </div>
     <% end %>
 
-    <%# Three kinds of nothing, and they need different verbs: an over-narrow
-        filter is the reader's doing and undone in one tap; a trip where nothing
-        has a location is the trip's own state. The map stays underneath either
-        way — it is the screen's identity. %>
-    <div class="map-veil" data-map-filter-target="veil" hidden></div>
-    <div class="map-empty map-float" data-map-filter-target="empty" hidden>
-      <% if plotted.empty? %>
+    <%# The list is the receipt for the filter: without it you have to count pins
+        to know what you did. It is also the only place items with no coordinates
+        can be admitted — the map has nowhere to draw them, and silently dropping
+        things is how people stop trusting a filter. %>
+    <% if plotted.any? %>
+      <div class="map-list map-float" data-map-filter-target="list" hidden>
+        <div class="map-list-head">
+          <span class="caps-label flex-1 min-w-0" data-map-filter-target="listCount"></span>
+          <button type="button" class="icon-btn h-6 w-6" data-action="map-filter#toggleList"
+                  aria-label="Hide the list"><%= icon(:x, classes: "h-4 w-4") %></button>
+        </div>
+        <div class="map-list-rows">
+          <% markers.each_with_index do |marker, index| %>
+            <button type="button" class="map-row" data-map-filter-target="row"
+                    data-index="<%= index %>" data-group="<%= marker[:group] %>"
+                    data-from="<%= marker[:from] %>" data-to="<%= marker[:to] %>"
+                    data-action="map-filter#focusRow">
+              <span class="map-row-pin" style="background: <%= marker[:color] %>"><%= marker[:emoji] %></span>
+              <span class="min-w-0 flex-1 text-left">
+                <span class="block text-sm font-semibold truncate"><%= marker[:label] %></span>
+                <span class="block text-xs text-app-muted truncate"><%= marker[:sub] %></span>
+              </span>
+            </button>
+          <% end %>
+          <%# The list stays open once opened, so it has to be able to say it is
+              bare — inside the panel the reader asked for, not over the map. %>
+          <p class="map-row map-row-nowhere" data-map-filter-target="emptyRow" hidden>
+            <span class="min-w-0 flex-1 text-left text-xs text-app-muted">
+              Nothing overlaps the days you've selected.
+            </span>
+          </p>
+          <%# Stated once, calmly, where it can be acted on. %>
+          <p class="map-row map-row-nowhere" data-map-filter-target="nowhere" hidden>
+            <span class="map-row-pin map-row-pin-empty">?</span>
+            <span class="min-w-0 flex-1 text-left text-xs text-app-muted"
+                  data-map-filter-target="nowhereText"></span>
+          </p>
+        </div>
+      </div>
+
+      <button type="button" class="map-list-toggle map-float" data-map-filter-target="listToggle"
+              aria-expanded="false" data-action="map-filter#toggleList"></button>
+    <% end %>
+
+    <%# A trip with nothing to draw says so, once, and stays saying it — this is
+        the trip's own state, not a filter result. There is deliberately NO card
+        for "your filter caught nothing": narrowing a range takes two taps and the
+        first one usually lands on an empty day, so a card there interrupted the
+        very thing it was reporting on. The type chips read zero and the scrubber
+        says "0 pins", which is where the reader is already looking. %>
+    <% if plotted.empty? %>
+      <div class="map-veil"></div>
+      <div class="map-empty map-float">
         <p class="font-semibold"><%= points.any? ? "Nothing here has a location yet" : "Nothing to put on the map yet" %></p>
         <p class="text-sm text-app-muted mt-1">
           <% if points.any? %>
@@ -105,13 +152,7 @@
         <%= trip_tab_link_to vacation, "events", class: "btn btn-primary btn-sm mt-3" do %>
           <%= icon(:calendar) %> Open Events
         <% end %>
-      <% else %>
-        <p class="font-semibold" data-map-filter-target="emptyTitle"></p>
-        <p class="text-sm text-app-muted mt-1" data-map-filter-target="emptyBody"></p>
-        <button type="button" class="btn btn-primary btn-sm mt-3" data-action="map-filter#showEverything">
-          Show the whole trip
-        </button>
-      <% end %>
-    </div>
+      </div>
+    <% end %>
   </div>
 </div>

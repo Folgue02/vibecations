@@ -74,6 +74,14 @@ module MapsHelper
       color: "#4f46e5", emoji: "🛏️", directions: marker_directions(stay.latitude, stay.longitude) }
   end
 
+  # The points the map physically cannot draw: in the trip, in the filter, but
+  # with no coordinates. The list admits them; only their group and interval are
+  # needed, since all the list says about them is how many there are.
+  def unplotted_map_points(points)
+    points.reject { |p| p.lat.present? && p.lng.present? }
+          .map { |p| { group: MAP_KINDS.fetch(p.kind)[:group], from: map_millis(p.from), to: map_millis(p.to) } }
+  end
+
   # The scrubber's cells: one per day of the trip, each carrying its own epoch
   # boundaries and up to three dots for the kinds that overlap it.
   #

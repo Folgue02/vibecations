@@ -11,16 +11,25 @@ import { Controller } from "@hotwired/stimulus"
 // how the chat day dividers once landed a day out — see UI_PATTERNS gotchas.)
 export default class extends Controller {
   static targets = ["canvas", "type", "count", "day", "rangeLabel", "shown", "reset",
-                    "veil", "empty", "emptyTitle", "emptyBody"]
-  static values = { groups: Array }
+                    "list", "listToggle", "listCount", "row", "nowhere", "nowhereText",
+                    "emptyRow"]
+  static values = { groups: Array, unplotted: Array }
 
   connect() {
     this.markers = JSON.parse(this.canvasTarget.dataset.mapMarkersValue || "[]")
     this.off = new Set()
     this.from = 0
     this.to = Math.max(this.dayTargets.length - 1, 0)
+    // Closed to begin with: the map is what the reader came for, and the list is
+    // the follow-up question.
+    this.listOpen = false
     this.refresh()
     this.revealStart()
+  }
+
+  toggleList() {
+    this.listOpen = !this.listOpen
+    this.paintList(this.lastShown, this.lastNowhere)
   }
 
   toggleType(event) {
@@ -38,31 +47,25 @@ export default class extends Controller {
     if (index < this.from) this.from = index
     else if (index > this.to) this.to = index
     else { this.from = index; this.to = index }
-    // Picking a range takes two taps, and the first one lands on a single day
-    // that is often empty. Announcing "nothing in this range" between the taps
-    // reads as a refusal — it tells you that you can't do the thing you are
-    // halfway through doing. So the empty card waits to see if you're finished.
-    this.refresh({ settle: true })
+    this.refresh()
   }
 
   showWholeTrip() {
     this.from = 0
     this.to = Math.max(this.dayTargets.length - 1, 0)
+    // Closed to begin with: the map is what the reader came for, and the list is
+    // the follow-up question.
+    this.listOpen = false
     this.refresh()
     this.revealStart()
   }
 
-  // The empty card's escape hatch: widen the days *and* bring every type back,
-  // since either could be what emptied the map.
-  showEverything() {
-    this.off.clear()
-    this.showWholeTrip()
+  toggleList() {
+    this.listOpen = !this.listOpen
+    this.paintList(this.lastShown, this.lastNowhere)
   }
 
-  // How long a half-made range is left alone before the empty card speaks up.
-  static SETTLE_MS = 1400
-
-  refresh({ settle = false } = {}) {
+  refresh() {
     const [start, end] = this.window()
     const keep = new Set()
     const counts = {}
@@ -75,23 +78,18 @@ export default class extends Controller {
       if (!this.off.has(marker.group)) keep.add(index)
     })
 
+    // Things in the filter the map has nowhere to draw. They pass exactly the
+    // same test — they simply have no coordinates — so the list can admit them.
+    const nowhere = this.unplottedValue.filter(
+      (p) => p.to >= start && p.from <= end && !this.off.has(p.group)
+    ).length
+
     this.map()?.showOnly(keep)
     this.paintTypes(counts)
     this.paintDays()
     this.paintSummary(keep.size)
-
-    clearTimeout(this.settleTimer)
-    // An empty result is hidden the instant it stops being true, always — only
-    // *announcing* one is ever delayed.
-    if (keep.size > 0 || !settle) this.paintEmpty(keep.size)
-    else {
-      this.paintEmpty(-1)
-      this.settleTimer = setTimeout(() => this.paintEmpty(0), this.constructor.SETTLE_MS)
-    }
-  }
-
-  disconnect() {
-    clearTimeout(this.settleTimer)
+    this.paintRows(keep)
+    this.paintList(keep.size, nowhere)
   }
 
   // The selected window, from the boundaries the day cells were given. With no
@@ -148,22 +146,48 @@ export default class extends Controller {
     if (this.hasResetTarget) this.resetTarget.hidden = whole
   }
 
-  // `shown` of -1 means "empty, but hold your tongue" — see #refresh.
-  paintEmpty(shown) {
-    if (!this.hasEmptyTarget) return
+  // Rows answer to the filter exactly as pins do — the list is a receipt, so it
+  // must never show something the map is hiding.
+  paintRows(keep) {
+    this.rowTargets.forEach((row) => { row.hidden = !keep.has(Number(row.dataset.index)) })
+  }
 
-    // A trip with nothing pinned at all keeps its own copy, rendered server-side;
-    // only the filtered-to-nothing case is written here.
-    const filterable = this.markers.length > 0
-    const show = shown === 0
-    this.emptyTarget.hidden = !show
-    if (this.hasVeilTarget) this.veilTarget.hidden = !show
-    if (!show || !filterable || !this.hasEmptyTitleTarget) return
+  paintList(shown, nowhere) {
+    this.lastShown = shown
+    this.lastNowhere = nowhere
+    if (!this.hasListTarget) return
 
-    this.emptyTitleTarget.textContent = "Nothing in this range"
-    this.emptyBodyTarget.textContent = this.off.size
-      ? "Nothing shown overlaps these days — and the types you've turned off aren't counted either."
-      : "No place, activity, stay or travel overlaps the days you've selected."
+    // "In range", not "here": the total counts things the map has nowhere to
+    // draw, and calling those "here" would contradict the row that admits them.
+    const total = shown + nowhere
+
+    this.element.toggleAttribute("data-list-open", this.listOpen)
+    this.listTarget.hidden = !this.listOpen
+    if (this.hasListToggleTarget) {
+      // Nothing to offer is not an offer. With the filter catching nothing there
+      // is no list worth opening, so the chip steps aside rather than promising
+      // a panel with a bare header in it.
+      this.listToggleTarget.hidden = this.listOpen || total === 0
+      this.listToggleTarget.textContent = `Show what's in range · ${total}`
+      this.listToggleTarget.setAttribute("aria-expanded", String(this.listOpen))
+    }
+    if (this.hasListCountTarget) {
+      this.listCountTarget.textContent = shown === 1 ? "Showing 1" : `Showing ${shown}`
+    }
+    if (this.hasNowhereTarget) {
+      this.nowhereTarget.hidden = nowhere === 0
+      this.nowhereTextTarget.textContent =
+        nowhere === 1 ? "1 in range has no location" : `${nowhere} in range have no location`
+    }
+    // A list the reader opened stays open — but it has to say why it is bare,
+    // inside the panel they asked for rather than over the map.
+    if (this.hasEmptyRowTarget) this.emptyRowTarget.hidden = total > 0
+  }
+
+  // A row is a way back to its pin: centre on it and open its popup, so tapping
+  // a name in the list answers "where is that" without a hunt.
+  focusRow(event) {
+    this.map()?.focusMarker(Number(event.currentTarget.dataset.index))
   }
 
   map() {

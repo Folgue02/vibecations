@@ -85,6 +85,16 @@ export default class extends Controller {
     })
   }
 
+  // Public API for the Map tab's list: bring a marker into view and say which
+  // one it is. Pans rather than zooms — the reader chose the zoom.
+  focusMarker(index) {
+    const marker = this.markers?.[index]
+    if (!marker || !this.map) return
+
+    this.map.panTo(marker.getLatLng())
+    marker.openPopup()
+  }
+
   buildIcon(point) {
     return L.divIcon({
       className: "",
