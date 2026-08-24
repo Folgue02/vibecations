@@ -181,6 +181,12 @@ included).
 
 ## Front-end layout
 
+- **`app/views/maps/_location_field.html.erb`** is the only location input in the
+  app — activity/place, stay and both travel legs render it. Its controller
+  (`location_autocomplete_controller`) owns search, the map picker and the four
+  states. Forms vary only the label, the panel height and where the map opens;
+  everything else is fixed, or the same field means different things in different
+  places.
 - **Clustering is hand-rolled in `map_controller.js`**, not `leaflet.markercluster`.
   The plugin's value is quadtree performance at thousands of markers and a trip
   has tens; its costs are real (UMD expecting a global `L` against our ES-module

@@ -3301,4 +3301,187 @@ input:checked + .vibe-chip {
     .map-chrome .map-dock > .map-list-toggle { align-self: flex-start; }
     .map-chrome .map-dock > .map-list { max-height: 45vh; }
   }
+
+  /* ---- The location field --------------------------------------------------
+     A name you own and a point on the earth, told apart by structure. See
+     docs/LOCATION_PICKER_PLAN.md — the ruling that makes the rest work is that
+     these are two things, so typing can no longer destroy a pin. */
+  .location-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .location-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+  /* The button reports the state as well as opening the panel: "Map" until
+     something is pinned, "Pinned" after. */
+  .location-pick {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.75rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--field-border);
+    background-color: var(--field);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .location-field.is-pinned .location-pick,
+  .location-pick[aria-expanded="true"] {
+    border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+    background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+    color: var(--accent);
+  }
+  /* Hollow ring + crosshair: *being decided*. The trip map's pins are filled and
+     carry an emoji — same family, opposite fill, so a picker pin can never be
+     misread as a thing that already exists. */
+  .location-reticle {
+    position: relative;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+  }
+  /* The crosshair through the ring is the whole vocabulary: hollow + crossed
+     means *being decided*, where the trip map's pins are filled and carry an
+     emoji because they *exist*. Same family, opposite fill, so a picker pin can
+     never be misread as a thing that is already on the trip. */
+  .location-map::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 501;
+    width: 2.4rem;
+    height: 2.4rem;
+    margin: -1.2rem 0 0 -1.2rem;
+    background:
+      linear-gradient(var(--accent), var(--accent)) 50% 0 / 2px 0.45rem no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 50% 100% / 2px 0.45rem no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 0 50% / 0.45rem 2px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 100% 50% / 0.45rem 2px no-repeat;
+    pointer-events: none;
+  }
+
+  .location-picker {
+    display: flex;
+    flex-direction: column;
+    border-radius: 0.9rem;
+    border: 1px solid var(--surface-border);
+    background-color: var(--surface);
+    overflow: hidden;
+  }
+  .location-picker-head,
+  .location-picker-foot {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    background-color: color-mix(in oklab, var(--text) 4%, transparent);
+  }
+  .location-picker-head { border-bottom: 1px solid var(--surface-border); }
+  .location-picker-foot { border-top: 1px solid var(--surface-border); }
+  .location-map {
+    position: relative;
+    width: 100%;
+    min-height: 140px;
+  }
+  /* The crosshair is fixed dead centre and never moves — you move the world
+     under it, so you are never aiming beneath your own finger. */
+  .location-map::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 500;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin: -0.8rem 0 0 -0.8rem;
+    border-radius: 50%;
+    border: 2.5px solid var(--accent);
+    background-color: color-mix(in oklab, var(--surface) 70%, transparent);
+    box-shadow: 0 3px 10px rgb(0 0 0 / 0.28);
+    pointer-events: none;
+  }
+
+  /* What is decided. A pinned row, or a dashed frame saying this one will not be
+     on the map — stated once, never repeated as an error. */
+  .location-pinned,
+  .location-textonly {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 0.75rem;
+  }
+  .location-pinned {
+    background-color: color-mix(in oklab, var(--accent) 9%, transparent);
+    border: 1px solid color-mix(in oklab, var(--accent) 25%, transparent);
+  }
+  .location-textonly {
+    border: 1px dashed color-mix(in oklab, var(--text) 18%, transparent);
+  }
+  .location-thumb {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    background-color: color-mix(in oklab, var(--accent) 16%, transparent);
+  }
+  .location-thumb-pin {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background-color: var(--surface);
+  }
+  .location-thumb-empty {
+    background-color: transparent;
+    border: 1px dashed color-mix(in oklab, var(--text) 20%, transparent);
+  }
+
+  /* On a phone the sheet is already the scarce thing: an expanding panel inside
+     it forces a choice between a useless map and a lost form. So the picker takes
+     the sheet over as a *step* and hands it back — the form is covered, never
+     destroyed, and one back gesture undoes it. */
+  @media (max-width: 1023.98px) {
+    .location-field .location-picker:not([hidden]) {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      border-radius: 0;
+      border: 0;
+      /* Opaque, and deliberately not `--surface`: that token is translucent
+         (frosted glass over the page), so a full-screen step built from it lets
+         the form and the app header show straight through. Same trap as the
+         map's floating chrome — see UI_PATTERNS. */
+      background-color: var(--bg-base);
+    }
+    .location-field .location-picker:not([hidden]) .location-picker-head,
+    .location-field .location-picker:not([hidden]) .location-picker-foot {
+      background-color: var(--bg-base);
+      padding: 0.7rem 0.75rem;
+    }
+    .location-field .location-picker:not([hidden]) .location-map {
+      flex: 1;
+      height: auto !important;
+    }
+    .location-picker-foot .btn-primary {
+      flex: 1;
+      justify-content: center;
+      padding-block: 0.7rem;
+    }
+    /* The step owns the screen while it is open. */
+    .picking-a-place body { overflow: hidden; }
+  }
 }

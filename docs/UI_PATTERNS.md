@@ -214,6 +214,33 @@ A screenshot will not always catch this — it depends on the content. Assert it
 assert_not overlapping?(".map-list-toggle", ".map-scrubber")
 ```
 
+## `form_with`'s builder object can be `false`
+
+`form_with(model:)` defaults to **`false`**, not `nil`. A scope-only form —
+
+```erb
+<%= form_with(url: some_path, scope: :travel_plan) do |f| %>
+```
+
+— hands you a builder whose `f.object` is literally `false`. So this does *not*
+protect you:
+
+```erb
+<% pinned = f.object&.latitude.present? %>   # NoMethodError for false
+```
+
+Use `respond_to?` (or check the object explicitly) in any partial that may be
+rendered by both a model-backed and a scope-only form:
+
+```erb
+<% record = f.object %>
+<% pinned = record.respond_to?(:latitude) && record.latitude.present? %>
+```
+
+The symptom is `undefined method 'x' for false` from a partial that works fine
+everywhere else — the giveaway is that the *one* form breaking it is the one
+without a `model:`.
+
 ## You cannot make a translucent token opaque by mixing it
 
 `--surface` in this app is **already translucent** — `rgba(255,255,255,0.72)` in

@@ -632,6 +632,29 @@ door into Events.
 
 ## Maps & locations
 
+- **A location is two things: a name you own, and a point on the earth.** They are
+  edited in one field but they are not one value — which is why typing no longer
+  destroys a pin. Every form with a location renders the same component
+  (`maps/_location_field`): activity/place, stay, and both travel legs.
+  - **Search** as you type, as before. Accepting a suggestion sets both the name
+    and the point — the one deliberate re-decision of both, and the only
+    destructive path left.
+  - **Or point at it.** A map opens under the field on desktop, pushing the form
+    down rather than covering it; on a phone it takes the sheet over as a step and
+    hands it back. A crosshair sits fixed at the centre and you move the map under
+    it; tapping only moves the map, and **"Use this spot" is always the commit**.
+  - **A pin never writes in the text field**, and **editing the text never drops
+    the pin** — typing is relabelling, not re-locating. So "your words for the
+    place, the map's fact about where it is" is finally expressible.
+  - **Four states, told apart by structure:** pinned from search · pinned and
+    unnamed (the trailhead) · pinned and then named · **text only**, which shows a
+    dashed row saying there is nothing to put on the trip map. That last one is
+    common and is not an error — the consequence is stated once and never repeated
+    as a warning.
+  - **Two objects, two clears.** The **×** on the pinned row removes the pin and
+    keeps the name; the field's own clear removes the name and keeps the pin.
+  - A **picker pin is hollow with a crosshair** — *being decided*. The Map tab's
+    pins are filled and carry an emoji — *they exist*. Same family, opposite fill.
 - Events and stays carry an optional **location/address** with **coordinates**.
   Typing in the location field brings up **autocomplete suggestions** (place
   search); picking one fills the text and stores the latitude/longitude. Editing

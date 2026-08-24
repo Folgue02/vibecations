@@ -62,15 +62,10 @@
           <p class="text-xs text-app-muted" data-travel-leg-target="numberHint"></p>
         </div>
 
-        <div class="float-field" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
-          <%= f.label "#{leg}_place", "Place (optional)", class: "float-label" %>
-          <%= f.text_field "#{leg}_place", class: "float-input", autocomplete: "off", maxlength: 120,
-                data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
-          <%= f.hidden_field "#{leg}_latitude", data: { "location-autocomplete-target": "latitude" } %>
-          <%= f.hidden_field "#{leg}_longitude", data: { "location-autocomplete-target": "longitude" } %>
-          <ul data-location-autocomplete-target="results" hidden
-              class="menu-panel absolute z-20 left-0 right-0 top-full mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
-        </div>
+        <%# Two of these live on one screen, so each panel is shorter. %>
+        <%= render "maps/location_field", f: f, field: :"#{leg}_place", label: "Place (optional)",
+              lat: :"#{leg}_latitude", lng: :"#{leg}_longitude", height: 150,
+              seed: trip_map_anchor(vacation) %>
       </div>
 
       <div class="space-y-2.5" data-travel-leg-target="none" <%= "hidden" unless none %>>

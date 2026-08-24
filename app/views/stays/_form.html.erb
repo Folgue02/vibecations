@@ -9,15 +9,8 @@
   <div class="grid gap-3 sm:grid-cols-2">
     <%= float_field f, :name, "Name", placeholder: "e.g. Seaside Apartment" %>
 
-    <div class="float-field" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
-      <%= f.label :address, "Address (optional)", class: "float-label" %>
-      <%= f.text_field :address, class: "float-input", autocomplete: "off",
-            data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
-      <%= f.hidden_field :latitude, data: { "location-autocomplete-target": "latitude" } %>
-      <%= f.hidden_field :longitude, data: { "location-autocomplete-target": "longitude" } %>
-      <ul data-location-autocomplete-target="results" hidden
-          class="menu-panel absolute z-20 left-0 right-0 top-full mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
-    </div>
+    <%= render "maps/location_field", f: f, field: :address, label: "Address (optional)",
+          height: 280, seed: trip_map_anchor(vacation) %>
 
     <%= float_field f, :start_date, "Check-in", :date_field, min: vacation.start_date, max: vacation.end_date,
           data: { "date-range-target": "start", action: "date-range#sync" } %>

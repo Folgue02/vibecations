@@ -1,0 +1,106 @@
+<%# A location: a name you own, and a point on the earth. Two things, not one.
+    Rendered by every form that has a location — activity/place, stay, and both
+    travel legs — so a picker exists in one place rather than four.
+
+    The pin never writes in the text field, and editing the text never drops the
+    pin. Those two rules are why the field and the pin can be told apart at all;
+    see docs/LOCATION_PICKER_PLAN.md.
+
+    Locals:
+      f      — the form builder
+      field  — the text attribute (:location, :address, :arrival_place …)
+      label  — the field's own wording; only this varies between forms
+      lat    — the latitude attribute (default :"#{field}_latitude" minus the suffix)
+      lng    — the longitude attribute
+      height — the map panel's height on desktop; never below 140px
+      seed   — [lat, lng] the map opens on when nothing is pinned yet %>
+<% lat ||= :latitude %>
+<% lng ||= :longitude %>
+<% height = local_assigns.fetch(:height, 238) %>
+<% seed = local_assigns[:seed] %>
+<%# `respond_to?`, not `f.object&.…`: form_with's `model:` defaults to **false**,
+    so a scope-only form (the travel form's) hands you a builder whose object is
+    `false` rather than nil, and the safe-navigation operator sails straight past
+    it. See UI_PATTERNS. %>
+<% record = f.object %>
+<% pinned = record.respond_to?(lat) && record.public_send(lat).present? && record.public_send(lng).present? %>
+
+<div class="location-field" data-controller="location-autocomplete"
+     data-location-autocomplete-url-value="<%= geocode_path %>"
+     data-location-autocomplete-tile-url-value="<%= map_tile_url %>"
+     data-location-autocomplete-attribution-value="<%= map_attribution %>"
+     data-location-autocomplete-height-value="<%= height %>"
+     <%= tag.attributes("data-location-autocomplete-seed-value": seed.to_json) if seed %>>
+
+  <div class="location-row">
+    <div class="float-field flex-1 min-w-0">
+      <%= f.label field, label, class: "float-label" %>
+      <%= f.text_field field, class: "float-input", autocomplete: "off",
+            data: { "location-autocomplete-target": "input",
+                    action: "input->location-autocomplete#search" } %>
+      <%= f.hidden_field lat, data: { "location-autocomplete-target": "latitude" } %>
+      <%= f.hidden_field lng, data: { "location-autocomplete-target": "longitude" } %>
+      <ul data-location-autocomplete-target="results" hidden
+          class="menu-panel absolute z-20 left-0 right-0 top-full mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
+    </div>
+
+    <%# "Map" until something is pinned, "Pinned" after — the button reports the
+        state as well as opening the panel. %>
+    <button type="button" class="location-pick" data-location-autocomplete-target="pick"
+            data-action="location-autocomplete#togglePicker" aria-expanded="false">
+      <span class="location-reticle" aria-hidden="true"></span>
+      <span data-location-autocomplete-target="pickLabel"><%= pinned ? "Pinned" : "Map" %></span>
+    </button>
+  </div>
+
+  <%# The picker. A panel under the field on desktop — it pushes the form down
+      rather than covering it, so the field you are deciding stays where you left
+      it. On a phone there is no room to expand, so CSS turns this into a step
+      that takes the sheet over and hands it back. %>
+  <div class="location-picker" data-location-autocomplete-target="picker" hidden>
+    <div class="location-picker-head">
+      <button type="button" class="icon-btn h-7 w-7 lg:hidden" aria-label="Back"
+              data-action="location-autocomplete#closePicker">
+        <%= icon(:arrow_left, classes: "h-4 w-4") %>
+      </button>
+      <span class="caps-label flex-1 min-w-0">Pick the spot</span>
+      <button type="button" class="btn btn-ghost btn-sm"
+              data-action="location-autocomplete#locateMe">Locate me</button>
+    </div>
+
+    <div class="location-map" data-location-autocomplete-target="map"></div>
+
+    <div class="location-picker-foot">
+      <p class="flex-1 min-w-0 text-xs text-app-muted truncate"
+         data-location-autocomplete-target="coords"></p>
+      <button type="button" class="btn btn-ghost btn-sm"
+              data-action="location-autocomplete#closePicker">Cancel</button>
+      <button type="button" class="btn btn-primary btn-sm"
+              data-action="location-autocomplete#commitPin">Use this spot</button>
+    </div>
+  </div>
+
+  <%# What is decided, stated by structure rather than colour: a pinned row, or a
+      dashed frame saying this one will not be on the map. Half of all entries
+      look like the second and none of them are errors. %>
+  <div class="location-pinned" data-location-autocomplete-target="pinnedRow" <%= "hidden" unless pinned %>>
+    <span class="location-thumb" aria-hidden="true"><span class="location-thumb-pin"></span></span>
+    <span class="min-w-0 flex-1">
+      <span class="block text-xs font-bold" data-location-autocomplete-target="pinnedTitle"></span>
+      <span class="block text-xs text-app-muted truncate" data-location-autocomplete-target="pinnedMeta"></span>
+    </span>
+    <button type="button" class="btn btn-muted btn-sm shrink-0"
+            data-action="location-autocomplete#togglePicker">Move</button>
+    <button type="button" class="icon-btn h-6 w-6 shrink-0" aria-label="Remove the pin"
+            data-action="location-autocomplete#clearPin">
+      <%= icon(:x, classes: "h-3.5 w-3.5") %>
+    </button>
+  </div>
+
+  <div class="location-textonly" data-location-autocomplete-target="textOnlyRow" hidden>
+    <span class="location-thumb location-thumb-empty" aria-hidden="true"></span>
+    <span class="min-w-0 flex-1 text-xs text-app-muted">Text only — nothing to put on the trip map.</span>
+    <button type="button" class="btn btn-muted btn-sm shrink-0"
+            data-action="location-autocomplete#togglePicker">Add a pin</button>
+  </div>
+</div>

@@ -1,21 +1,47 @@
 import { Controller } from "@hotwired/stimulus"
+import L from "leaflet"
 
-// Autocomplete for a location field. As you type it queries the /geocode proxy
-// and shows place suggestions; picking one fills the text field and the hidden
-// latitude/longitude used for the map. Editing the text afterwards clears the
-// coordinates, so we never keep a pin that no longer matches the text.
+// A location field: a **name** you own, and a **point** on the earth. Two things,
+// not one — which is the whole design (docs/LOCATION_PICKER_PLAN.md).
+//
+// This controller used to clear the coordinates on every keystroke, because one
+// text field held both meanings and they could contradict each other. They are
+// separate now, so:
+//
+//   * typing is **relabelling** and never touches the pin,
+//   * a pin never writes in the text field,
+//   * accepting a search suggestion replaces both — the one deliberate
+//     re-decision, and the only destructive path left.
+//
+// It does three jobs: search-as-you-type, a map you can point at, and saying
+// which of the four states the field is in.
 export default class extends Controller {
-  static targets = ["input", "results", "latitude", "longitude"]
-  static values = { url: String }
+  static targets = [ "input", "results", "latitude", "longitude",
+                     "pick", "pickLabel", "picker", "map", "coords",
+                     "pinnedRow", "pinnedTitle", "pinnedMeta", "textOnlyRow" ]
+  static values = {
+    url: String, tileUrl: String, attribution: String,
+    height: { type: Number, default: 238 },
+    seed: { type: Array, default: [] }
+  }
 
   connect() {
     this.debounced = null
+    this.paint()
   }
 
-  search() {
-    // Free typing invalidates a previously picked place.
-    this.clearCoordinates()
+  disconnect() {
     clearTimeout(this.debounced)
+    this.map?.remove()
+  }
+
+  // ---- The name -----------------------------------------------------------
+
+  search() {
+    clearTimeout(this.debounced)
+    // Deliberately does NOT clear the coordinates: editing the text is
+    // relabelling a place, not moving it.
+    this.paint()
     const query = this.inputTarget.value.trim()
     if (query.length < 2) return this.close()
     this.debounced = setTimeout(() => this.fetchResults(query), 250)
@@ -49,20 +75,141 @@ export default class extends Controller {
     this.resultsTarget.hidden = false
   }
 
+  // The one path that replaces the name *and* the point: picking a suggestion is
+  // a decision about both.
   choose(place) {
     this.inputTarget.value = place.label
-    this.latitudeTarget.value = place.latitude
-    this.longitudeTarget.value = place.longitude
+    // Remembered so the row can tell "this is still the place I searched for"
+    // from "I have given it my own name since".
+    this.searchLabel = place.label
+    this.setPin(place.latitude, place.longitude, "search")
     this.close()
-  }
-
-  clearCoordinates() {
-    this.latitudeTarget.value = ""
-    this.longitudeTarget.value = ""
   }
 
   close() {
     this.resultsTarget.hidden = true
     this.resultsTarget.innerHTML = ""
+  }
+
+  // ---- The point ----------------------------------------------------------
+
+  togglePicker() {
+    this.pickerTarget.hidden ? this.openPicker() : this.closePicker()
+  }
+
+  openPicker() {
+    this.pickerTarget.hidden = false
+    this.pickTarget.setAttribute("aria-expanded", "true")
+    // On a phone the panel is a step that takes the sheet over, so the page
+    // behind it must not scroll away underneath.
+    document.documentElement.classList.add("picking-a-place")
+    this.buildMap()
+  }
+
+  closePicker() {
+    this.pickerTarget.hidden = true
+    this.pickTarget.setAttribute("aria-expanded", "false")
+    document.documentElement.classList.remove("picking-a-place")
+  }
+
+  buildMap() {
+    if (this.map) {
+      this.map.invalidateSize()
+      return
+    }
+
+    this.mapTarget.style.height = `${this.heightValue}px`
+    this.map = L.map(this.mapTarget, { zoomControl: false, attributionControl: false })
+    L.control.zoom({ position: "topright" }).addTo(this.map)
+    L.tileLayer(this.tileUrlValue, { attribution: this.attributionValue, maxZoom: 19 }).addTo(this.map)
+
+    this.map.setView(this.startingPoint(), this.pinned() ? 16 : (this.seedValue.length ? 12 : 2))
+    // Tapping moves the crosshair; it never decides. The commit is the button.
+    this.map.on("move", () => this.showCoords())
+    this.map.on("click", (event) => this.map.panTo(event.latlng))
+    // Leaflet cannot size a map inside a panel that was hidden a moment ago.
+    requestAnimationFrame(() => { this.map.invalidateSize(); this.showCoords() })
+  }
+
+  // Where the map opens: the pin if there is one, else the trip's own centre of
+  // gravity, else the world — a picker that opens somewhere arbitrary is worse
+  // than one that admits it does not know.
+  startingPoint() {
+    if (this.pinned()) return [ Number(this.latitudeTarget.value), Number(this.longitudeTarget.value) ]
+    if (this.seedValue.length === 2) return this.seedValue
+
+    return [ 20, 0 ]
+  }
+
+  showCoords() {
+    if (!this.hasCoordsTarget || !this.map) return
+
+    const at = this.map.getCenter()
+    this.coordsTarget.textContent = this.format(at.lat, at.lng)
+  }
+
+  // The crosshair is fixed at the centre and never moves — you move the world
+  // under it, so you are never aiming beneath your own finger.
+  commitPin() {
+    const at = this.map.getCenter()
+    this.setPin(at.lat, at.lng, "pin")
+    this.closePicker()
+  }
+
+  clearPin() {
+    this.latitudeTarget.value = ""
+    this.longitudeTarget.value = ""
+    this.source = null
+    this.paint()
+  }
+
+  locateMe() {
+    if (!navigator.geolocation || !this.map) return
+
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => this.map.setView([ coords.latitude, coords.longitude ], 16),
+      () => {},
+      { enableHighAccuracy: true, timeout: 8000 }
+    )
+  }
+
+  setPin(lat, lng, source) {
+    this.latitudeTarget.value = lat
+    this.longitudeTarget.value = lng
+    this.source = source
+    this.paint()
+  }
+
+  // ---- Which of the four states this is ------------------------------------
+
+  pinned() {
+    return this.latitudeTarget.value !== "" && this.longitudeTarget.value !== ""
+  }
+
+  paint() {
+    const pinned = this.pinned()
+    const named = this.inputTarget.value.trim() !== ""
+
+    this.pinnedRowTarget.hidden = !pinned
+    // A hollow slot, not a warning: plenty of locations are free text, and none
+    // of them are mistakes.
+    this.textOnlyRowTarget.hidden = pinned || !named
+    if (this.hasPickLabelTarget) this.pickLabelTarget.textContent = pinned ? "Pinned" : "Map"
+    this.element.classList.toggle("is-pinned", pinned)
+
+    if (!pinned) return
+
+    // "Pinned from search" only while the name is still the one the search gave
+    // it. Type your own words over it and it becomes yours — which is the point
+    // of splitting the label from the location in the first place.
+    const untouched = this.source === "search" && this.inputTarget.value.trim() === this.searchLabel
+    this.pinnedTitleTarget.textContent =
+      untouched ? "Pinned from search" : named ? "Pinned here · you named it" : "Pinned here"
+    this.pinnedMetaTarget.textContent =
+      `${this.format(this.latitudeTarget.value, this.longitudeTarget.value)} · shows on the trip map`
+  }
+
+  format(lat, lng) {
+    return `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`
   }
 }

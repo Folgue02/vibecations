@@ -34,15 +34,8 @@
 
   <%= float_field f, :name, "Name", placeholder: (is_place ? "e.g. Rome" : "e.g. Snorkeling") %>
 
-  <div class="float-field" data-controller="location-autocomplete" data-location-autocomplete-url-value="<%= geocode_path %>">
-    <%= f.label :location, "Location (optional)", class: "float-label" %>
-    <%= f.text_field :location, placeholder: "e.g. Coral Bay", class: "float-input", autocomplete: "off",
-          data: { "location-autocomplete-target": "input", action: "input->location-autocomplete#search" } %>
-    <%= f.hidden_field :latitude, data: { "location-autocomplete-target": "latitude" } %>
-    <%= f.hidden_field :longitude, data: { "location-autocomplete-target": "longitude" } %>
-    <ul data-location-autocomplete-target="results" hidden
-        class="menu-panel absolute z-20 left-0 right-0 top-full mt-1 rounded-xl border max-h-56 overflow-auto py-1"></ul>
-  </div>
+  <%= render "maps/location_field", f: f, field: :location, label: "Location (optional)",
+        seed: trip_map_anchor(vacation) %>
 
   <%# Costs: itemised, typed expenses for this item. Any number of lines, each a
       category + optional label + amount. Blank-amount rows are dropped on save. %>

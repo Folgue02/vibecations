@@ -365,6 +365,27 @@ Two things that are easy to get wrong here:
   scroll pans and pinch zooms, about the pointer. Small maps inside cards keep
   the default (`"none"`): they must not eat the page's scroll.
 
+## The location field (`.location-*`)
+
+One component (`app/views/maps/_location_field.html.erb`) behind every location in
+the app, so a picker exists once rather than in four hand-rolled copies.
+
+| Class | What it is |
+|---|---|
+| `.location-field` / `.location-row` | The wrapper, and the text field beside its Map button. `.is-pinned` marks the whole field. |
+| `.location-pick` / `.location-reticle` | The button, which reports the state as well as opening the panel: "Map" until something is pinned, "Pinned" after. |
+| `.location-picker` / `-head` / `-foot` / `.location-map` | The panel. On desktop it expands under the field and **pushes the form down** — the field you are deciding stays where you left it. Below `lg` it becomes `position: fixed` over the sheet: a **step**, because an expanding panel inside a bottom sheet forces a choice between a useless map and a lost form. |
+| `.location-pinned` / `.location-textonly` / `.location-thumb` | What was decided, said by structure rather than colour. |
+
+Two things that will bite:
+
+- **The crosshair is CSS on `.location-map`, not a marker.** It is fixed dead
+  centre and never moves — you move the world under it, so you are never aiming
+  beneath your own finger, and the far corner is always reachable one-thumbed.
+- **The mobile step paints on `--bg-base`, not `--surface`.** `--surface` is
+  translucent, so a full-screen step built from it lets the form and the app
+  header show straight through (see the UI_PATTERNS gotcha).
+
 ## Deliberate inconsistencies
 
 These look like misses but are choices — leave them alone unless asked:

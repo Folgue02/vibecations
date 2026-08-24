@@ -23,7 +23,12 @@ class LocationAutocompleteTest < ApplicationSystemTestCase
     assert_in_delta 12.4964, event.longitude.to_f, 0.001
   end
 
-  test "editing the text after picking clears the stale coordinates" do
+  # This used to assert the opposite: typing cleared the coordinates, because one
+  # text field carried both the name and the place and they could contradict each
+  # other. They are separate things now, so typing is *relabelling* — see
+  # docs/LOCATION_PICKER_PLAN.md. Renaming a pin is the whole point of the
+  # feature; losing the pin while doing it was the bug.
+  test "editing the text keeps the pin — renaming a place does not move it" do
     beach = vacations(:beach)
     sign_in_as users(:bob)
     visit new_vacation_event_path(beach, kind: "activity")
@@ -32,7 +37,113 @@ class LocationAutocompleteTest < ApplicationSystemTestCase
     find("li.mention-option", text: "Rome (stubbed)").click
     assert_equal "41.9028", find("input[name='event[latitude]']", visible: false).value
 
-    fill_in "Location (optional)", with: "Rome nearby" # free typing invalidates the pick
+    fill_in "Location (optional)", with: "The steps behind the Pantheon"
+    assert_equal "41.9028", find("input[name='event[latitude]']", visible: false).value
+    assert_text "Pinned here · you named it"
+  end
+
+  test "accepting a different suggestion replaces both — the one deliberate re-decision" do
+    beach = vacations(:beach)
+    sign_in_as users(:bob)
+    visit new_vacation_event_path(beach, kind: "activity")
+
+    fill_in "Location (optional)", with: "Rome"
+    find("li.mention-option", text: "Rome (stubbed)").click
+    assert_text "Pinned from search"
+
+    fill_in "Location (optional)", with: "Milan"
+    find("li.mention-option", text: "Milan (stubbed)").click
+    assert_field "Location (optional)", with: "Milan (stubbed)"
+    assert_text "Pinned from search"
+  end
+
+  test "a location with no pin says so, once, without calling it a mistake" do
+    beach = vacations(:beach)
+    sign_in_as users(:bob)
+    visit new_vacation_event_path(beach, kind: "activity")
+
+    fill_in "Location (optional)", with: "That fish place Ana mentioned"
+
+    # Plenty of locations are free text and none of them are errors: the
+    # consequence is stated in the row and never repeated as a warning.
+    assert_text "Text only — nothing to put on the trip map."
+    assert_equal "", find("input[name='event[latitude]']", visible: false).value
+  end
+
+  test "the pin and the text clear separately" do
+    beach = vacations(:beach)
+    sign_in_as users(:bob)
+    visit new_vacation_event_path(beach, kind: "activity")
+
+    fill_in "Location (optional)", with: "Rome"
+    find("li.mention-option", text: "Rome (stubbed)").click
+    assert_text "Pinned from search"
+
+    # Removing the pin leaves the name behind, and says in place that it left
+    # the map. Two objects, two clears.
+    find("[data-location-autocomplete-target='pinnedRow'] button[aria-label='Remove the pin']").click
+    assert_text "Text only"
+    assert_field "Location (optional)", with: "Rome (stubbed)"
+    assert_equal "", find("input[name='event[latitude]']", visible: false).value
+  end
+  # ---- Pointing at it -----------------------------------------------------
+
+  test "you can point at a place you cannot name" do
+    beach = vacations(:beach)
+    sign_in_as users(:bob)
+    visit new_vacation_event_path(beach, kind: "activity")
+
+    fill_in "Name", with: "The trailhead"
+    find(".location-pick").click
+    assert_selector ".location-map.leaflet-container", wait: 5
+
+    # The crosshair is fixed at the centre; you move the world under it. Tapping
+    # only moves the map — the commit is always the button.
+    find(".location-map").click
+    click_button "Use this spot"
+
+    assert_no_selector ".location-picker", visible: true
+    assert_text "Pinned here"
+    assert_not_equal "", find("input[name='event[latitude]']", visible: false).value
+
+    # The name stayed empty on purpose: a pin never writes in the field.
+    assert_field "Location (optional)", with: ""
+
+    click_button "Add activity"
+    assert_text "The trailhead"
+    event = beach.events.order(:created_at).last
+    assert_predicate event, :located?, "the point survived the save"
+    assert_equal "", event.location.to_s
+  end
+
+  test "a pinned place can be given your own words" do
+    beach = vacations(:beach)
+    sign_in_as users(:bob)
+    visit new_vacation_event_path(beach, kind: "activity")
+
+    find(".location-pick").click
+    assert_selector ".location-map.leaflet-container", wait: 5
+    click_button "Use this spot"
+    assert_text "Pinned here"
+
+    # Your words for the place, the map's fact about where it is — the pair that
+    # was impossible to hold at once before.
+    fill_in "Location (optional)", with: "Where the path starts"
+    assert_text "Pinned here · you named it"
+    assert_not_equal "", find("input[name='event[latitude]']", visible: false).value
+  end
+
+  test "cancelling the picker decides nothing" do
+    beach = vacations(:beach)
+    sign_in_as users(:bob)
+    visit new_vacation_event_path(beach, kind: "activity")
+
+    find(".location-pick").click
+    assert_selector ".location-map.leaflet-container", wait: 5
+    find(".location-map").click
+    click_button "Cancel"
+
+    assert_no_selector ".location-picker", visible: true
     assert_equal "", find("input[name='event[latitude]']", visible: false).value
   end
 end

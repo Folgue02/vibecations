@@ -80,6 +80,16 @@ module MapsHelper
       color: "#4f46e5", emoji: "🛏️", directions: marker_directions(stay.latitude, stay.longitude) }
   end
 
+  # Where a picker's map opens when nothing is pinned yet. The trip's own centre
+  # of gravity: whatever it has already pinned, else nothing (the picker then
+  # opens on the world and waits for a search).
+  def trip_map_anchor(vacation)
+    point = vacation.stays.detect(&:located?) || vacation.events.detect(&:located?)
+    return nil unless point
+
+    [ point.latitude.to_f, point.longitude.to_f ]
+  end
+
   # The points the map physically cannot draw: in the trip, in the filter, but
   # with no coordinates. The list admits them; only their group and interval are
   # needed, since all the list says about them is how many there are.
