@@ -387,6 +387,15 @@ Two things that will bite:
   translucent, so a full-screen step built from it lets the form and the app
   header show straight through (see the UI_PATTERNS gotcha).
 
+## The emoji field (`.emoji-*`)
+
+| Class | What it is |
+|---|---|
+| `.emoji-input` | The open-ended slot. Deliberately looks like a *field* and not like the `.emoji-option` buttons beside it, or nothing says it can be typed into. |
+| `.emoji-option` / `.emoji-active` | A quick pick, and the chosen one. |
+| `.emoji-more` | The door to all of them — dashed, because it opens something rather than choosing. |
+| `.emoji-panel` / `-head` / `.emoji-search` / `.emoji-grid` / `.emoji-group` | The full picker. Same panel-on-desktop, step-on-phone language as the location picker. The panel is opaque (`--surface` over `--bg-base`) so the sticky `.emoji-group` heading has an exact colour to match: it bleeds the grid's full width and fades out at its foot, so rows dissolve under it rather than being cut by an edge. The head carries a second fade overhanging the grid, which is what covers the edge while Firefox's async scrolling is moving the sticky heading. All three are load-bearing — see the UI_PATTERNS gotchas on translucent tokens and sticky headings. |
+
 ## Deliberate inconsistencies
 
 These look like misses but are choices — leave them alone unless asked:

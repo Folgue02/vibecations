@@ -242,4 +242,32 @@ class EventTest < ActiveSupport::TestCase
     assert_not suggestion.editable_by?(tourist), "proposer loses edit once approved"
     assert suggestion.editable_by?(guide)
   end
+  # ---- The emoji field ----------------------------------------------------
+
+  test "any emoji is welcome, however many codepoints it takes" do
+    trip = vacations(:beach)
+    # The palette used to be the only way in, so these were unreachable: a
+    # 7-codepoint family, a subdivision flag, skin tone + gender + ZWJ.
+    [ "🦭", "👨‍👩‍👧‍👦", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "🧗🏽‍♀️", "🫠" ].each do |emoji|
+      event = trip.events.new(name: "Thing", kind: :activity, emoji: emoji,
+                              created_by: trip.author, starts_at: trip.start_date)
+      assert_predicate event, :valid?, "#{emoji} should be allowed: #{event.errors[:emoji].join}"
+    end
+  end
+
+  test "but only an emoji — the field is free text now" do
+    trip = vacations(:beach)
+    [ "hello", "🦭 hi", "a🦭" ].each do |text|
+      event = trip.events.new(name: "Thing", kind: :activity, emoji: text,
+                              created_by: trip.author, starts_at: trip.start_date)
+      assert_not event.valid?, "#{text.inspect} should be refused"
+      assert_includes event.errors[:emoji], "has to be an emoji"
+    end
+  end
+
+  test "no emoji is still the normal case" do
+    trip = vacations(:beach)
+    assert_predicate trip.events.new(name: "Thing", kind: :activity, emoji: "",
+                                     created_by: trip.author, starts_at: trip.start_date), :valid?
+  end
 end

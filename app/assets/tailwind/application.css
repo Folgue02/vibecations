@@ -788,6 +788,190 @@ body { font-family: var(--font-body); }
   }
 
   /* Emoji palette buttons on the event form. */
+  /* The open-ended slot. Deliberately looks like a field and not like one of the
+     .emoji-option buttons beside it, or nothing says it can be typed in. */
+  .emoji-input {
+    width: 3.2rem;
+    padding: 0.3rem 0.2rem;
+    border-radius: 0.6rem;
+    border: 1.5px solid var(--field-border);
+    background-color: var(--field);
+    color: var(--text);
+    font-size: 1.2rem;
+    line-height: 1;
+    text-align: center;
+  }
+  .emoji-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent);
+  }
+  /* The door to all of them, sitting at the end of the quick picks. */
+  .emoji-more {
+    padding: 0.3rem 0.6rem;
+    border-radius: 0.6rem;
+    border: 1px dashed color-mix(in oklab, var(--accent) 40%, transparent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--accent);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .emoji-more[aria-expanded="true"],
+  .emoji-more:hover {
+    background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+  }
+
+  /* Same panel/step language as the location picker: expands under the field on
+     desktop, takes the sheet over on a phone. */
+  .emoji-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+    margin-bottom: 0.5rem;
+    border-radius: 0.9rem;
+    border: 1px solid var(--surface-border);
+    /* Opaque, and deliberately built as two layers rather than one colour:
+       --surface is translucent, so a sticky heading painted with it lets a
+       quarter of every emoji through. Painting --surface over --bg-base gives
+       the heading an *exact* colour to match, which is the whole trick behind
+       it hiding what passes underneath. */
+    background-color: var(--bg-base);
+    background-image: linear-gradient(var(--surface), var(--surface));
+    overflow: hidden;
+  }
+  .emoji-panel-head {
+    position: relative;
+    /* Above the sticky headings, because of the overhang below. */
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--surface-border);
+    background-color: color-mix(in oklab, var(--text) 4%, transparent);
+  }
+  /* A fade hanging into the top of the grid. The sticky heading has one of its
+     own, but a sticky element is positioned by the compositor and can arrive a
+     frame late during a flick — Firefox's async scrolling — which shows as the
+     heading sliding off the top edge and snapping back. This band belongs to the
+     head, which never scrolls, so it cannot lag: whatever is passing behind the
+     heading dissolves at the edge either way. It also gives search results, which
+     have no headings at all, the same soft top. */
+  .emoji-panel-head::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 0.9rem;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to bottom, var(--surface) 30%, transparent 100%),
+      linear-gradient(to bottom, var(--bg-base) 30%, transparent 100%);
+  }
+  .emoji-search {
+    flex: 1;
+    min-width: 0;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.6rem;
+    border: 1px solid var(--field-border);
+    background-color: var(--field);
+    color: var(--text);
+    font-size: 0.85rem;
+  }
+  .emoji-search:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .emoji-grid {
+    max-height: 15rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* No padding at the top: a sticky heading sticks to the scrollport's
+       padding edge, so any space above it is a strip where rows sail past the
+       heading in full view — which is most of what makes one read as a
+       floating box. The heading carries that space as its own padding. */
+    padding: 0 0.5rem 0.6rem;
+  }
+  /* Clear of the head's overhanging fade — this is the first thing on screen
+     when a search has replaced the headings. */
+  .emoji-grid > .emoji-row:first-child { margin-top: 0.9rem; }
+  /* The heading bleeds the full width of the scrollport and dissolves at its
+     foot, so a row passing under it fades out instead of being sliced by an
+     edge. At rest the fade covers nothing — it sits in the heading's own
+     bottom padding, above its group's first row. */
+  .emoji-group {
+    position: sticky;
+    /* Pinned *above* the top edge on purpose. Engines disagree about whether a
+       sticky item's scrollport is the scroller's padding box or its content
+       box, so "top: 0" leaves a sliver in one of them where rows pass the
+       heading in full view. Overshooting by half a rem — paid back as extra top
+       padding, so the text lands where it did — means the solid band reaches
+       the edge whichever answer the browser gives. */
+    top: -0.5rem;
+    z-index: 1;
+    /* Its own compositor layer, so async scrolling moves it in step with the
+       rows instead of a frame behind them. */
+    will-change: transform;
+    margin: 0 -0.5rem;
+    padding: 1.05rem 0.5rem 0.75rem;
+    /* Same two layers as the panel, so the solid end is exactly the panel's own
+       colour and the seam is invisible. The fade is measured from the bottom,
+       not as a percentage: it has to be the padding below the text, and the
+       heading's height is no longer fixed. */
+    background-color: transparent;
+    background-image:
+      linear-gradient(to bottom, var(--surface) calc(100% - 0.9rem), transparent 100%),
+      linear-gradient(to bottom, var(--bg-base) calc(100% - 0.9rem), transparent 100%);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .emoji-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem;
+  }
+  .emoji-empty {
+    padding: 0.75rem;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  /* A phone has no room to expand a grid under a field, so the panel takes the
+     sheet — exactly as the location picker does. */
+  @media (max-width: 1023.98px) {
+    .emoji-panel:not([hidden]) {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      /* Opaque: --surface is translucent, and a full-screen step built from it
+         shows the form straight through (see UI_PATTERNS). */
+      background-color: var(--bg-base);
+    }
+    .emoji-panel:not([hidden]) { background-image: none; }
+    .emoji-panel:not([hidden]) .emoji-panel-head { background-color: var(--bg-base); }
+    .emoji-panel:not([hidden]) .emoji-panel-head::after {
+      background-image:
+        linear-gradient(to bottom, var(--bg-base) 30%, transparent 100%);
+    }
+    .emoji-panel:not([hidden]) .emoji-grid { flex: 1; max-height: none; }
+    .emoji-panel:not([hidden]) .emoji-group {
+      background-image:
+        linear-gradient(to bottom, var(--bg-base) calc(100% - 0.9rem), transparent 100%);
+    }
+    .picking-an-emoji body { overflow: hidden; }
+  }
+
   .emoji-option {
     font-size: 1.2rem;
     line-height: 1;

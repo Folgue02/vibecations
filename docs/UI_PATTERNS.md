@@ -297,6 +297,59 @@ The symptom is a change that visibly does almost nothing when the numbers say it
 should. Measure `getComputedStyle(el).backgroundColor`: an opaque colour computes
 as `rgb(...)`, anything see-through as `rgba(...)`.
 
+## A sticky heading that reads as a floating box
+
+Two things make one look like a card someone dropped on the list rather than a
+label the list scrolls under — both visible in the emoji picker's group headings
+before they were fixed:
+
+1. **A gap above it**, where rows sail past the heading in full view. Two things
+   cause it, and both have to go: a `padding-top` on the scrollport (give it none
+   and let the heading carry that space as its own padding), and the engines'
+   disagreement about whether a sticky item's scrollport is the scroller's
+   padding box or its content box. Don't pick a side — **overshoot the pin**:
+
+   ```css
+   top: -0.5rem;              /* sticks half a rem above the edge */
+   padding-top: 1.05rem;      /* paid back, so the text lands where it did */
+   ```
+
+   The solid band then reaches the top edge whichever answer the browser gives.
+   Verify it by asking the document, not by looking:
+   `document.elementFromPoint(x, gridRect.top + 1)` must be the heading.
+
+   Neither of those shows up while the page is *moving*, though. Firefox scrolls
+   on the compositor (APZ), and a sticky element that isn't on its own layer is
+   repositioned a frame late — it slides off the top edge during a flick and
+   snaps back when the scroll settles. Every measurement you can take is clean,
+   because they all run at rest. Two fixes together: `will-change: transform` on
+   the sticky element so the compositor can move it in step, and a fade that
+   belongs to the **non-scrolling** header above it (`.emoji-panel-head::after`,
+   hanging into the top of the scroller) — that one cannot lag, because it never
+   moves. The second also gives search results, which have no headings at all,
+   the same soft top edge.
+
+   If a user reports this, the question that separates it from a layout bug is
+   *"is it still there once the scrolling stops?"* — nothing you can measure
+   locally will tell you.
+2. **A hard bottom edge**, which slices whatever passes under it. Fade it instead:
+   solid for most of its height, transparent at the foot, with the fade living in
+   the heading's own `padding-bottom` so at rest it covers nothing.
+
+The heading must also be **opaque**, and exactly the colour of what it sits on —
+see the translucent-token gotcha above. `.emoji-panel` paints `--surface` over
+`--bg-base` for that reason alone, and the heading repeats the same two layers as
+gradients so the seam cannot show:
+
+```css
+background-image:
+  linear-gradient(to bottom, var(--surface) 62%, transparent 100%),
+  linear-gradient(to bottom, var(--bg-base) 62%, transparent 100%);
+```
+
+Bleed it the full width too (negative side margins matching the scrollport's
+padding); an inset background is the third thing that reads as a box.
+
 ## A Float cannot hold end-of-day
 
 `Time#end_of_day` is `23:59:59.999999999`. Converting it with

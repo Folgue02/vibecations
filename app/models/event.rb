@@ -126,7 +126,16 @@ class Event < ApplicationRecord
   before_validation :compose_schedule
 
   validates :name, presence: true
-  validates :emoji, length: { maximum: 16 }, allow_blank: true
+  # Any emoji at all is welcome — the field is free text so the OS keyboard can
+  # offer the lot — but only an emoji. Without this a typed word lands wherever an
+  # icon belongs: the timeline, the map pin, the coverage strip.
+  #
+  # 16 characters, not 16 emoji: one glyph can be several codepoints (the family
+  # 👨‍👩‍👧‍👦 is seven, and so is a Scotland flag).
+  EMOJI_ONLY = /\A(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\u{200D}|\u{FE0F})+\z/
+  validates :emoji, length: { maximum: 16 },
+                    format: { with: EMOJI_ONLY, message: "has to be an emoji" },
+                    allow_blank: true
   validate :ends_after_starts
   validate :within_vacation_dates
   validate :within_parent_place_dates

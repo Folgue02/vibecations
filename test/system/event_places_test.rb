@@ -73,4 +73,67 @@ class EventPlacesTest < ApplicationSystemTestCase
     click_button "Events"
     assert_text "Outside Rome's dates" # per-card badge
   end
+  test "any emoji can be typed, not only the eighteen on the palette" do
+    sign_in_as users(:alice)
+    visit new_vacation_event_path(vacations(:beach), kind: "activity")
+    assert_selector "dialog[open]"
+
+    fill_in "Name", with: "Seal watching"
+    # 🦭 is not on the palette, which is the whole point.
+    find(".emoji-input").set("🦭")
+    click_button "Add activity"
+
+    assert_no_selector "dialog[open]"
+    assert_equal "🦭", vacations(:beach).events.find_by(name: "Seal watching").emoji
+  end
+
+  test "the palette still fills the field, and tapping again clears it" do
+    sign_in_as users(:alice)
+    visit new_vacation_event_path(vacations(:beach), kind: "activity")
+    assert_selector "dialog[open]"
+
+    find(".emoji-option[data-emoji='🏖️']").click
+    assert_equal "🏖️", find(".emoji-input").value
+
+    find(".emoji-option[data-emoji='🏖️']").click
+    assert_equal "", find(".emoji-input").value
+  end
+  test "every emoji is reachable without knowing an OS shortcut" do
+    sign_in_as users(:alice)
+    visit new_vacation_event_path(vacations(:beach), kind: "activity")
+    assert_selector "dialog[open]"
+    fill_in "Name", with: "Seal watching"
+
+    # There is no web API to open the OS emoji panel on a desktop, so the app has
+    # to offer the whole set itself. 🦭 is deliberately not one of the eighteen.
+    click_button "All emoji"
+    assert_selector ".emoji-grid .emoji-option", minimum: 100, wait: 5
+
+    fill_in "Search emoji", with: "seal"
+    assert_selector ".emoji-grid .emoji-option[data-emoji='🦭']", wait: 5
+    find(".emoji-grid .emoji-option[data-emoji='🦭']").click
+
+    # Picking is a decision, so the panel closes and the field holds it.
+    assert_no_selector ".emoji-panel", visible: true
+    assert_equal "🦭", find(".emoji-input").value
+
+    click_button "Add activity"
+    assert_no_selector "dialog[open]"
+    assert_equal "🦭", vacations(:beach).events.find_by(name: "Seal watching").emoji
+  end
+
+  test "searching by name, and saying so when nothing matches" do
+    sign_in_as users(:alice)
+    visit new_vacation_event_path(vacations(:beach), kind: "activity")
+    assert_selector "dialog[open]"
+    click_button "All emoji"
+    assert_selector ".emoji-grid .emoji-option", minimum: 100, wait: 5
+
+    # The CLDR names are what people actually search: "pizza", not "U+1F355".
+    fill_in "Search emoji", with: "pizza"
+    assert_selector ".emoji-grid .emoji-option[data-emoji='🍕']", wait: 5
+
+    fill_in "Search emoji", with: "zzzznope"
+    assert_text "No emoji matches that.", wait: 5
+  end
 end

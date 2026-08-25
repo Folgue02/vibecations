@@ -394,8 +394,23 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
 ## Events
 
 - An **event** is an itinerary item belonging to a vacation, of **kind**
-  **activity** or **place**. It has a name, optional emoji, optional location,
+  **activity** or **place**. It has a name, an **optional emoji — any of them**,
+  and an optional location,
   optional expected price, and optional description.
+- **Picking an emoji has three ways in**, because none of them reaches everybody:
+  - **Eighteen quick picks** for the common case — a tap, and tapping the chosen
+    one again clears it.
+  - **"All emoji"** — a searchable grid of all 1914, by their Unicode names
+    ("pizza", "seal"). There is deliberately no OS-panel shortcut here: **the web
+    has no API to open the macOS or Windows emoji panel**, so an app that relies
+    on the reader knowing ⌃⌘Space has excluded most of them. It opens under the
+    field on desktop and takes the sheet over on a phone, the same language the
+    location picker uses.
+  - **The field itself**, which accepts a paste and on a phone opens the
+    keyboard's own emoji key.
+  Only an emoji is accepted, so a typed word can't end up where an icon belongs.
+  A glyph may be several codepoints (👨‍👩‍👧‍👦 is seven), so the field holds 16
+  characters rather than 16 emoji.
 - **Every event and stay records its creator** (`created_by`, set when added). A
   confirmed item shows a muted **"Added by <name>"** line on its card and at the
   foot of its detail sheet; while it's still a pending suggestion the **"Suggested · <proposer>"**

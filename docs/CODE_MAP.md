@@ -181,6 +181,12 @@ included).
 
 ## Front-end layout
 
+- **`public/emoji.json` is generated, not hand-written.** `bin/rails emoji:build`
+  rebuilds it from the official Unicode `emoji-test.txt` (names, groups, CLDR
+  order); run it when a new Unicode version lands. The output is committed, so
+  nothing fetches anything at boot or at runtime, and the picker needs no
+  third-party dependency. The browser fetches it once on first open and the
+  promise is cached on the controller class, so a second field costs nothing.
 - **`Geocoding` covers both directions.** `search` (typing) and `reverse` (what is
   at a point) are both on `Base`, so a new provider implements two methods and
   nothing else in the app changes. `Stub` answers both deterministically, so tests

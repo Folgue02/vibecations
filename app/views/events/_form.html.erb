@@ -21,14 +21,46 @@
       suggested parent place isn't approved (see EventsController#create). %>
   <%= hidden_field_tag :suggest, 1 if params[:suggest].present? %>
 
-  <div data-controller="emoji-picker">
+  <%# The emoji was a hidden field behind a palette of eighteen, so those eighteen
+      were the only ones that existed. It is a real input now: any emoji at all,
+      and on a phone this opens the OS emoji keyboard — which is better than a
+      picker we could build. The palette stays as quick picks for the common
+      ones, which is what it was always good at. %>
+  <div data-controller="emoji-picker" data-emoji-picker-source-value="/emoji.json">
     <span class="block text-sm text-app-muted mb-1">Emoji (optional)</span>
-    <%= f.hidden_field :emoji, data: { "emoji-picker-target": "input" } %>
-    <div class="flex flex-wrap gap-1">
-      <% %w[🍽️ 🏖️ 🏛️ 🎟️ 🚗 🚆 ✈️ 🥾 🛍️ 🎉 ☕ 🍷 🏊 📸 ⛰️ 🗺️ 🎨 🎣].each do |em| %>
-        <button type="button" class="emoji-option" aria-label="<%= em %>"
-                data-emoji="<%= em %>" data-emoji-picker-target="option" data-action="emoji-picker#select"><%= em %></button>
-      <% end %>
+    <%# Three ways in, because no one of them reaches everybody: the eighteen
+        quick picks for the common case, "All emoji" for the rest (there is no web
+        API to open the OS emoji panel on a desktop, so this has to be ours), and
+        the field itself, which on a phone opens the keyboard's own emoji key. %>
+    <div class="flex items-center gap-2 mb-2">
+      <%= f.text_field :emoji, class: "emoji-input", maxlength: 16, autocomplete: "off",
+            "aria-label": "Emoji",
+            data: { "emoji-picker-target": "input", action: "input->emoji-picker#sync" } %>
+      <div class="flex flex-wrap gap-1 min-w-0">
+        <% %w[🍽️ 🏖️ 🏛️ 🎟️ 🚗 🚆 ✈️ 🥾 🛍️ 🎉 ☕ 🍷 🏊 📸 ⛰️ 🗺️ 🎨 🎣].each do |em| %>
+          <button type="button" class="emoji-option" aria-label="<%= em %>"
+                  data-emoji="<%= em %>" data-emoji-picker-target="option" data-action="emoji-picker#select"><%= em %></button>
+        <% end %>
+        <button type="button" class="emoji-more" data-emoji-picker-target="more"
+                data-action="emoji-picker#toggle" aria-expanded="false">All emoji</button>
+      </div>
+    </div>
+
+    <%# The same panel/step language as the location picker: it expands under the
+        field on desktop and takes the sheet over on a phone. The list is fetched
+        once, on first open — 1914 emoji is not worth carrying on every form. %>
+    <div class="emoji-panel" data-emoji-picker-target="panel" hidden>
+      <div class="emoji-panel-head">
+        <button type="button" class="icon-btn h-7 w-7 lg:hidden" aria-label="Back"
+                data-action="emoji-picker#close"><%= icon(:arrow_left, classes: "h-4 w-4") %></button>
+        <input type="search" class="emoji-search" placeholder="Search emoji" autocomplete="off"
+               aria-label="Search emoji"
+               data-emoji-picker-target="search" data-action="input->emoji-picker#search">
+        <button type="button" class="icon-btn h-7 w-7 hidden lg:inline-flex" aria-label="Close"
+                data-action="emoji-picker#close"><%= icon(:x, classes: "h-4 w-4") %></button>
+      </div>
+      <div class="emoji-grid" data-emoji-picker-target="grid" role="listbox" aria-label="All emoji"></div>
+      <p class="emoji-empty" data-emoji-picker-target="empty" hidden>No emoji matches that.</p>
     </div>
   </div>
 
