@@ -148,6 +148,50 @@ class VacationTest < ActiveSupport::TestCase
     assert_not @vacation.manages_events?(@alice) # ...but itinerary management can't
   end
 
+  test "general costs are open to everyone, but a line is only its author's to change" do
+    @vacation.save!
+    @vacation.memberships.create!(user: @bob, role: :guide, status: :accepted)
+    carol = users(:carol)
+    @vacation.memberships.create!(user: carol, role: :tourist, status: :accepted)
+    # Unlike an event suggestion, a tourist's general cost needs nobody's blessing.
+    assert @vacation.can_add_general_cost?(carol)
+    assert @vacation.can_add_general_cost?(@alice)
+
+    hers = @vacation.cost_lines.create!(category: :shopping, amount: 40, created_by: carol)
+    assert @vacation.can_edit_general_cost?(carol, hers)   # her own
+    assert @vacation.can_edit_general_cost?(@bob, hers)    # a guide manages finances
+    assert @vacation.can_edit_general_cost?(@alice, hers)  # so does the author
+
+    his = @vacation.cost_lines.create!(category: :misc, amount: 10, created_by: @bob)
+    assert_not @vacation.can_edit_general_cost?(carol, his) # not hers to rewrite
+
+    # A line nobody owns (they predate the column) is a manager's to fix.
+    orphan = @vacation.cost_lines.create!(category: :misc, amount: 5)
+    assert_not @vacation.can_edit_general_cost?(carol, orphan)
+    assert @vacation.can_edit_general_cost?(@alice, orphan)
+
+    # Fetched fresh: Vacation#role_of memoises, and reload doesn't clear that.
+    @vacation.memberships.find_by(user: carol).destroy
+    assert_not Vacation.find(@vacation.id).can_add_general_cost?(carol)
+  end
+
+  test "general costs follow finances_editable?, not the itinerary" do
+    @vacation.save!
+    carol = users(:carol)
+    @vacation.memberships.create!(user: carol, role: :tourist, status: :accepted)
+    line = @vacation.cost_lines.create!(category: :misc, amount: 10, created_by: carol)
+
+    # Preplan has no itinerary at all, which is exactly where "we already bought
+    # the supplies" lands.
+    @vacation.update!(status: :preplan)
+    assert @vacation.can_add_general_cost?(carol)
+    assert @vacation.can_edit_general_cost?(carol, line)
+
+    @vacation.update!(status: :finished)
+    assert_not @vacation.can_add_general_cost?(carol)
+    assert_not @vacation.can_edit_general_cost?(carol, line)
+  end
+
   test "cost_over_funds when the plan costs more than pledged" do
     @vacation.save!
     @vacation.cost_lines.create!(category: :food, amount: 400)

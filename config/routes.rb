@@ -68,6 +68,9 @@ Rails.application.routes.draw do
     # The budget target and your pledge are both edited in an overlay over the
     # Finances panel (see TripPage#render_overlay).
     resource :budget, only: [ :edit, :update ]
+    # The trip's own cost lines — money with nothing on the itinerary to hang
+    # off. Shallow, because a line is a record of its own once it exists.
+    resources :general_costs, only: [ :new, :create, :edit, :update, :destroy ], shallow: true
     resource :settings, only: [ :edit, :update ], controller: "vacation_settings"
     resources :travel_plans, only: [ :new, :create, :update, :destroy ], shallow: true
     resources :pledges, only: [ :new, :create, :update, :destroy ], shallow: true

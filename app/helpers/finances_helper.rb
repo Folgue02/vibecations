@@ -12,6 +12,13 @@ module FinancesHelper
   }.freeze
   REMAINING_COLOR = "rgba(130,130,130,0.28)".freeze
 
+  # The dot beside a cost line, in the same hue the donut gives that category —
+  # so a colour means one thing across the panel. Part of the data-visualisation
+  # palette, not theme chrome (see CATEGORY_COLORS).
+  def cost_category_color(category)
+    CATEGORY_COLORS[category.to_sym] || CATEGORY_COLORS[:misc]
+  end
+
   def cost_category_label(category)
     CATEGORY_LABELS[category.to_sym] || category.to_s.humanize
   end
@@ -109,6 +116,17 @@ module FinancesHelper
       locals: { vacation: vacation, kind: :budget, pledge: nil },
       footer: { partial: "finances/amount_form_actions",
                 locals: { vacation: vacation, kind: :budget, pledge: nil } }
+    }
+  end
+
+  # The overlay spec for one general cost line.
+  def general_cost_form_modal(vacation, line)
+    {
+      tab: "finances", title: line.persisted? ? "Edit cost" : "Add a cost",
+      partial: "general_costs/form",
+      locals: { vacation: vacation, line: line },
+      footer: { partial: "general_costs/form_actions",
+                locals: { vacation: vacation, line: line } }
     }
   end
 

@@ -817,6 +817,23 @@ door into Events.
 - Events carry an inline **multi-line cost editor** (add/remove rows via the
   `cost-lines` Stimulus controller + nested attributes); a blank-amount row is
   dropped rather than saved.
+- **General costs** — the vacation's own lines — are managed from their own card
+  in the Finances panel, one line per overlay (`GeneralCostsController`). They are
+  what the trip costs without belonging to anything on the itinerary: supplies
+  bought before leaving, a group gift, insurance. They have no date and no
+  location, which is the point of them.
+  - **Anyone on the trip may add one** (`can_add_general_cost?`), tourists
+    included — the person who paid for such a thing is as often a tourist as a
+    guide, and unlike a suggested event there is no confirmation step, so a line
+    counts the moment it is saved.
+  - Each records **who added it** (`created_by`), shown on its row. Only that
+    person, or a finance manager, may change or remove it
+    (`can_edit_general_cost?`) — a shared list anyone can quietly rewrite is one
+    nobody can trust. Lines that predate the column have no author and are a
+    manager's to fix.
+  - They follow `finances_editable?`, so they work in **preplan** (a dateless trip
+    has no itinerary at all, which is exactly where these land) and stop when the
+    trip is finished.
 - **All money in the app is *planned/estimated*, not logged spending** — how the
   group actually settles up is left to them (spend tracking is out of scope).
 - **Cost** (`Vacation#cost`) = the vacation's own cost lines + the cost lines of

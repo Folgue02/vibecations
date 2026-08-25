@@ -20,6 +20,12 @@ class CostLineTest < ActiveSupport::TestCase
     assert_equal @vacation, vac_line.costable
   end
 
+  test "a vacation's own line is general; an event's is not" do
+    event = @vacation.events.create!(name: "Museum", kind: :activity)
+    assert_predicate @vacation.cost_lines.create!(category: :misc, amount: 5), :general?
+    assert_not event.cost_lines.create!(category: :tickets, amount: 10).general?
+  end
+
   test "category is an enum with the builtin set" do
     assert_equal %w[transport food drinks lodging tickets shopping misc], CostLine.categories.keys
   end

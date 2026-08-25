@@ -262,6 +262,25 @@ class Vacation < ApplicationRecord
     finances_editable? && %i[author guide].include?(role_of(user))
   end
 
+  # General costs — the trip's own cost lines — are open to *everyone* on the
+  # trip, not just author and guides. They are the money that belongs to the trip
+  # without belonging to any one thing on it (supplies bought at home, a group
+  # gift), and the person who paid for such a thing is as often a tourist as a
+  # guide. Unlike a suggested event there is no confirmation step, so a line
+  # counts the moment it is saved — which is why each one records who added it.
+  def can_add_general_cost?(user)
+    finances_editable? && participant?(user)
+  end
+
+  # Yours to change, or a manager's. Anyone may *add* to the shared list, but a
+  # shared list where anyone can quietly rewrite anyone else's number is one
+  # nobody can trust.
+  def can_edit_general_cost?(user, line)
+    return false unless finances_editable? && participant?(user)
+
+    line.created_by_id == user&.id || manages_finances?(user)
+  end
+
   # Any participant may contribute itinerary content while it's editable. A
   # manager's addition is confirmed outright; anyone else's comes in as a
   # suggestion — but only if the trip allows suggestions (setting).

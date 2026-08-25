@@ -24,7 +24,9 @@ Two models needing the same capability is the trigger; one model isn't.
 
 **Permission questions belong on `Vacation`.** It exposes the vocabulary the rest
 of the app asks in — `participant?`, `manages_events?`, `can_add_content?`,
-`can_add_members?`, `can_manage_lifecycle?`, `can_appoint_guides?`, `author?`.
+`can_add_members?`, `can_manage_lifecycle?`, `can_appoint_guides?`, `author?`,
+`can_add_general_cost?` / `can_edit_general_cost?(user, line)` (the second takes
+the record, because a general cost is its author's before it is a manager's).
 Never re-derive a role by comparing ids in a view or controller; ask the model,
 because most of these consult trip settings and lifecycle state too.
 
@@ -56,7 +58,7 @@ changing the file — and keep it true afterwards.
 
 | Concern | Gives | Used by |
 |---|---|---|
-| `TripPage` | `render_overlay(modal)` — answers with a trip-scoped detail/form: a Turbo frame request gets the dialog alone, direct navigation gets the **trip page with that dialog open**. `load_trip_page(vacation)` is the half that fills in every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads), and sets `@active_tab` from `?tab=` (`trip_tab_param`, validated against `trip_tabs_for(vacation)` — the panels that exist in that trip's phase, which is preplan's set or the dated set; **no phase adds a panel of its own any more**, so an old `?tab=now` / `?tab=summary` falls back to `home` — default `home`). | `VacationsController` (show + edit), `Events`, `Stays`, `TravelPlans`, `Budgets`, `Pledges` |
+| `TripPage` | `render_overlay(modal)` — answers with a trip-scoped detail/form: a Turbo frame request gets the dialog alone, direct navigation gets the **trip page with that dialog open**. `load_trip_page(vacation)` is the half that fills in every ivar `vacations/show` renders (chat channels, warnings, pledges, and either the preplan proposals or the events/stays/travel plans, with their preloads), and sets `@active_tab` from `?tab=` (`trip_tab_param`, validated against `trip_tabs_for(vacation)` — the panels that exist in that trip's phase, which is preplan's set or the dated set; **no phase adds a panel of its own any more**, so an old `?tab=now` / `?tab=summary` falls back to `home` — default `home`). | `VacationsController` (show + edit), `Events`, `Stays`, `TravelPlans`, `Budgets`, `Pledges`, `GeneralCosts` |
 
 **Opening a dialog server-side: `@modal`.** The layout's `#modal` turbo-frame
 renders an overlay when a controller sets a **modal spec**

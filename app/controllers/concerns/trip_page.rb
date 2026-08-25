@@ -102,8 +102,13 @@ module TripPage
                                   reactions: { user: { avatar_attachment: :blob } })
                         .order(:start_date)
       @travel_plans = @vacation.travel_plans.includes(user: { avatar_attachment: :blob }).order(:arrival_on)
-      @vacation.cost_lines.load # the trip's own general lines — TripHome sums them in Ruby
     end
+
+    # The trip's own general cost lines — money with nothing on the itinerary to
+    # hang off. Loaded in *both* phases: TripHome sums them in Ruby, and the
+    # Finances panel lists them, and a preplan trip can have them too (that is
+    # where "we already bought the supplies" lands before there are any dates).
+    @vacation.cost_lines.includes(:created_by).load
 
     # The Home panel ships in the HTML on *every* tab (the tabs controller only
     # unhides it), so this is built for every trip page render. It re-derives

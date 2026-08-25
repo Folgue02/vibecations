@@ -5,6 +5,10 @@
 # (see Vacation#counted_cost_lines).
 class CostLine < ApplicationRecord
   belongs_to :costable, polymorphic: true
+  # Who entered it. Only general (vacation-level) lines carry this: a line on an
+  # event belongs to the event, which already records its own author. Optional,
+  # so lines that predate the column stay valid.
+  belongs_to :created_by, class_name: "User", optional: true
 
   # Builtin expense categories. Declaration order is the display order in the
   # spend breakdown.
@@ -14,4 +18,10 @@ class CostLine < ApplicationRecord
 
   validates :amount, numericality: { greater_than_or_equal_to: 0 }
   validates :label, length: { maximum: 100 }, allow_blank: true
+
+  # General costs are the trip's own lines — the ones with nothing on the
+  # itinerary to hang off.
+  def general?
+    costable_type == "Vacation"
+  end
 end

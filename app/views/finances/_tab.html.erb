@@ -1,11 +1,13 @@
 <%# The Finances panel, shared by planning and preplan: three cards, each with
-    one job — what the plan costs, how it's funded, and where the money goes.
+    one job — what the plan costs, what it costs outside the itinerary, how it's
+    funded, and where the money goes.
     Editing (the budget target, your pledge) happens in an overlay, never inline.
     The only phase difference is the breakdown: preplan has no itinerary, so Cost
     is 0 and the donut doesn't render. Locals: vacation, pledges. %>
 <% manageable = vacation.manages_finances?(current_user) %>
 <div class="space-y-4">
   <%= render "finances/planned_cost", vacation: vacation, manageable: manageable %>
+  <%= render "finances/general_costs", vacation: vacation %>
   <%= render "finances/funding", vacation: vacation, pledges: pledges %>
   <% if vacation.cost.positive? %>
     <%= render "finances/breakdown", vacation: vacation %>

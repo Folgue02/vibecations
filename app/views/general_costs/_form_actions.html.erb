@@ -1,0 +1,18 @@
+<%# The overlay's pinned footer. Remove sits at the far end of the row from the
+    primary action, so deleting is never a mis-tap — the same arrangement as the
+    pledge sheet. The submit reaches the form by id: a button_to cannot nest
+    inside form_with. Locals: vacation, line. %>
+<% if line.persisted? %>
+  <%= button_to general_cost_path(line), method: :delete,
+        class: "btn btn-danger btn-sheet btn-sheet-compact",
+        form_class: "button_to btn-sheet-form btn-sheet-compact",
+        form: { data: { turbo_confirm: "Remove this cost?" } } do %>
+    <%= icon(:trash, classes: "h-4 w-4") %> Remove
+  <% end %>
+<% end %>
+<button type="button" data-action="modal#close" class="btn btn-muted btn-sheet btn-sheet-compact">
+  Cancel
+</button>
+<button type="submit" form="general-cost-form" class="btn btn-primary btn-sheet">
+  <%= icon(:save) %> <%= line.persisted? ? "Save cost" : "Add cost" %>
+</button>

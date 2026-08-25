@@ -26,6 +26,54 @@ class FinancesTest < ApplicationSystemTestCase
     assert_equal 1000, @beach.reload.budget
   end
 
+  test "a tourist adds a general cost, and it lands in the trip's total" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    sign_in_as @carol
+    visit vacation_path(@beach)
+    click_button "Finances"
+
+    within("#general-costs") { click_link "Add a cost" }
+    assert_selector "dialog[open]"
+    fill_in "cost_line[amount]", with: "40"
+    select "Shopping", from: "cost_line[category]"
+    fill_in "cost_line[label]", with: "Craft supplies"
+    within("dialog[open]") { click_button "Add cost" }
+    assert_text "Cost added."
+
+    click_button "Finances"
+    within("#general-costs") do
+      assert_text "Craft supplies"
+      assert_text "Shopping · #{@carol.display_name}" # whose line it is
+      assert_text "€40.00"
+    end
+    # It is the trip's money now — counted with everything else, no approval step.
+    assert_equal 40, @beach.reload.cost.to_i
+
+    # Her own line, so she has the way back in; editing it moves the number.
+    within("#general-costs") { click_link "Craft supplies" }
+    fill_in "cost_line[amount]", with: "55"
+    within("dialog[open]") { click_button "Save cost" }
+    # The card, not the flash: the toast dismisses itself, so asserting on it
+    # races the timer.
+    within("#general-costs") { assert_text "€55.00" }
+    assert_equal 55, @beach.cost_lines.reload.sole.amount.to_i
+  end
+
+  test "someone else's general cost is visible but has no way in" do
+    @beach.memberships.create!(user: @carol, role: :tourist, status: :accepted)
+    @beach.cost_lines.create!(category: :misc, amount: 15, label: "Group gift",
+                              created_by: users(:alice))
+    sign_in_as @carol
+    visit vacation_path(@beach)
+    click_button "Finances"
+
+    within("#general-costs") do
+      assert_text "Group gift"
+      assert_no_link "Group gift"
+      assert_link "Add a cost" # she can still add her own
+    end
+  end
+
   test "a member pledges from the funding card, then changes and removes it" do
     @beach.update!(budget: 500)
     sign_in_as @bob

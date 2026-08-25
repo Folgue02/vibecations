@@ -1,0 +1,51 @@
+<%# The overlay body for one general cost — a cost with nothing on the itinerary
+    to hang off. The amount is the display-size field the finance sheets use, so
+    the three money overlays (budget, pledge, cost) read as one family; the
+    category and the label sit under it as ordinary fields.
+    Locals: vacation, line (a CostLine). %>
+<% form_args = line.persisted? ? { model: line, url: general_cost_path(line) }
+                               : { url: vacation_general_costs_path(vacation), scope: :cost_line, model: line } %>
+<%# A whole amount shows as "40", not "40.0" — the number input would otherwise
+    render the trailing zero into the display-size field. A brand-new line starts
+    blank so the placeholder shows: CostLine#amount defaults to 0, which would
+    otherwise render as a real, dark "0" (the pledge sheet has the same guard). A
+    rejected one keeps what was typed, next to the error. %>
+<% current = line.persisted? || line.errors.any? ? line.amount : nil %>
+<% current = current.to_i if current && current == current.to_i %>
+
+<% if line.errors.any? %>
+  <div class="rounded-xl border p-3 text-sm mb-4 flash-alert">
+    <%= line.errors.full_messages.to_sentence %>
+  </div>
+<% end %>
+
+<div class="space-y-4">
+  <p class="text-sm text-app-muted">
+    Money the trip costs that isn't one of the events or stays — supplies bought
+    before you go, a group gift, insurance.
+  </p>
+
+  <%= form_with(**form_args, id: "general-cost-form") do |f| %>
+    <div class="amount-field">
+      <span class="amount-prefix" aria-hidden="true"><%= Currency.symbol(vacation.currency).strip %></span>
+      <%# Step follows the currency's precision, for the same reason the budget
+          sheet's does: a zero-precision currency has no minor unit. %>
+      <%= f.number_field :amount, value: current, step: amount_step(vacation), min: 0,
+            placeholder: "0", inputmode: "decimal", autocomplete: "off", class: "amount-input",
+            aria: { label: "Amount" } %>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2 mt-4">
+      <%= float_field f, :category, "Category" do %>
+        <%= f.select :category, options_for_select(cost_category_options, line.category || "misc"),
+              {}, class: "float-input" %>
+      <% end %>
+      <%= float_field f, :label, "What is it? (optional)", :text_field, maxlength: 100 %>
+    </div>
+  <% end %>
+
+  <p class="text-xs text-app-muted">
+    It counts toward the trip's cost straight away, and the share each person
+    sees goes up with it. Everyone can see who added it.
+  </p>
+</div>
