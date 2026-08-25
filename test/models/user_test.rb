@@ -93,4 +93,19 @@ class UserTest < ActiveSupport::TestCase
     assert users(:alice).becomes(User).tap { |u| u.theme = "deep_sea" }.dark_theme?
     assert_not users(:alice).becomes(User).tap { |u| u.theme = "sakura" }.dark_theme?
   end
+
+  test "closing an account keeps the general costs it added to other people's trips" do
+    beach = vacations(:beach)
+    carol = users(:carol)
+    beach.memberships.create!(user: carol, role: :tourist, status: :accepted)
+    line = beach.cost_lines.create!(category: :misc, amount: 10, created_by: carol)
+
+    # The money is the trip's, not hers: the line survives, unowned, and what the
+    # trip costs everyone else does not move.
+    assert_no_difference -> { beach.cost_lines.count } do
+      carol.destroy!
+    end
+    assert_nil line.reload.created_by_id
+    assert_equal 10, beach.reload.cost.to_i
+  end
 end

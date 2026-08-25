@@ -95,6 +95,14 @@ class User < ApplicationRecord
   has_many :sent_invitations, class_name: "Membership",
            foreign_key: :invited_by_id, inverse_of: :invited_by, dependent: :nullify
 
+  # General costs this user added to other people's trips. Keep the line, drop the
+  # pointer: the money belongs to the trip, not to them, and deleting the row
+  # would silently change what that trip costs everyone else. (Lines on their own
+  # trips go with the trip, above.) Without this, closing an account raises a
+  # foreign-key violation.
+  has_many :general_costs, class_name: "CostLine", foreign_key: :created_by_id,
+           inverse_of: :created_by, dependent: :nullify
+
   # Pending vacation invitations awaiting this user's answer.
   def pending_vacation_invitations
     memberships.pending.includes(:vacation, :invited_by)
