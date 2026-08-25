@@ -1,9 +1,9 @@
 # Location picker — phased plan
 
-> **Status: phases 1–2 shipped; phase 3 (travel) outstanding.** When all phases have shipped, fold the decisions into
-> [DOMAIN.md](DOMAIN.md) / [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and move this file
-> to [history/](history) with a superseded banner. A shipped plan is not
-> documentation.
+> **History.** All phases shipped. What a location *is* now lives in
+> [`../DOMAIN.md`](../DOMAIN.md); how the field is built lives in
+> [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) and [`../CODE_MAP.md`](../CODE_MAP.md).
+> This is the reasoning that got us there — **not** current truth.
 
 Imported from the `Location Picker.dc.html` design pass. A location can now be
 **pointed at**, not only named — for the trailhead, the meeting spot, the
@@ -83,7 +83,7 @@ deliberate re-decision of both.
 - The "Nearest street · …" caption under the map, and the **"Name it '…'?"** chip
   the reader accepts or ignores.
 
-### Phase 3 — travel, and the polish
+### Phase 3 — travel, and the polish ✅ shipped
 - Opening one panel closes the other: the two-fields-on-one-screen constraint
   becomes the rule.
 - Departure **seeds its map from the arrival pin** (leaving from where you landed

@@ -3304,7 +3304,7 @@ input:checked + .vibe-chip {
 
   /* ---- The location field --------------------------------------------------
      A name you own and a point on the earth, told apart by structure. See
-     docs/LOCATION_PICKER_PLAN.md — the ruling that makes the rest work is that
+     docs/history/LOCATION_PICKER_PLAN.md — the ruling that makes the rest work is that
      these are two things, so typing can no longer destroy a pin. */
   .location-field {
     display: flex;

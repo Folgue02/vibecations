@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import L from "leaflet"
 
 // A location field: a **name** you own, and a **point** on the earth. Two things,
-// not one — which is the whole design (docs/LOCATION_PICKER_PLAN.md).
+// not one — which is the whole design (docs/history/LOCATION_PICKER_PLAN.md).
 //
 // This controller used to clear the coordinates on every keystroke, because one
 // text field held both meanings and they could contradict each other. They are
@@ -99,12 +99,31 @@ export default class extends Controller {
   }
 
   openPicker() {
+    // Two of these can live on one screen (the travel form's arrival and
+    // departure). Two open panels would be two crosshairs and one "Use this
+    // spot" each, with nothing saying which is which — so the constraint becomes
+    // the rule: opening one closes the other.
+    this.closeSiblings()
     this.pickerTarget.hidden = false
     this.pickTarget.setAttribute("aria-expanded", "true")
     // On a phone the panel is a step that takes the sheet over, so the page
     // behind it must not scroll away underneath.
     document.documentElement.classList.add("picking-a-place")
     this.buildMap()
+  }
+
+  closeSiblings() {
+    const form = this.element.closest("form") || document
+    for (const field of form.querySelectorAll(".location-field")) {
+      if (field === this.element) continue
+
+      const picker = field.querySelector("[data-location-autocomplete-target='picker']")
+      if (picker && !picker.hidden) {
+        picker.hidden = true
+        field.querySelector("[data-location-autocomplete-target='pick']")
+             ?.setAttribute("aria-expanded", "false")
+      }
+    }
   }
 
   closePicker() {
@@ -124,7 +143,18 @@ export default class extends Controller {
     L.control.zoom({ position: "topright" }).addTo(this.map)
     L.tileLayer(this.tileUrlValue, { attribution: this.attributionValue, maxZoom: 19 }).addTo(this.map)
 
-    this.map.setView(this.startingPoint(), this.pinned() ? 16 : (this.seedValue.length ? 12 : 2))
+    const sibling = this.siblingPin()
+    this.map.setView(this.startingPoint(),
+                     this.pinned() || sibling ? 16 : (this.seedValue.length ? 12 : 2))
+
+    // The other leg's pin, shown but not touchable: it is context for this
+    // decision, not a thing to move.
+    if (sibling) {
+      L.circleMarker(sibling, {
+        radius: 7, color: "#0891b2", weight: 2.5, fillColor: "#0891b2", fillOpacity: 0.35,
+        interactive: false
+      }).addTo(this.map)
+    }
     // Tapping moves the crosshair; it never decides. The commit is the button.
     this.map.on("move", () => this.showCoords())
     this.map.on("click", (event) => this.map.panTo(event.latlng))
@@ -132,14 +162,33 @@ export default class extends Controller {
     requestAnimationFrame(() => { this.map.invalidateSize(); this.showCoords() })
   }
 
-  // Where the map opens: the pin if there is one, else the trip's own centre of
-  // gravity, else the world — a picker that opens somewhere arbitrary is worse
-  // than one that admits it does not know.
+  // Where the map opens, in order of how much it knows: this field's own pin;
+  // then a sibling field's pin on the same form — leaving from where you landed
+  // is the common case, so the departure map opens on the arrival; then the
+  // trip's own centre of gravity; then the world, because a picker that opens
+  // somewhere arbitrary is worse than one that admits it does not know.
   startingPoint() {
     if (this.pinned()) return [ Number(this.latitudeTarget.value), Number(this.longitudeTarget.value) ]
+
+    const sibling = this.siblingPin()
+    if (sibling) return sibling
     if (this.seedValue.length === 2) return this.seedValue
 
     return [ 20, 0 ]
+  }
+
+  siblingPin() {
+    const form = this.element.closest("form")
+    if (!form) return null
+
+    for (const field of form.querySelectorAll(".location-field")) {
+      if (field === this.element) continue
+
+      const lat = field.querySelector("[data-location-autocomplete-target='latitude']")?.value
+      const lng = field.querySelector("[data-location-autocomplete-target='longitude']")?.value
+      if (lat && lng) return [ Number(lat), Number(lng) ]
+    }
+    return null
   }
 
   showCoords() {

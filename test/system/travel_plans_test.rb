@@ -114,4 +114,48 @@ class TravelPlansTest < ApplicationSystemTestCase
     assert_link "Add yours"
     assert_no_link "Edit travel", visible: :all
   end
+  # ---- Two location fields on one screen ----------------------------------
+
+  def leg_field(leg)
+    all(".location-field")[leg == :arrival ? 0 : 1]
+  end
+
+  test "opening one picker closes the other" do
+    visit new_vacation_travel_plan_path(@beach)
+    assert_selector "dialog[open]"
+
+    # Two open panels would be two crosshairs and two "Use this spot" buttons,
+    # with nothing saying which belongs to which leg.
+    leg_field(:arrival).find(".location-pick").click
+    assert_selector ".location-map.leaflet-container", count: 1, wait: 5
+
+    leg_field(:departure).find(".location-pick").click
+    assert_equal 1, all(".location-picker:not([hidden])").size
+    assert_equal "false", leg_field(:arrival).find(".location-pick")["aria-expanded"]
+    assert_equal "true", leg_field(:departure).find(".location-pick")["aria-expanded"]
+  end
+
+  test "the departure map opens where the arrival was pinned" do
+    visit new_vacation_travel_plan_path(@beach)
+    assert_selector "dialog[open]"
+
+    arrival = leg_field(:arrival)
+    arrival.find(".location-pick").click
+    assert_selector ".location-map.leaflet-container", wait: 5
+    click_button "Use this spot"
+    arrival_lat = arrival.find("input[name='travel_plan[arrival_latitude]']", visible: false).value
+    assert_not_equal "", arrival_lat
+
+    # Leaving from where you landed is the common case, so the second map opens
+    # there rather than on the world. Read the coordinates the panel itself
+    # reports — that is the crosshair's own position.
+    leg_field(:departure).find(".location-pick").click
+    assert_selector ".location-picker:not([hidden]) .location-map.leaflet-container", wait: 5
+    shown = find(".location-picker:not([hidden]) [data-location-autocomplete-target='coords']").text
+    assert_in_delta arrival_lat.to_f, shown.split(",").first.to_f, 0.01,
+                    "the departure map should open on the arrival pin, not the world"
+
+    # And the arrival pin stays visible while you decide, as reference.
+    assert_selector ".location-picker:not([hidden]) .leaflet-overlay-pane path", wait: 5
+  end
 end

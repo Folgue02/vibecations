@@ -656,6 +656,14 @@ door into Events.
     dashed row saying there is nothing to put on the trip map. That last one is
     common and is not an error — the consequence is stated once and never repeated
     as a warning.
+  - **Where the map opens**, in order of how much it knows: this field's own pin ·
+    the *other* field's pin on the same form · the trip's own centre of gravity ·
+    the world. So on the travel form the **departure map opens on the arrival
+    pin** — leaving from where you landed is the common case — with that pin drawn
+    in cyan for reference while you decide.
+  - **Only one picker is open at a time** on a form with two location fields. Two
+    open panels would be two crosshairs and two "Use this spot" buttons with
+    nothing saying which belongs to which leg.
   - **Two objects, two clears.** The **×** on the pinned row removes the pin and
     keeps the name; the field's own clear removes the name and keeps the pin.
   - A **picker pin is hollow with a crosshair** — *being decided*. The Map tab's

@@ -26,7 +26,7 @@ class LocationAutocompleteTest < ApplicationSystemTestCase
   # This used to assert the opposite: typing cleared the coordinates, because one
   # text field carried both the name and the place and they could contradict each
   # other. They are separate things now, so typing is *relabelling* — see
-  # docs/LOCATION_PICKER_PLAN.md. Renaming a pin is the whole point of the
+  # docs/history/LOCATION_PICKER_PLAN.md. Renaming a pin is the whole point of the
   # feature; losing the pin while doing it was the bug.
   test "editing the text keeps the pin — renaming a place does not move it" do
     beach = vacations(:beach)

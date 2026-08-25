@@ -185,6 +185,10 @@ included).
   at a point) are both on `Base`, so a new provider implements two methods and
   nothing else in the app changes. `Stub` answers both deterministically, so tests
   never touch the network.
+- **Location fields find their siblings through the DOM**, not through Stimulus
+  outlets: two fields on one form share the *same* controller identifier, which is
+  what outlets cannot express. `closeSiblings` and `siblingPin` both walk
+  `form.querySelectorAll(".location-field")`.
 - **`app/views/maps/_location_field.html.erb`** is the only location input in the
   app — activity/place, stay and both travel legs render it. Its controller
   (`location_autocomplete_controller`) owns search, the map picker and the four
