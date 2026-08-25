@@ -1926,6 +1926,14 @@ input:checked + .vibe-chip {
     background-color: var(--field);
     padding: 1.2rem 0.9rem 0.55rem;
     transition: border-color 0.15s, box-shadow 0.15s;
+    /* A grid/flex item's default `min-width: auto` refuses to shrink below its
+       content's min-content width. Native <input type="date"> and ="time" have a
+       *large* intrinsic width — and a much larger one again in Firefox with a
+       mobile user agent, where the control renders as the wide mobile picker. A
+       pair of them side by side then forces the whole form wider than the phone
+       and the sheet scrolls sideways. Measured in the wild at 402px: a date+time
+       row demanded 410px inside a 360px form. */
+    min-width: 0;
   }
   .float-field:focus-within {
     border-color: var(--accent);
@@ -1946,6 +1954,9 @@ input:checked + .vibe-chip {
   }
   .float-input {
     width: 100%;
+    /* Same reason as .float-field: the input itself is the thing with the large
+       intrinsic width, so it has to be allowed to shrink too. */
+    min-width: 0;
     background: transparent;
     border: 0;
     outline: none;
@@ -2725,6 +2736,7 @@ input:checked + .vibe-chip {
     color: var(--accent);
   }
   .tp-leg {
+    min-width: 0;
     padding: 0.8rem;
     border-radius: 1rem;
     border: 1px solid var(--surface-border);
@@ -3306,16 +3318,24 @@ input:checked + .vibe-chip {
      A name you own and a point on the earth, told apart by structure. See
      docs/history/LOCATION_PICKER_PLAN.md — the ruling that makes the rest work is that
      these are two things, so typing can no longer destroy a pin. */
+  /* `min-width: 0` all the way down: a flex item's default `min-width: auto`
+     refuses to shrink below its content, so one long geocoder label anywhere in
+     here can push the whole form wider than the screen. Every row below is a
+     flex container, so every one of them needs it. */
   .location-field {
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+    min-width: 0;
+    max-width: 100%;
   }
   .location-row {
     display: flex;
     align-items: stretch;
     gap: 0.4rem;
+    min-width: 0;
   }
+  .location-row > .float-field { min-width: 0; }
   /* The button reports the state as well as opening the panel: "Map" until
      something is pinned, "Pinned" after. */
   .location-pick {
@@ -3373,6 +3393,8 @@ input:checked + .vibe-chip {
   .location-picker {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
     border-radius: 0.9rem;
     border: 1px solid var(--surface-border);
     background-color: var(--surface);
@@ -3383,6 +3405,7 @@ input:checked + .vibe-chip {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-width: 0;
     padding: 0.4rem 0.5rem;
     background-color: color-mix(in oklab, var(--text) 4%, transparent);
   }
@@ -3417,6 +3440,11 @@ input:checked + .vibe-chip {
     align-self: flex-start;
     display: inline-flex;
     align-items: center;
+    /* A real street name is far longer than a test stub's: wrap rather than
+       stretch the form. */
+    flex-wrap: wrap;
+    max-width: 100%;
+    text-align: left;
     gap: 0.4rem;
     padding: 0.3rem 0.7rem;
     border-radius: 9999px;
@@ -3440,6 +3468,8 @@ input:checked + .vibe-chip {
     gap: 0.5rem;
     padding: 0.4rem 0.5rem;
     border-radius: 0.75rem;
+    min-width: 0;
+    max-width: 100%;
   }
   .location-pinned {
     background-color: color-mix(in oklab, var(--accent) 9%, transparent);

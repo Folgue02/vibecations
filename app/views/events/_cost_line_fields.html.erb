@@ -7,10 +7,13 @@
       tell a saved line from a new one, and the orphaned id submits without an
       amount so reject_if silently discards the change. %>
   <%= f.hidden_field :id if f.object.persisted? %>
+  <%# min-w-0 on every cell: a flex item will not shrink below its content's
+      min-content width by default, and a <select>'s is its longest option. On a
+      320px phone that pushed the row past the sheet's edge. %>
   <%= f.select :category, options_for_select(cost_category_options, f.object.category || "misc"),
-        {}, class: cell %>
+        {}, class: "#{cell} min-w-0" %>
   <%= f.text_field :label, placeholder: "Label (optional)", class: "#{cell} flex-1 min-w-0" %>
-  <%= f.number_field :amount, step: 0.01, min: 0, placeholder: "0.00", class: "#{cell} w-28" %>
+  <%= f.number_field :amount, step: 0.01, min: 0, placeholder: "0.00", class: "#{cell} w-28 min-w-0" %>
   <%= f.hidden_field :_destroy %>
   <button type="button" aria-label="Remove cost" class="link-danger shrink-0 p-1"
           data-action="cost-lines#remove">

@@ -214,6 +214,37 @@ A screenshot will not always catch this — it depends on the content. Assert it
 assert_not overlapping?(".map-list-toggle", ".map-scrubber")
 ```
 
+## `min-width: auto` is why a form scrolls sideways on a phone
+
+A flex or grid item will **not shrink below its content's min-content width**,
+because `min-width` defaults to `auto` for them. So any item with a large
+intrinsic width forces its whole ancestor chain wider than the screen:
+
+- a native **`<input type="date">` / `="time"`** — and Firefox with a *mobile* user
+  agent renders these far wider than headless Chrome, which is why this reached a
+  user before it reached the suite;
+- a **`<select>`**, whose min-content is its longest option ("Transport");
+- any fixed-width cell (`w-28`) that is not allowed to give.
+
+The sideways scroll then appears *inside the form*, not on the page: a container
+with `overflow-y: auto` computes its **x axis to `auto` as well**, so the sheet
+body scrolls while `document.scrollWidth` looks perfectly fine. Probing the
+document will tell you there is no problem.
+
+**The fix is `min-width: 0` on every item in the chain** — `.float-field`,
+`.float-input`, and each cell of a row. `test/system/form_widths_test.rb` guards
+every form at 402 / 375 / 320 and *names the element to blame* when it fails.
+
+To find one by hand, ask which elements pass the container's right edge (not
+which are wider than the viewport), and report only the shallowest — a wide
+parent explains its children:
+
+```js
+const body = document.querySelector(".form-sheet-body")
+const edge = body.getBoundingClientRect().right
+;[...body.querySelectorAll("*")].filter(el => el.getBoundingClientRect().right > edge + 1)
+```
+
 ## `form_with`'s builder object can be `false`
 
 `form_with(model:)` defaults to **`false`**, not `nil`. A scope-only form —
