@@ -27,6 +27,7 @@
 
 <div class="location-field" data-controller="location-autocomplete"
      data-location-autocomplete-url-value="<%= geocode_path %>"
+     data-location-autocomplete-reverse-url-value="<%= geocode_at_path %>"
      data-location-autocomplete-tile-url-value="<%= map_tile_url %>"
      data-location-autocomplete-attribution-value="<%= map_attribution %>"
      data-location-autocomplete-height-value="<%= height %>"
@@ -71,8 +72,10 @@
     <div class="location-map" data-location-autocomplete-target="map"></div>
 
     <div class="location-picker-foot">
-      <p class="flex-1 min-w-0 text-xs text-app-muted truncate"
-         data-location-autocomplete-target="coords"></p>
+      <p class="flex-1 min-w-0 text-xs text-app-muted truncate">
+        <span data-location-autocomplete-target="nearest"></span>
+        <span class="opacity-70" data-location-autocomplete-target="coords"></span>
+      </p>
       <button type="button" class="btn btn-ghost btn-sm"
               data-action="location-autocomplete#closePicker">Cancel</button>
       <button type="button" class="btn btn-primary btn-sm"
@@ -96,6 +99,14 @@
       <%= icon(:x, classes: "h-3.5 w-3.5") %>
     </button>
   </div>
+
+  <%# A pin with no name gets a suggestion, not an autofill. Decline it and the
+      entry still reads fine — the pinned row captions itself. %>
+  <button type="button" class="location-suggest" data-location-autocomplete-target="suggest"
+          data-action="location-autocomplete#acceptName" hidden>
+    <span data-location-autocomplete-target="suggestText"></span>
+    <span class="text-app-muted font-normal">or leave it unnamed</span>
+  </button>
 
   <div class="location-textonly" data-location-autocomplete-target="textOnlyRow" hidden>
     <span class="location-thumb location-thumb-empty" aria-hidden="true"></span>

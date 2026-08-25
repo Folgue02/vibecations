@@ -1,6 +1,6 @@
 # Location picker — phased plan
 
-> **Status: phase 1 shipped; phases 2–3 outstanding.** When all phases have shipped, fold the decisions into
+> **Status: phases 1–2 shipped; phase 3 (travel) outstanding.** When all phases have shipped, fold the decisions into
 > [DOMAIN.md](DOMAIN.md) / [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) and move this file
 > to [history/](history) with a superseded banner. A shipped plan is not
 > documentation.
@@ -77,7 +77,7 @@ deliberate re-decision of both.
   "Use this spot" to commit, Cancel to abandon.
 - Caption without reverse geocoding yet: "Pinned here · 38.7127, −9.1393".
 
-### Phase 2 — the nearest street
+### Phase 2 — the nearest street ✅ shipped
 - `Geocoding.reverse(lat, lng)` on `Base` / `Photon` / `Stub`, and a `reverse`
   action on `GeocodeController` (cached, auth-only, same as `#index`).
 - The "Nearest street · …" caption under the map, and the **"Name it '…'?"** chip

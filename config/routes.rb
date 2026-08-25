@@ -9,6 +9,8 @@ Rails.application.routes.draw do
 
   # Location autocomplete proxy (hides the provider key; signed-in only).
   get "geocode" => "geocode#index", as: :geocode
+  # What is at this point — offers a name for a dropped pin, never fills one in.
+  get "geocode/at" => "geocode#show", as: :geocode_at
 
   # Public profiles, addressed by friend code (see User#to_param).
   resources :users, only: :show, param: :friend_code

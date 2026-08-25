@@ -146,4 +146,48 @@ class LocationAutocompleteTest < ApplicationSystemTestCase
     assert_no_selector ".location-picker", visible: true
     assert_equal "", find("input[name='event[latitude]']", visible: false).value
   end
+  # ---- The nearest street --------------------------------------------------
+
+  test "a dropped pin offers a name, and never writes one" do
+    beach = vacations(:beach)
+    sign_in_as users(:bob)
+    visit new_vacation_event_path(beach, kind: "activity")
+
+    find(".location-pick").click
+    assert_selector ".location-map.leaflet-container", wait: 5
+    assert_text "Nearest ·", wait: 5   # what is at the crosshair, while deciding
+    click_button "Use this spot"
+
+    # Offered as a chip. The field stays exactly as the reader left it: empty.
+    assert_field "Location (optional)", with: ""
+    assert_selector ".location-suggest", wait: 5
+    assert_text "Name it"
+
+    find(".location-suggest").click
+    assert_no_selector ".location-suggest", visible: true
+    assert_not_equal "", find("#event_location").value
+    assert_text "Pinned here · you named it"
+  end
+
+  test "declining the suggestion costs nothing — the pin captions itself" do
+    beach = vacations(:beach)
+    sign_in_as users(:bob)
+    visit new_vacation_event_path(beach, kind: "activity")
+
+    fill_in "Name", with: "The trailhead"
+    find(".location-pick").click
+    assert_selector ".location-map.leaflet-container", wait: 5
+    assert_text "Nearest ·", wait: 5
+    click_button "Use this spot"
+    assert_selector ".location-suggest", wait: 5
+
+    # The row already says where it is, so an unnamed pin reads fine forever.
+    assert_text "Pinned here · Near"
+    click_button "Add activity"
+    assert_no_selector "dialog[open]"
+
+    saved = beach.events.find_by(name: "The trailhead")
+    assert_predicate saved, :located?, "a nameless location still keeps its point"
+    assert_equal "", saved.location.to_s
+  end
 end

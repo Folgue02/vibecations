@@ -3411,6 +3411,26 @@ input:checked + .vibe-chip {
     pointer-events: none;
   }
 
+  /* Offered, never applied. A dashed chip because it is an invitation, and the
+     one thing on the field that is safe to ignore entirely. */
+  .location-suggest {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 9999px;
+    border: 1.5px dashed color-mix(in oklab, var(--accent) 45%, transparent);
+    background-color: var(--surface);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .location-suggest:hover {
+    background-color: color-mix(in oklab, var(--accent) 10%, transparent);
+  }
+
   /* What is decided. A pinned row, or a dashed frame saying this one will not be
      on the map — stated once, never repeated as an error. */
   .location-pinned,

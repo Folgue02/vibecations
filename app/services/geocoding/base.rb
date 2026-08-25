@@ -10,5 +10,12 @@ module Geocoding
     def search(query, limit: 5)
       raise NotImplementedError, "#{self.class} must implement #search"
     end
+
+    # Reverse-geocode a point into the nearest named thing.
+    # @return [Geocoding::Result, nil] nil when the provider has nothing to say,
+    #   which is a normal answer for the middle of a field or the sea.
+    def reverse(latitude, longitude)
+      raise NotImplementedError, "#{self.class} must implement #reverse"
+    end
   end
 end

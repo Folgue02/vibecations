@@ -13,5 +13,13 @@ module Geocoding
 
       [ Result.new(label: "#{query.strip} (stubbed)", latitude: 41.9028, longitude: 12.4964) ]
     end
+
+    # Deterministic from the point, so a test can assert what it will say.
+    def reverse(latitude, longitude)
+      return nil if latitude.blank? || longitude.blank?
+
+      Result.new(label: "Near #{format('%.3f', latitude)}, #{format('%.3f', longitude)} (stubbed)",
+                 latitude: latitude.to_f, longitude: longitude.to_f)
+    end
   end
 end

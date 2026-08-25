@@ -643,6 +643,11 @@ door into Events.
     down rather than covering it; on a phone it takes the sheet over as a step and
     hands it back. A crosshair sits fixed at the centre and you move the map under
     it; tapping only moves the map, and **"Use this spot" is always the commit**.
+  - **A dropped pin is offered a name, never given one.** While you are deciding,
+    the panel says what is nearest the crosshair; once pinned, an unnamed pin
+    **captions itself** with that ("Pinned here · Rua do Norte 42") and offers it
+    as a chip — *Name it "…"? or leave it unnamed*. Declining costs nothing, since
+    the caption already says where it is.
   - **A pin never writes in the text field**, and **editing the text never drops
     the pin** — typing is relabelling, not re-locating. So "your words for the
     place, the map's fact about where it is" is finally expressible.
@@ -660,7 +665,11 @@ door into Events.
   search); picking one fills the text and stores the latitude/longitude. Editing
   the text afterwards clears the coordinates so a pin never disqualifies its
   label.
-- Geocoding runs through a **provider abstraction** (`Geocoding`), so the search
+- Geocoding runs through a **provider abstraction** (`Geocoding`) for both
+  directions — `search` for typing, and `reverse` for "what is at this point",
+  which only ever *offers* a name for a dropped pin. Both are cached and behind
+  the auth-only `/geocode` proxy; reverse rounds its cache key, since two pins a
+  metre apart are the same street. So the search
   provider is swappable in one place. The active provider is **Photon** (OSM-based,
   good POI/landmark coverage, no API key); lookups go through a cached, auth-only
   **`/geocode` proxy**. Tests use a network-free stub. This is **independent of the

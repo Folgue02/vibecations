@@ -18,9 +18,10 @@ import L from "leaflet"
 export default class extends Controller {
   static targets = [ "input", "results", "latitude", "longitude",
                      "pick", "pickLabel", "picker", "map", "coords",
-                     "pinnedRow", "pinnedTitle", "pinnedMeta", "textOnlyRow" ]
+                     "pinnedRow", "pinnedTitle", "pinnedMeta", "textOnlyRow",
+                     "nearest", "suggest", "suggestText" ]
   static values = {
-    url: String, tileUrl: String, attribution: String,
+    url: String, reverseUrl: String, tileUrl: String, attribution: String,
     height: { type: Number, default: 238 },
     seed: { type: Array, default: [] }
   }
@@ -146,12 +147,57 @@ export default class extends Controller {
 
     const at = this.map.getCenter()
     this.coordsTarget.textContent = this.format(at.lat, at.lng)
+    this.askWhatIsHere(at)
+  }
+
+  // What is at the crosshair, debounced — the map fires `move` continuously, and
+  // a lookup per frame would hammer the proxy for an answer nobody reads until
+  // they stop.
+  askWhatIsHere(at) {
+    clearTimeout(this.reverseTimer)
+    if (!this.hasNearestTarget) return
+
+    this.nearestTarget.textContent = ""
+    this.reverseTimer = setTimeout(async () => {
+      const place = await this.lookUp(at.lat, at.lng)
+      // Only if the map has not moved on since we asked.
+      if (!this.map || this.map.getCenter().distanceTo(at) > 1) return
+
+      this.nearest = place?.label || null
+      this.nearestTarget.textContent = this.nearest ? `Nearest · ${this.nearest} · ` : ""
+    }, 400)
+  }
+
+  async lookUp(lat, lng) {
+    try {
+      const response = await fetch(`${this.reverseUrlValue}?lat=${lat}&lng=${lng}`,
+                                   { headers: { Accept: "application/json" } })
+      if (!response.ok) return null
+
+      const place = await response.json()
+      return place.label ? place : null
+    } catch {
+      return null
+    }
+  }
+
+  // The reader accepts the street as a name, or ignores the chip. Either way the
+  // pin already captions itself — declining costs nothing.
+  acceptName() {
+    if (!this.nearest) return
+
+    this.inputTarget.value = this.nearest
+    this.source = "named"
+    this.dismissedSuggestion = true
+    this.paint()
   }
 
   // The crosshair is fixed at the centre and never moves — you move the world
   // under it, so you are never aiming beneath your own finger.
   commitPin() {
     const at = this.map.getCenter()
+    this.pinnedNearest = this.nearest
+    this.dismissedSuggestion = false
     this.setPin(at.lat, at.lng, "pin")
     this.closePicker()
   }
@@ -207,6 +253,15 @@ export default class extends Controller {
       untouched ? "Pinned from search" : named ? "Pinned here · you named it" : "Pinned here"
     this.pinnedMetaTarget.textContent =
       `${this.format(this.latitudeTarget.value, this.longitudeTarget.value)} · shows on the trip map`
+
+    // An unnamed pin captions itself with whatever was nearest, and offers that
+    // as a name once.
+    if (!named && this.pinnedNearest) this.pinnedTitleTarget.textContent = `Pinned here · ${this.pinnedNearest}`
+    if (this.hasSuggestTarget) {
+      const offer = !named && this.pinnedNearest && !this.dismissedSuggestion
+      this.suggestTarget.hidden = !offer
+      if (offer) this.suggestTextTarget.textContent = `Name it “${this.pinnedNearest}”?`
+    }
   }
 
   format(lat, lng) {

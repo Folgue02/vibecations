@@ -9,4 +9,10 @@ module Geocoding
   def self.search(query, limit: 5)
     provider.search(query, limit: limit)
   end
+
+  # What is at this point — used to *offer* a name for a dropped pin, never to
+  # fill one in. @return [Geocoding::Result, nil]
+  def self.reverse(latitude, longitude)
+    provider.reverse(latitude, longitude)
+  end
 end
