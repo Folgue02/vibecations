@@ -831,6 +831,9 @@ door into Events.
     (`can_edit_general_cost?`) — a shared list anyone can quietly rewrite is one
     nobody can trust. Lines that predate the column have no author and are a
     manager's to fix.
+  - Adding one posts **no system message** in chat, deliberately — money edits
+    (the budget target, a pledge) don't announce themselves either, and the
+    Finances panel is where the group looks for them.
   - They follow `finances_editable?`, so they work in **preplan** (a dateless trip
     has no itinerary at all, which is exactly where these land) and stop when the
     trip is finished.
