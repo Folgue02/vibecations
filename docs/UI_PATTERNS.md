@@ -297,6 +297,37 @@ The symptom is a change that visibly does almost nothing when the numbers say it
 should. Measure `getComputedStyle(el).backgroundColor`: an opaque colour computes
 as `rgb(...)`, anything see-through as `rgba(...)`.
 
+## An impossible min/max makes a date picker refuse everything
+
+A native date input given `min` later than `max` does not error and does not look
+broken. It silently rejects every value you try, which a user reports as *"it
+says you can't choose that"* — with no clue where the constraint came from.
+
+The event form built one by accident. It clamps the pickers to the chosen place's
+range and *additionally* kept start and end ordered, by deriving the start's
+`max` from the end's current value. Move a place from the 2nd to the 3rd and its
+activities keep their old times, so the start got `min = the 3rd` (the new place
+bound) and `max = the 2nd` (the stale end). Empty range — and the activity could
+no longer be moved onto the place it belongs to, which was the one repair the
+user was trying to make. Toggling "All day" or "No end" didn't help either,
+because the ordering was applied from an end input that was no longer visible.
+
+Three rules, all in `event_form_controller.js#clampPair`:
+
+- **A convenience constraint may never contradict an authoritative one.** The
+  bounds come from the place or the trip; start/end ordering sits on top. A value
+  that is itself outside the bounds is stale and is ignored as a constraint
+  (`within()`).
+- **The ordering is asymmetric.** The end follows the start even while hidden —
+  so the floor is already right when the reader switches the end on — but the
+  start is only constrained by an end that is *in play*. Making both directions
+  conditional breaks `date_range_bounds_test`, which is there for exactly that.
+- **`refresh()` must recompute the bounds**, because the switches change which
+  end input is in play.
+
+Generally: whenever `min`/`max` come from more than one source, assert
+`min <= max` in a test, on the real element. The picker will not tell you.
+
 ## A sticky heading that reads as a floating box
 
 Two things make one look like a card someone dropped on the list rather than a

@@ -17,7 +17,6 @@ export default class extends Controller {
 
   connect() {
     this.refresh()
-    this.applyBounds()
   }
 
   refresh() {
@@ -31,6 +30,12 @@ export default class extends Controller {
     this.durationFieldTarget.hidden = mode !== "duration"
     this.timedEndTarget.hidden = !(mode === "end" && !allDay)
     this.dateEndTarget.hidden = !(mode === "end" && allDay)
+
+    // Which end input is in play just changed, and the ordering constraints are
+    // built from it — so the bounds have to be recomputed here, not only when a
+    // value changes. Without this, switching to "No end" left the old end still
+    // clamping the start from a hidden field.
+    this.applyBounds()
   }
 
   // The active date window: the chosen place's range, else the whole trip.
@@ -46,21 +51,40 @@ export default class extends Controller {
 
   applyBounds() {
     const { start, end } = this.bounds()
+    // An end input only constrains the start while it is the one in play. A
+    // hidden leftover must never narrow anything — that is how "No end" used to
+    // leave the start unpickable.
+    const ending = this.endModeTarget.value === "end"
+    const allDay = this.allDayTarget.checked
     // Date pickers take YYYY-MM-DD; datetime pickers span the whole day.
-    this.#clampPair(this.startDateTarget, this.endDateTarget, start, end)
-    this.#clampPair(this.startTimeTarget, this.endTimeTarget, start && `${start}T00:00`, end && `${end}T23:59`)
+    this.#clampPair(this.startDateTarget, this.endDateTarget, start, end, ending && allDay)
+    this.#clampPair(this.startTimeTarget, this.endTimeTarget,
+                    start && `${start}T00:00`, end && `${end}T23:59`, ending && !allDay)
   }
 
-  // Bound both inputs to [min, max], and additionally keep them ordered: the end
-  // can't be set before the start, nor the start after the end.
-  #clampPair(startEl, endEl, min, max) {
+  // Bound both inputs to [min, max], and keep them ordered — asymmetrically.
+  //
+  // The ordering is a convenience *on top of* the bounds and may never contradict
+  // them. A value that is itself outside [min, max] is stale (the place moved
+  // under it) and is ignored as a constraint. Deriving a bound from one anyway is
+  // how a place moved from the 2nd to the 3rd left the start with
+  // min=3rd, max=2nd — an empty range, which a date picker expresses as refusing
+  // every date you try. See UI_PATTERNS gotchas.
+  #clampPair(startEl, endEl, min, max, ordered = true) {
     this.#clamp(startEl, min, max)
     this.#clamp(endEl, min, max)
     if (!startEl || !endEl) return
-    endEl.min = latest(min, startEl.value)
-    const startMax = earliest(max, endEl.value)
-    if (startMax) startEl.max = startMax
-    else startEl.removeAttribute("max")
+
+    // The end follows the start even while hidden: keeping it in step means the
+    // right floor is already there the moment the reader switches the end on.
+    if (within(startEl.value, min, max)) endEl.min = latest(min, startEl.value)
+
+    // The start, though, is only ever constrained by an end that is in play —
+    // and only while that end still belongs to the current window.
+    if (ordered && within(endEl.value, min, max)) {
+      const startMax = earliest(max, endEl.value)
+      if (startMax) startEl.max = startMax
+    }
   }
 
   #clamp(input, min, max) {
@@ -73,6 +97,15 @@ export default class extends Controller {
 }
 
 // ISO date/datetime strings sort lexicographically the same as chronologically.
+
+// Is this value usable as a constraint on the other input? An empty one says
+// nothing, and one outside the window is left over from before the window moved.
+function within(value, min, max) {
+  if (!value) return false
+  if (min && value < min) return false
+  if (max && value > max) return false
+  return true
+}
 function latest(a, b) {
   if (!a) return b || ""
   if (!b) return a
