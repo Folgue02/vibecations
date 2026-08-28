@@ -144,7 +144,7 @@ class EventsController < ApplicationController
     params.require(:event).permit(
       :name, :emoji, :description, :kind, :location, :parent_id,
       :latitude, :longitude,
-      :all_day, :start_on, :start_at_local, :end_mode, :duration_amount, :end_on, :end_at_local,
+      :start_on, :start_time, :start_at_local, :end_time, :end_mode, :duration_amount, :end_on, :end_at_local,
       cost_lines_attributes: [ :id, :category, :label, :amount, :_destroy ]
     )
   end

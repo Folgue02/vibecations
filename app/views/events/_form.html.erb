@@ -91,8 +91,9 @@
   </div>
 
   <% if is_place %>
-    <%# Place: a multi-day segment of the trip, given as a date range. %>
-    <%= f.hidden_field :all_day, value: true %>
+    <%# Place: a multi-day segment of the trip, given as a date range. It is
+        all-day by construction — no time field, and Event derives `all_day` from
+        the absence of one — so there is nothing to post for it. %>
     <%= f.hidden_field :end_mode, value: "end" %>
     <div class="grid gap-3 sm:grid-cols-2">
       <%= float_field f, :start_on, "From", :date_field, min: vacation.start_date, max: vacation.end_date,
@@ -114,48 +115,29 @@
       <% end %>
     <% end %>
 
+    <%# When an activity happens: a day, a time if it has one, and an end time if
+        it has one of those. Three optional fields and no modes — the time is what
+        decides whether this is an all-day thing, and a blank end is simply no
+        end. A switch that could disagree with the fields beside it is what once
+        left the date pickers refusing every date (see UI_PATTERNS).
+
+        Anything spanning days without times is a *place*, which has its own
+        From/To dates. %>
     <div class="rounded-xl border app-surface p-3 space-y-3">
-      <label class="flex items-center gap-2 text-sm">
-        <%= f.check_box :all_day, class: "app-check",
-              data: { "event-form-target": "allDay", action: "event-form#refresh" } %>
-        All day
-      </label>
-
       <div class="grid gap-3 sm:grid-cols-2">
-        <div>
-          <div data-event-form-target="timedStart">
-            <%= float_field f, :start_at_local, "Starts (optional)", :datetime_field,
-                  include_seconds: false, step: 60,
-                  data: { "event-form-target": "startTime", action: "event-form#applyBounds" } %>
-          </div>
-          <div data-event-form-target="dateStart" hidden>
-            <%= float_field f, :start_on, "Starts (optional)", :date_field,
-                  data: { "event-form-target": "startDate", action: "event-form#applyBounds" } %>
-          </div>
-        </div>
-
-        <%= float_field f, :end_mode, "Ends" do %>
-          <%= f.select :end_mode,
-                [["No end", "none"], ["Duration", "duration"], ["End time", "end"]],
-                {}, class: "float-input",
-                data: { "event-form-target": "endMode", action: "event-form#refresh" } %>
-        <% end %>
-      </div>
-
-      <div data-event-form-target="durationField" hidden>
-        <div class="flex items-end gap-2">
-          <%= float_field f, :duration_amount, "Duration", :number_field, step: "any", min: 0, wrapper: "max-w-40" %>
-          <span class="text-sm text-app-muted pb-3" data-event-form-target="unit">hours</span>
-        </div>
-      </div>
-      <div data-event-form-target="timedEnd" hidden>
-        <%= float_field f, :end_at_local, "End time", :datetime_field,
+        <%= float_field f, :start_on, "Day (optional)", :date_field,
+              data: { "event-form-target": "startDate", action: "event-form#refresh" } %>
+        <%= float_field f, :start_time, "Time (optional)", :time_field,
               include_seconds: false, step: 60,
-              data: { "event-form-target": "endTime", action: "event-form#applyBounds" } %>
+              data: { "event-form-target": "startTime", action: "event-form#refresh" } %>
       </div>
-      <div data-event-form-target="dateEnd" hidden>
-        <%= float_field f, :end_on, "End date", :date_field,
-              data: { "event-form-target": "endDate", action: "event-form#applyBounds" } %>
+
+      <%# Only a moment can end. An end earlier than the start is the next day,
+          so a night out is 22:00 → 01:00 without a second date field. %>
+      <div data-event-form-target="endsRow" hidden>
+        <%= float_field f, :end_time, "Ends at (optional)", :time_field,
+              include_seconds: false, step: 60, wrapper: "sm:w-1/2",
+              data: { "event-form-target": "endTime" } %>
       </div>
     </div>
   <% end %>

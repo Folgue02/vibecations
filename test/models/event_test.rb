@@ -270,4 +270,41 @@ class EventTest < ActiveSupport::TestCase
     assert_predicate trip.events.new(name: "Thing", kind: :activity, emoji: "",
                                      created_by: trip.author, starts_at: trip.start_date), :valid?
   end
+
+  test "an activity's end time is a time of day, and rolls over when it isn't after the start" do
+    event = @vacation.events.new(name: "Night ferry", kind: :activity,
+                              start_on: "2026-08-03", start_time: "22:00", end_time: "01:00")
+    assert event.save, event.errors.full_messages.to_sentence
+    # 01:00 cannot mean earlier the same evening — an end before its start is
+    # rejected anyway, so the next day is the only reading that isn't an error.
+    assert_equal Time.zone.parse("2026-08-04 01:00"), event.ends_at
+
+    same_day = @vacation.events.create!(name: "Snorkelling", kind: :activity,
+                                     start_on: "2026-08-03", start_time: "10:00", end_time: "13:00")
+    assert_equal Time.zone.parse("2026-08-03 13:00"), same_day.ends_at
+  end
+
+  test "a blank end time clears the end, but an absent one leaves it alone" do
+    event = @vacation.events.create!(name: "Snorkelling", kind: :activity,
+                                  start_on: "2026-08-03", start_time: "10:00", end_time: "13:00")
+
+    # Posted blank — the form says "no end".
+    event.update!(start_on: "2026-08-03", start_time: "10:00", end_time: "")
+    assert_nil event.reload.ends_at
+
+    # Not posted at all — a caller that never mentions an end must not wipe one.
+    event.update!(start_on: "2026-08-03", start_time: "10:00", end_time: "13:00")
+    event.update!(name: "Renamed")
+    assert_equal Time.zone.parse("2026-08-03 13:00"), event.reload.ends_at
+  end
+
+  test "clearing the time makes it a whole day, and an all-day event keeps no end" do
+    event = @vacation.events.create!(name: "Snorkelling", kind: :activity,
+                                  start_on: "2026-08-03", start_time: "10:00", end_time: "13:00")
+
+    event.update!(start_on: "2026-08-03", start_time: "", end_time: "13:00")
+    event.reload
+    assert_predicate event, :all_day?
+    assert_nil event.ends_at, "a whole day has no end to state"
+  end
 end

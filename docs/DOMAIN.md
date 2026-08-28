@@ -426,16 +426,32 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   place can't be nested in another place, and an activity can't contain anything.
   Deleting a place **cascades** to its activities (the remove confirm says so).
 - **Scheduling:** a **place** is given as a **date range** (all-day, From/To). An
-  **activity** is flexible — unscheduled, all-day, or timed, with extent as an
-  explicit end or a duration. All event dates must fall within the vacation's
-  range (a hard rule). **An activity grouped under a place must fall within that
-  place's dates** — also a hard rule.
+  **activity** is a **day and, optionally, a time** — and the time is what decides
+  which it is. There is no "all day" switch: `all_day` is *derived* from the time
+  being blank, so a control can never contradict the fields beside it.
+  - **No date** — unscheduled.
+  - **A date, no time** — one whole day. It has no end, and the form doesn't offer
+    one: something spanning days without times is a *place*.
+  - **A date and a time** — a moment. It may also carry an **end time**, which is
+    simply another optional time field: blank means no end. An end that isn't
+    after the start is read as **the next day**, so a night out is 22:00 → 01:00
+    with no second date to fill in. (The cost, taken deliberately: a timed
+    activity can't run past a second midnight — that length without a break is a
+    place.)
+
+  Clearing the time turns a timed activity back into a whole day, and drops the
+  end with it. There is no mode selector and no duration field: the form is three
+  optional inputs, each of which either has a value or doesn't. All event dates must fall within the vacation's range (a hard
+  rule). **An activity grouped under a place must fall within that place's
+  dates** — also a hard rule.
 - **Date/time pickers are bounded** to the relevant range so you can't pick out
   of it: places to the trip's range, activities to the trip's range — or, when the
   activity is **part of a place**, to that **place's range** (updated live as you
   change the "Part of a place" selector). Open-ended trips only bound the lower
-  end. In every start/end pair (places, activities, and stays), the **end picker
-  can't be set before the start** (and the start not after the end), updated live.
+  end. Only **dates** carry the window — a time of day is never out of range, and
+  an activity's end is now a time, so it has no date to disagree with its place
+  about. In the remaining start/end **date** pairs (places and stays), the end
+  picker can't be set before the start, updated live.
 - **Containment can still drift after the fact.** A place's own dates can be
   narrowed even if children then fall outside; such an activity still shows, is
   flagged with an **"Outside <place>'s dates"** badge, and is counted in a

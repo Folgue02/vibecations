@@ -1,18 +1,20 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Toggles the activity form's scheduling inputs:
-//  - "All day" switches the start (and end) between date and datetime inputs,
-//    and the duration unit between days and hours.
-//  - The end mode ("none" / "duration" / "end") reveals the matching inputs.
-//  - Clamps the date/time pickers to the selected place's range (or the trip's
-//    range when the activity isn't in a place), updating live as the place changes.
-// (Places use a plain date range, so they don't attach this controller.)
+// The activity form's scheduling inputs: a day, a time if it has one, and an end
+// time if it has one of those.
+//
+// **The time decides whether this is an all-day thing** — there is no "All day"
+// switch, because a switch can contradict the fields beside it, and that
+// contradiction is what once left the date pickers refusing every date (see
+// UI_PATTERNS). No time means one whole day, which has no end worth stating, so
+// the end field goes with it.
+//
+// Only the *date* is clamped to the chosen place's range (or the trip's when the
+// activity isn't in a place) and re-clamped live as the place changes. A time of
+// day is never out of range, and an end that rolls past midnight is checked on
+// the server against the place it belongs to — the one place that can say.
 export default class extends Controller {
-  static targets = [
-    "allDay", "timedStart", "dateStart",
-    "endMode", "durationField", "unit", "timedEnd", "dateEnd",
-    "parent", "startDate", "endDate", "startTime", "endTime"
-  ]
+  static targets = [ "startDate", "startTime", "endsRow", "endTime", "parent" ]
   static values = { vacationStart: String, vacationEnd: String }
 
   connect() {
@@ -20,21 +22,10 @@ export default class extends Controller {
   }
 
   refresh() {
-    const allDay = this.allDayTarget.checked
-    const mode = this.endModeTarget.value
-
-    this.timedStartTarget.hidden = allDay
-    this.dateStartTarget.hidden = !allDay
-    this.unitTarget.textContent = allDay ? "days" : "hours"
-
-    this.durationFieldTarget.hidden = mode !== "duration"
-    this.timedEndTarget.hidden = !(mode === "end" && !allDay)
-    this.dateEndTarget.hidden = !(mode === "end" && allDay)
-
-    // Which end input is in play just changed, and the ordering constraints are
-    // built from it — so the bounds have to be recomputed here, not only when a
-    // value changes. Without this, switching to "No end" left the old end still
-    // clamping the start from a hidden field.
+    this.endsRowTarget.hidden = this.startTimeTarget.value === ""
+    // An end left behind by a time that has just been cleared would be saved
+    // against an all-day event, which cannot have one.
+    if (this.endsRowTarget.hidden) this.endTimeTarget.value = ""
     this.applyBounds()
   }
 
@@ -51,69 +42,10 @@ export default class extends Controller {
 
   applyBounds() {
     const { start, end } = this.bounds()
-    // An end input only constrains the start while it is the one in play. A
-    // hidden leftover must never narrow anything — that is how "No end" used to
-    // leave the start unpickable.
-    const ending = this.endModeTarget.value === "end"
-    const allDay = this.allDayTarget.checked
-    // Date pickers take YYYY-MM-DD; datetime pickers span the whole day.
-    this.#clampPair(this.startDateTarget, this.endDateTarget, start, end, ending && allDay)
-    this.#clampPair(this.startTimeTarget, this.endTimeTarget,
-                    start && `${start}T00:00`, end && `${end}T23:59`, ending && !allDay)
-  }
-
-  // Bound both inputs to [min, max], and keep them ordered — asymmetrically.
-  //
-  // The ordering is a convenience *on top of* the bounds and may never contradict
-  // them. A value that is itself outside [min, max] is stale (the place moved
-  // under it) and is ignored as a constraint. Deriving a bound from one anyway is
-  // how a place moved from the 2nd to the 3rd left the start with
-  // min=3rd, max=2nd — an empty range, which a date picker expresses as refusing
-  // every date you try. See UI_PATTERNS gotchas.
-  #clampPair(startEl, endEl, min, max, ordered = true) {
-    this.#clamp(startEl, min, max)
-    this.#clamp(endEl, min, max)
-    if (!startEl || !endEl) return
-
-    // The end follows the start even while hidden: keeping it in step means the
-    // right floor is already there the moment the reader switches the end on.
-    if (within(startEl.value, min, max)) endEl.min = latest(min, startEl.value)
-
-    // The start, though, is only ever constrained by an end that is in play —
-    // and only while that end still belongs to the current window.
-    if (ordered && within(endEl.value, min, max)) {
-      const startMax = earliest(max, endEl.value)
-      if (startMax) startEl.max = startMax
-    }
-  }
-
-  #clamp(input, min, max) {
-    if (!input) return
-    if (min) input.min = min
+    const input = this.startDateTarget
+    if (start) input.min = start
     else input.removeAttribute("min")
-    if (max) input.max = max
+    if (end) input.max = end
     else input.removeAttribute("max")
   }
-}
-
-// ISO date/datetime strings sort lexicographically the same as chronologically.
-
-// Is this value usable as a constraint on the other input? An empty one says
-// nothing, and one outside the window is left over from before the window moved.
-function within(value, min, max) {
-  if (!value) return false
-  if (min && value < min) return false
-  if (max && value > max) return false
-  return true
-}
-function latest(a, b) {
-  if (!a) return b || ""
-  if (!b) return a
-  return a > b ? a : b
-}
-
-function earliest(a, b) {
-  if (!a) return b || ""
-  if (!b) return a
-  return a < b ? a : b
 }

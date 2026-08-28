@@ -121,7 +121,17 @@ class Event < ApplicationRecord
   # Virtual inputs from the event form. The stored schedule (starts_at, ends_at,
   # all_day) is composed from these before validation; when they're blank — e.g.
   # records built directly in tests or seeds — the stored values are left as-is.
-  attr_accessor :start_on, :start_at_local, :end_on, :end_at_local, :end_mode, :duration_amount
+  # `start_on` + `start_time` are what the activity form posts, and the *time* is
+  # what decides `all_day` — a separate switch could contradict the fields, which
+  # is how the date pickers once ended up refusing every date (see UI_PATTERNS).
+  # `start_at_local` stays as an equivalent one-field input for seeds, tests and
+  # any caller that already has a datetime.
+  # `end_time` is the activity form's whole end control: a time, or blank for no
+  # end. It is authoritative whenever it was *posted* — blank means "clear the
+  # end", which a nil (not posted at all) must not do, or every caller that never
+  # mentions an end would silently wipe one.
+  attr_accessor :start_on, :start_time, :start_at_local, :end_time,
+                :end_on, :end_at_local, :end_mode, :duration_amount
 
   before_validation :compose_schedule
 
@@ -174,18 +184,18 @@ class Event < ApplicationRecord
   def populate_schedule_form
     return if starts_at.blank?
 
+    self.start_on = starts_at.to_date.iso8601
+    self.start_at_local = starts_at.strftime("%Y-%m-%dT%H:%M") unless all_day?
+    self.start_time = starts_at.strftime("%H:%M") unless all_day?
+
+    return if ends_at.blank?
+
+    self.end_mode = "end"
     if all_day?
-      self.start_on = starts_at.to_date.iso8601
-      if ends_at.present?
-        self.end_mode = "end"
-        self.end_on = ends_at.to_date.iso8601
-      end
+      self.end_on = ends_at.to_date.iso8601
     else
-      self.start_at_local = starts_at.strftime("%Y-%m-%dT%H:%M")
-      if ends_at.present?
-        self.end_mode = "end"
-        self.end_at_local = ends_at.strftime("%Y-%m-%dT%H:%M")
-      end
+      self.end_at_local = ends_at.strftime("%Y-%m-%dT%H:%M")
+      self.end_time = ends_at.strftime("%H:%M")
     end
   end
 
@@ -196,10 +206,19 @@ class Event < ApplicationRecord
     compose_end
   end
 
+  # A day, and a time only if it has one. `all_day` is *derived*, never posted:
+  # a time means a moment, no time means the whole day.
   def compose_start
-    if all_day && start_on.present?
-      self.starts_at = Date.parse(start_on)
-    elsif !all_day && start_at_local.present?
+    if start_on.present?
+      self.all_day = start_time.blank?
+      self.starts_at =
+        if start_time.present?
+          Time.zone.parse("#{start_on} #{start_time}")
+        else
+          Date.parse(start_on)
+        end
+    elsif start_at_local.present?
+      self.all_day = false
       self.starts_at = Time.zone.parse(start_at_local)
     end
   rescue ArgumentError
@@ -207,6 +226,7 @@ class Event < ApplicationRecord
   end
 
   def compose_end
+    return compose_end_from_time unless end_time.nil?
     return if end_mode.blank?
 
     self.ends_at =
@@ -216,6 +236,26 @@ class Event < ApplicationRecord
       end
   rescue ArgumentError
     errors.add(:base, "The end date is invalid.")
+  end
+
+  # The activity form's end: a time on the same day, rolling over when it is not
+  # after the start. 22:00 → 01:00 is the ordinary night out, and reading it as
+  # "the next day" is the only interpretation that isn't an error — an end before
+  # its start is rejected by ends_after_starts anyway.
+  #
+  # The cost, deliberately taken: an activity can no longer run past the *second*
+  # midnight. Something that long without a break is a place.
+  def compose_end_from_time
+    if end_time.blank? || starts_at.blank? || all_day?
+      self.ends_at = nil
+      return
+    end
+
+    finish = Time.zone.parse("#{starts_at.to_date} #{end_time}")
+    finish += 1.day if finish <= starts_at
+    self.ends_at = finish
+  rescue ArgumentError
+    errors.add(:base, "The end time is invalid.")
   end
 
   def end_from_duration

@@ -29,9 +29,15 @@ class DateRangeBoundsTest < ApplicationSystemTestCase
     assert_selector "input[name='event[end_on]'][min='2026-08-03']"
   end
 
-  test "an activity's end can't be set before its start" do
+  # An activity's end is a plain time now, so there is no picker range to clamp:
+  # an end at or before the start is simply the next day. The rule it replaces is
+  # asserted on the server instead — see EventTest.
+  test "an activity's end field appears only once it has a time to end after" do
     visit new_vacation_event_path(@beach, kind: "activity")
-    set_value "input[name='event[start_at_local]']", "2026-08-05T14:00"
-    assert_selector "input[name='event[end_at_local]'][min='2026-08-05T14:00']", visible: :all
+    set_value "input[name='event[start_on]']", "2026-08-05"
+    assert_no_selector "input[name='event[end_time]']"
+
+    set_value "input[name='event[start_time]']", "14:00"
+    assert_selector "input[name='event[end_time]']"
   end
 end
