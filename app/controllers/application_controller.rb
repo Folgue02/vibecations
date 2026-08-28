@@ -1,6 +1,11 @@
 class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
-  allow_browser versions: :modern
+  # Named browsers only. `:modern` also blocks anything it cannot identify, which
+  # includes Samsung Internet — the default browser on Samsung phones, Chromium
+  # under the skin and perfectly capable — and the reply is a bare 406 that reads
+  # as "your device is unsupported". Listing versions explicitly blocks the old
+  # ones we actually care about and lets unrecognised browsers through.
+  allow_browser versions: { safari: 16.4, chrome: 108, firefox: 108, opera: 94, ie: false }
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
