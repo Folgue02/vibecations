@@ -6,14 +6,14 @@ class User < ApplicationRecord
 
   # Selectable UI themes, in display order. See the settings page and the
   # [data-theme] token definitions in app/assets/tailwind/application.css.
-  THEMES = %w[light dark sakura dark_sakura tropical deep_sea sunset].freeze
+  THEMES = %w[light dark sakura sakura_night dark_sakura tropical deep_sea sunset].freeze
 
   # Which of those are dark. Not derivable from the name — `tropical` and
   # `sunset` are both dark — so it is a list, kept here beside THEMES because the
   # two have to move together. The map's basemap reads it (MapsHelper#map_tile_url):
   # a bright map inside a dark shell is the one thing on the Map tab that never
   # belonged to it. A test checks this against each theme's own --bg-base.
-  DARK_THEMES = %w[dark dark_sakura tropical deep_sea sunset].freeze
+  DARK_THEMES = %w[dark sakura_night dark_sakura tropical deep_sea sunset].freeze
 
   # Self-declared "vibe" tags shown on the profile (key => labelled emoji).
   VIBES = {
