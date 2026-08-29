@@ -1046,6 +1046,8 @@ body { font-family: var(--font-body); }
   [data-theme="sakura_night"] :is(
     .app-card, .app-card-accent, .app-surface, .trip-card, .home-card,
     .menu-panel, .cov-pop, .map-float,
+    .flash-notice, .flash-alert,
+    .emoji-panel, .emoji-panel-head, .emoji-input, .emoji-search,
     .location-picker, .location-suggest, .location-pick,
     .app-field, .float-field, .amount-field, .app-check,
     .tp-seg, .tp-pick label

@@ -434,7 +434,9 @@ the cycle described above.
 **If you add a new surface class, add it to that selector list**, or its text
 will stay page-coloured and vanish into the card. The list is every selector
 painted with `--surface` or `--field`, minus the chrome — re-derive it with
-`grep 'var(--surface)\|var(--field)' application.css`.
+`grep 'var(--surface)\|var(--field)' application.css`. That includes ones whose
+tint hides the fact: the flash banners mix a status colour *into* `--surface`,
+so a success toast is a pale green petal and needs petal text like any other.
 
 ## Deliberate inconsistencies
 
