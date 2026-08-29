@@ -396,6 +396,46 @@ Two things that will bite:
 | `.emoji-more` | The door to all of them — dashed, because it opens something rather than choosing. |
 | `.emoji-panel` / `-head` / `.emoji-search` / `.emoji-grid` / `.emoji-group` | The full picker. Same panel-on-desktop, step-on-phone language as the location picker. The panel is opaque (`--surface` over `--bg-base`) so the sticky `.emoji-group` heading has an exact colour to match: it bleeds the grid's full width and fades out at its foot, so rows dissolve under it rather than being cut by an edge. The head carries a second fade overhanging the grid, which is what covers the edge while Firefox's async scrolling is moving the sticky heading. All three are load-bearing — see the UI_PATTERNS gotchas on translucent tokens and sticky headings. |
 
+## Text on a surface (`--text-on-surface`)
+
+Every theme but one has a page and its surfaces on the same side of light/dark,
+so a single `--text` serves both. **`sakura_night` inverts**: a dark page
+(`#202225`) carrying pale pink cards (`#ffdae7`).
+
+`--text` is read ~90 times, nearly all of it inside a card, sheet or field. So
+rather than touch every call site, the surfaces **re-declare the variable** and
+every descendant already reading `var(--text)` picks up the right value:
+
+```css
+[data-theme="sakura_night"] :is(.app-card, .app-surface, .app-topbar, …) {
+  --text: var(--text-on-surface);
+  --muted: var(--muted-on-surface);
+  color-scheme: light;   /* native selects/date pickers, see below */
+}
+```
+
+Two things to know before touching it:
+
+- **The rule is scoped to that theme on purpose.** A global version would need a
+  fallback that reads `--text` while defining it — a cycle, which CSS resolves by
+  discarding both. Keep it scoped.
+- **`color-scheme: light` on the surfaces is load-bearing.** The theme declares
+  `color-scheme: dark` for the page, which also tells the browser to paint native
+  controls dark — a `<select>` or date picker on a pale petal came out charcoal
+  until each surface said otherwise for itself.
+
+**Nested surfaces need the page value back.** A `<dialog>` is painted with
+`--bg-base`, but it is *rendered inside* whatever card owns it, so it inherits
+that card's dark petal text and disappears against its own dark background. The
+theme therefore names the page values (`--text-on-page`, `--muted-on-page`) and
+`.app-modal` restores them — a separate name, because `--text: var(--text)` is
+the cycle described above.
+
+**If you add a new surface class, add it to that selector list**, or its text
+will stay page-coloured and vanish into the card. The list is every selector
+painted with `--surface` or `--field`, minus the chrome — re-derive it with
+`grep 'var(--surface)\|var(--field)' application.css`.
+
 ## Deliberate inconsistencies
 
 These look like misses but are choices — leave them alone unless asked:

@@ -192,6 +192,44 @@ body { font-family: var(--font-body); }
   }
 
   /* Dark Sakura — pink blossoms glowing against a midnight plum sky */
+  /* Sakura Night — a dark page carrying pale pink cards. The only theme where
+     the page and its surfaces sit on opposite sides of light/dark, so it is also
+     the only one that sets --text-on-surface / --muted-on-surface (see the block
+     after the themes). Every other theme leaves those defaulted to --text and
+     nothing about it changes. */
+  [data-theme="sakura_night"] {
+    color-scheme: dark;
+    --bg-base: #202225;
+    --app-bg:
+      radial-gradient(22rem 22rem at 8% 10%, #3a2630 0%, transparent 60%),
+      radial-gradient(18rem 18rem at 88% 14%, #402a37 0%, transparent 60%),
+      radial-gradient(24rem 22rem at 74% 90%, #33222b 0%, transparent 60%),
+      linear-gradient(160deg, #232529, #1c1e21);
+    /* On the page. Named separately so a surface nested in another surface — a
+       <dialog> rendered inside a card, which is where every modal lives — can get
+       the page value back without a self-referencing var() cycle. */
+    --text-on-page: #f3e6ec;
+    --muted-on-page: #a99aa2;
+    --text: var(--text-on-page);
+    --muted: var(--muted-on-page);
+    /* On a petal. */
+    --text-on-surface: #3d0f22;
+    --muted-on-surface: #8a4560;
+    /* Chrome: the page, lifted. Not a petal — see the .app-topbar rule. */
+    --chrome: #2b2d32;
+    --chrome-border: rgba(218, 103, 142, 0.22);
+    --surface: #ffdae7;
+    --surface-border: rgba(218, 103, 142, 0.45);
+    --field: #ffe9f0;
+    --field-border: rgba(218, 103, 142, 0.5);
+    --accent: #da678e;
+    --accent-hover: #c4547b;
+    --on-accent: #ffffff;
+    --success: #15803d;
+    --warning: #b45309;
+    --danger: #be123c;
+  }
+
   [data-theme="dark_sakura"] {
     color-scheme: dark;
     --bg-base: #170d13;
@@ -987,6 +1025,60 @@ body { font-family: var(--font-body); }
   .emoji-active {
     border-color: var(--accent);
     background-color: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+
+  /* ---- Text on a surface ------------------------------------------------
+     `--text` is read ~90 times, and nearly all of it is *inside* a card, a sheet
+     or a field rather than on the page. Every theme but one has a page and
+     surfaces on the same side of light/dark, so one value serves both.
+
+     `sakura_night` is the exception: a dark page carrying pale pink cards. Rather
+     than touch ninety call sites, its surfaces **re-declare the variable**, so
+     every descendant already reading var(--text) picks up the right value.
+     Scoped to that theme on purpose — a global rule would need a fallback that
+     reads --text while defining it, which is a cycle CSS resolves by throwing
+     both away.
+
+     The list is every selector painted with --surface or --field, minus the
+     chrome below. To re-derive it:
+       grep 'var(--surface)\|var(--field)' application.css
+     Miss one and its text stays page-coloured and vanishes into the pink. */
+  [data-theme="sakura_night"] :is(
+    .app-card, .app-card-accent, .app-surface, .trip-card, .home-card,
+    .menu-panel, .cov-pop, .map-float,
+    .location-picker, .location-suggest, .location-pick,
+    .app-field, .float-field, .amount-field, .app-check,
+    .tp-seg, .tp-pick label
+  ) {
+    --text: var(--text-on-surface);
+    --muted: var(--muted-on-surface);
+    color: var(--text);
+    /* The page is dark, so the theme declares `color-scheme: dark` — which also
+       tells the browser to paint native controls dark. A <select> or a date
+       picker sitting on a pale petal has to say otherwise for itself. */
+    color-scheme: light;
+  }
+
+  /* The app bar and the phone's bottom bar are chrome, not content. Everywhere
+     else they are a frosted --surface, which here would put a bright pink slab
+     above and below the cards and out-shout them. A lifted version of the page
+     keeps them as furniture — and they keep the page's text, since they are not
+     petals. The phone's trip strip and its pill are the same kind of thing. */
+  [data-theme="sakura_night"] :is(.app-topbar, .bottom-bar, .trip-bar, .trip-bar-pill) {
+    background: linear-gradient(var(--chrome), var(--chrome));
+    border-color: var(--chrome-border);
+  }
+
+  /* A modal is painted with --bg-base, not --surface — but it is *rendered
+     inside* whatever card it belongs to, so it inherits that card's dark
+     petal text and disappears against its own dark background. Put the page
+     values back. (Its fields are still light: the rule above matches them
+     regardless of depth.) */
+  [data-theme="sakura_night"] .app-modal {
+    --text: var(--text-on-page);
+    --muted: var(--muted-on-page);
+    color: var(--text);
+    color-scheme: dark;
   }
 
   /* Small count badge next to navbar links. */
