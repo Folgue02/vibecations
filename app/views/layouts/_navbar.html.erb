@@ -57,8 +57,14 @@
               <%= icon(:cog, classes: "h-4 w-4") %> Settings
             <% end %>
             <div class="border-t app-divide mt-1.5 pt-1.5">
+              <%# Hands back this browser's push subscription before leaving —
+                  it belongs to the machine, not the session, and whoever signs
+                  in next would otherwise receive it. %>
               <%= button_to destroy_user_session_path, method: :delete,
-                    class: "link-danger flex w-full items-center gap-2.5 px-4 py-2 hover:opacity-80" do %>
+                    class: "link-danger flex w-full items-center gap-2.5 px-4 py-2 hover:opacity-80",
+                    form: { data: { controller: "push-signout",
+                                    "push-signout-url-value": push_subscriptions_path,
+                                    action: "submit->push-signout#release" } } do %>
                 <%= icon(:logout, classes: "h-4 w-4") %> Sign out
               <% end %>
             </div>

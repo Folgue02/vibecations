@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_25_085918) do
+ActiveRecord::Schema[8.1].define(version: 2026_08_29_130912) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -192,6 +192,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_25_085918) do
     t.index ["vacation_id"], name: "index_pledges_on_vacation_id"
   end
 
+  create_table "preparation_items", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "done", default: false, null: false
+    t.date "due_on"
+    t.integer "kind", default: 0, null: false
+    t.string "text", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.bigint "vacation_id", null: false
+    t.index ["user_id"], name: "index_preparation_items_on_user_id"
+    t.index ["vacation_id", "user_id"], name: "index_preparation_items_on_vacation_id_and_user_id"
+    t.index ["vacation_id"], name: "index_preparation_items_on_vacation_id"
+  end
+
+  create_table "push_subscriptions", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.string "auth", null: false
+    t.datetime "created_at", null: false
+    t.string "endpoint", limit: 500, null: false
+    t.string "label"
+    t.string "p256dh", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["endpoint"], name: "index_push_subscriptions_on_endpoint", unique: true, length: 191
+    t.index ["user_id"], name: "index_push_subscriptions_on_user_id"
+  end
+
   create_table "reactions", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "reactable_id", null: false
@@ -263,6 +289,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_25_085918) do
     t.boolean "hide_trip_tips", default: false, null: false
     t.string "nickname"
     t.text "preferences"
+    t.boolean "push_on_direct_message", default: true, null: false
+    t.boolean "push_on_friend_request", default: true, null: false
+    t.boolean "push_on_invitation", default: true, null: false
+    t.boolean "push_on_mention", default: true, null: false
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
@@ -347,6 +377,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_25_085918) do
   add_foreign_key "notifications", "users", column: "recipient_id"
   add_foreign_key "pledges", "users"
   add_foreign_key "pledges", "vacations"
+  add_foreign_key "preparation_items", "users"
+  add_foreign_key "preparation_items", "vacations"
+  add_foreign_key "push_subscriptions", "users"
   add_foreign_key "reactions", "users"
   add_foreign_key "stays", "users", column: "created_by_id"
   add_foreign_key "stays", "users", column: "suggested_by_id", on_delete: :nullify

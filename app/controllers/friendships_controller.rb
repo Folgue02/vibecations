@@ -25,6 +25,7 @@ class FriendshipsController < ApplicationController
     else
       friendship = current_user.request_friendship(other)
       if friendship.persisted?
+        PushNotifier.friend_requested(friendship)
         redirect_back fallback_location: friendships_path, notice: "Friend request sent to #{other.display_name}."
       else
         redirect_back fallback_location: friendships_path, alert: friendship.errors.full_messages.to_sentence

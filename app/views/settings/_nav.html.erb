@@ -1,4 +1,4 @@
-<%# Left-hand settings navigation. Local: active (:appearance | :profile | :account) %>
+<%# Left-hand settings navigation. Local: active (:appearance | :profile | :account | :notifications) %>
 <nav class="md:w-56 shrink-0 md:sticky md:top-20 md:self-start">
   <ul class="space-y-1">
     <li>
@@ -17,6 +17,13 @@
           <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
         </svg>
         Account
+      <% end %>
+    </li>
+    <li>
+      <%= link_to notifications_settings_path,
+            class: "settings-nav-item #{'settings-nav-item--active' if active == :notifications} flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium" do %>
+        <%= icon(:bell, classes: "h-5 w-5") %>
+        Notifications
       <% end %>
     </li>
     <li>

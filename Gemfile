@@ -51,6 +51,11 @@ gem "tailwindcss-rails"
 # Load environment variables from .env in development and test
 gem "dotenv-rails", groups: %i[ development test ]
 
+# Web Push. No third party and nothing to pay for: the push services belong to
+# the browser vendors, and VAPID is a keypair we generate ourselves to identify
+# this server to them (see docs/SETUP.md).
+gem "web-push"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"

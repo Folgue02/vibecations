@@ -28,6 +28,20 @@ class SettingsController < ApplicationController
     end
   end
 
+  # Notifications section — what you're willing to be interrupted for. The
+  # browser permission itself is not stored here: it belongs to the device (see
+  # PushSubscription).
+  def notifications
+  end
+
+  def update_notifications
+    if current_user.update(notification_params)
+      redirect_to notifications_settings_path, notice: "Notification settings saved."
+    else
+      render :notifications, status: :unprocessable_entity
+    end
+  end
+
   # Account section — friend code and privacy.
   def account
   end
@@ -62,6 +76,11 @@ class SettingsController < ApplicationController
 
   def profile_params
     params.require(:user).permit(:nickname, :avatar, :bio, preferences: [])
+  end
+
+  def notification_params
+    params.require(:user).permit(:push_on_mention, :push_on_direct_message,
+                                :push_on_invitation, :push_on_friend_request)
   end
 
   def account_params

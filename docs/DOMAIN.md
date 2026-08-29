@@ -821,6 +821,39 @@ door into Events.
     Icons (CC0), Apple Maps a neutral map glyph.
   Free-typed places with no coordinates show neither.
 
+## Push notifications
+
+- Opt-in per **device** (a browser grants permission; `PushSubscription` is one
+  row per browser) and per **kind** on the **account** (four preferences, all
+  defaulting on). Both are on Settings → Notifications, as two separate cards —
+  conflating them is how someone turns something off on their phone and finds it
+  still buzzing on their laptop.
+- Four things are worth interrupting for, matching the notification bell:
+  **@mentions** in a trip's chat, **direct messages**, **trip invitations** and
+  **friend requests**. A trip's chat waits for a mention; a DM does not, because
+  it was addressed to you by being sent at all.
+- **Nothing is pushed to someone already looking at it.** The service worker
+  checks for a visible window on the same path *and query string* before showing
+  anything — a trip's chat and its map are the same pathname with a different
+  `?tab=`.
+- One buzz per conversation: pushes carry a `tag`, so a burst replaces itself
+  rather than stacking.
+- Delivery is fire-and-forget off the request (`PushNotificationJob`), and a
+  failure never touches the thing it was reporting on. Endpoints that answer 404
+  or 410 are deleted — a subscription dies when a browser is reinstalled or
+  permission revoked, and retrying it forever is the alternative.
+- **No third party and nothing to pay**: the push services belong to the browser
+  vendors, and VAPID is a keypair the server generates for itself. With no keys
+  configured the whole feature is a no-op, so development and the test suite are
+  silent without stubbing.
+- **Signing out hands the subscription back.** It belongs to the browser, not
+  the session, so one left behind would deliver to whoever signs in next on that
+  machine. Only that browser: signing out on a laptop does not silence a phone.
+  The hand-back is raced against a timeout, because sign-out must never be
+  blocked by a push service that won't answer.
+- **On iOS there is no push at all unless the site is added to the Home Screen** —
+  Safari delivers nothing to an ordinary tab. The settings page says so.
+
 ## Expenses & finances
 
 - Costs are **itemised as typed cost lines** (`CostLine`). Each line has an

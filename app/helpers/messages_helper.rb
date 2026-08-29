@@ -8,8 +8,7 @@ module MessagesHelper
   # (Home's chat teaser): mention markers become their labels, never anchors —
   # an <a> inside an <a> is invalid and the inner one would swallow the click.
   def message_preview(message)
-    refs = message.message_references.index_by { |r| [ r.referenceable_type, r.referenceable_id ] }
-    message.body.to_s.split(MENTION_MARKER).map { |part| mention_plain(part, refs) }.join
+    message.plain_body
   end
 
   # Candidates for the inline mention picker, as plain hashes the Stimulus

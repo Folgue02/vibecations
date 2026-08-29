@@ -3,6 +3,12 @@
 # appears live without a reload. The server is the source of truth — there is no
 # optimistic client rendering.
 class Message < ApplicationRecord
+  # Mention markers, and their parts. Sigils: @ user, # event, $ stay. Shared
+  # with MessagesHelper, which renders the same markers as chips.
+  MENTION_MARKER = /[@#$]\[(?:user|event|stay):\d+\]/
+  MENTION_PARTS = /\A([@#$])\[(user|event|stay):(\d+)\]\z/
+  MENTION_TYPES = { "user" => "User", "event" => "Event", "stay" => "Stay" }.freeze
+
   # How many messages load at once (initial page and each "load earlier").
   PAGE_SIZE = 30
 
@@ -22,7 +28,25 @@ class Message < ApplicationRecord
 
   before_create :extract_mentions
   after_create :record_mentions
+  # After the references exist, so plain_body can resolve them.
+  after_create :push_direct_message
   after_create_commit :broadcast_created
+
+  # The body as a person would read it: mention markers replaced by the names
+  # they stand for. The stored body keeps canonical markers (@[user:4]) so a chip
+  # survives a rename, which is right for the UI and unreadable anywhere plain —
+  # a push notification that says "@[user:4]" being the proof.
+  def plain_body
+    refs = message_references.index_by { |r| [ r.referenceable_type, r.referenceable_id ] }
+    body.to_s.gsub(MENTION_MARKER) do |marker|
+      sigil, key, id = marker.match(MENTION_PARTS).captures
+      ref = refs[[ MENTION_TYPES[key], id.to_i ]]
+      next marker if ref.nil? # marker-shaped text someone typed, not a mention
+
+      target = ref.referenceable
+      "#{sigil}#{target ? (target.respond_to?(:display_name) ? target.display_name : target.name) : ref.label}"
+    end
+  end
 
   private
 
@@ -72,6 +96,52 @@ class Message < ApplicationRecord
       next unless ref[:type] == "User" && ref[:id] != user_id
 
       notifications.create!(recipient_id: ref[:id], kind: :mention)
+      push_mention_to(ref[:id])
+    end
+  end
+
+  # The bell already has it; this is the buzz in a pocket. Enqueued, never
+  # inline: push is three round-trips to someone else's server, and no one
+  # sending a message should wait for them.
+  def push_mention_to(recipient_id)
+    recipient = User.find_by(id: recipient_id)
+    return unless recipient&.push_on_mention?
+
+    PushNotificationJob.perform_later(
+      recipient.id,
+      title: "#{user.display_name} mentioned you",
+      body: plain_body.truncate(120),
+      path: conversation.vacation ? "/vacations/#{conversation.vacation_id}?tab=chat" : "/notifications",
+      # One buzz per conversation: ten messages in a busy channel should replace
+      # each other on the lock screen, not stack ten deep.
+      tag: "conversation-#{conversation_id}"
+    )
+  end
+
+  # A direct message needs no mention: it was addressed to one person by being
+  # sent at all. Every other channel waits for an @, because a trip's chat is a
+  # room you can catch up on and a DM is not.
+  def push_direct_message
+    return unless conversation.direct?
+
+    # Queried rather than read off conversation.direct_members: that association
+    # is cached on the conversation object, so a preference changed after it was
+    # loaded would be ignored — and "I turned this off and it kept buzzing" is
+    # the one bug a notification feature cannot afford.
+    recipients = User.where(id: conversation.direct_members.select(:id))
+                     .where.not(id: user_id)
+                     .where(push_on_direct_message: true)
+
+    recipients.each do |member|
+      PushNotificationJob.perform_later(
+        member.id,
+        title: user.display_name,
+        body: plain_body.truncate(120),
+        path: "/conversations/#{conversation_id}",
+        # One buzz per conversation: a burst of messages is one unread
+        # conversation, not eight things to deal with.
+        tag: "conversation-#{conversation_id}"
+      )
     end
   end
 

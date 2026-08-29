@@ -19,6 +19,7 @@ class MembershipsController < ApplicationController
       user: friend, role: role, status: :pending, invited_by: current_user
     )
     if membership.save
+      PushNotifier.invited(membership)
       redirect_back_to_roster notice: "Invitation sent to #{friend.display_name}."
     else
       redirect_back_to_roster alert: membership.errors.full_messages.to_sentence

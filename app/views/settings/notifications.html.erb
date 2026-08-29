@@ -1,0 +1,81 @@
+<% content_for :title, "Notification settings" %>
+<% breadcrumb "Settings", settings_path %>
+<% breadcrumb "Notifications" %>
+
+<div class="mb-6">
+  <h1 class="font-display text-3xl font-extrabold tracking-tight">Settings</h1>
+  <p class="text-app-muted text-sm mt-1">What reaches you, and where.</p>
+</div>
+
+<div class="flex flex-col gap-8 md:flex-row">
+  <%= render "settings/nav", active: :notifications %>
+
+  <div class="flex-1 space-y-6">
+    <%# Two separate things, deliberately two cards: permission belongs to *this
+        browser* and has to be granted again on every device, while the choices
+        below belong to the account and follow you everywhere. Conflating them is
+        how people end up thinking they turned something off on their phone and
+        find it still buzzing on their laptop. %>
+    <div class="app-card p-6" data-controller="push"
+         data-push-public-key-value="<%= ENV['VAPID_PUBLIC_KEY'] %>"
+         data-push-path-value="<%= push_subscriptions_path %>"
+         data-push-test-path-value="<%= push_subscription_test_path %>">
+      <h2 class="font-display text-lg font-bold">On this device</h2>
+      <p class="text-app-muted text-sm mb-4">
+        Vibecations can buzz your phone or laptop when something needs you, even with the app closed.
+        You'll be asked once by your browser.
+      </p>
+
+      <% if WebPushDelivery.configured? %>
+        <label class="flex items-center gap-3">
+          <%= check_box_tag :push_enabled, "1", false, class: "app-check",
+                data: { "push-target": "toggle", action: "push#toggle" } %>
+          <span class="text-sm font-medium">Push notifications</span>
+        </label>
+        <p class="text-xs text-app-muted mt-2" data-push-target="state">Checking…</p>
+
+        <button type="button" class="btn btn-muted btn-sm mt-3"
+                data-action="push#sendTest">Send a test notification</button>
+
+        <%# Said plainly rather than discovered: on an iPhone a normal tab gets
+            nothing at all, and someone toggling this in Safari would otherwise
+            conclude the feature is broken. %>
+        <p class="text-xs text-app-muted mt-3 border-t pt-3" style="border-color: var(--surface-border)">
+          On an iPhone or iPad you'll only get these if you add Vibecations to your Home Screen first
+          — Share → Add to Home Screen — and open it from there.
+        </p>
+      <% else %>
+        <p class="text-sm text-app-muted">Push isn't set up on this server yet.</p>
+      <% end %>
+    </div>
+
+    <%= form_with model: current_user, url: notifications_settings_path, method: :patch do |f| %>
+      <div class="app-card p-6">
+        <h2 class="font-display text-lg font-bold">What to send</h2>
+        <p class="text-app-muted text-sm mb-4">
+          These follow your account, on every device. The bell in the app always shows everything —
+          this is only about being interrupted.
+        </p>
+
+        <div class="space-y-3">
+          <% [ [ :push_on_mention, "Mentions", "When someone @mentions you in a trip's chat." ],
+               [ :push_on_direct_message, "Direct messages", "Every message someone sends you privately — no mention needed." ],
+               [ :push_on_invitation, "Trip invitations", "When a friend invites you on a trip." ],
+               [ :push_on_friend_request, "Friend requests", "When someone asks to be your friend." ] ].each do |field, label, hint| %>
+            <label class="flex items-start gap-3">
+              <%= f.check_box field, class: "app-check mt-0.5" %>
+              <span class="min-w-0">
+                <span class="block text-sm font-medium"><%= label %></span>
+                <span class="block text-xs text-app-muted"><%= hint %></span>
+              </span>
+            </label>
+          <% end %>
+        </div>
+
+        <div class="flex justify-end mt-5">
+          <%= f.submit "Save", class: "btn btn-primary btn-sm" %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

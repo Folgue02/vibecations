@@ -7,6 +7,22 @@ Rails.application.routes.draw do
 
   get "notifications" => "notifications#show", as: :notifications
 
+  # Push. The service worker must be served from the site root, or its scope
+  # cannot cover the whole app — a worker at /assets/… can only receive push for
+  # /assets/…, which is nothing.
+  get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+  # One row per browser; the endpoint is its address, so that identifies it.
+  # No id in the URL: the endpoint the browser gave us *is* the address of the
+  # device, and it is what the browser has to hand when unsubscribing.
+  post "push_subscriptions" => "push_subscriptions#create", as: :push_subscriptions
+  delete "push_subscriptions" => "push_subscriptions#destroy"
+  # Sends one to yourself, so "is it me, the browser, or the server?" is one tap
+  # rather than an afternoon.
+  # NOT `as: :test_push_subscription` — that helper is named test_*, and Minitest
+  # collects every test_* method on a TestCase as a test case of its own.
+  post "push_subscriptions/test" => "push_subscriptions#test", as: :push_subscription_test
+
   # Location autocomplete proxy (hides the provider key; signed-in only).
   get "geocode" => "geocode#index", as: :geocode
   # What is at this point — offers a name for a dropped pin, never fills one in.
@@ -20,6 +36,8 @@ Rails.application.routes.draw do
   patch "settings/profile", to: "settings#update_profile"
   get "settings/account", to: "settings#account", as: :account_settings
   patch "settings/account", to: "settings#update_account"
+  get "settings/notifications", to: "settings#notifications", as: :notifications_settings
+  patch "settings/notifications", to: "settings#update_notifications"
   # Trip tips ("What you can do" on trip Home) are a preference of the person,
   # not of a trip — so the toggle lives here, and Home's dismiss button posts to
   # the same place. See SettingsController#update_tips.
