@@ -341,10 +341,15 @@ class TripMapTest < ApplicationSystemTestCase
     # that separates the two gestures. (Nothing here asserts *where* it zoomed
     # from: Leaflet resets the map pane to the origin after a zoom, so the pane's
     # offset says nothing about it.)
+    # The apply is throttled to an animation frame and the map settles onto a
+    # whole level ~250ms after the gesture stops, so both reads have to wait for
+    # it — mid-gesture the zoom is deliberately fractional.
     wheel(deltaY: -240, ctrl: true)
+    sleep 0.5
     assert_operator map_zoom, :>, before
 
     wheel(deltaY: 240, ctrl: true)
+    sleep 0.5
     assert_equal before, map_zoom, "and back out again"
   end
 
@@ -695,5 +700,38 @@ class TripMapTest < ApplicationSystemTestCase
     # reading's own accuracy is drawn around it.
     assert_selector ".map-canvas .map-me", wait: 5
     assert_selector ".map-canvas .leaflet-overlay-pane path", minimum: 1
+  end
+
+  # The zoom buttons are the app's chrome, not Leaflet's grey box: same opaque
+  # rounded pill as the other floating controls, and readable on every theme —
+  # they are a *surface*, so a theme whose surfaces invert has to reach them.
+  test "the zoom buttons are opaque and readable on a dark theme" do
+    users(:alice).update!(theme: "sakura_night")
+    open_map
+
+    measured = page.evaluate_script(<<~JS)
+      (() => {
+        const zoom = document.querySelector(".map-canvas .leaflet-control-zoom a")
+        const cs = getComputedStyle(zoom)
+        return JSON.stringify({
+          // Opaque: it sits on tiles, which are busy and coloured. The pink comes
+          // from the surface gradient painted over an opaque base, so the test
+          // asks about the base and the image separately.
+          base: cs.backgroundColor,
+          layered: cs.backgroundImage !== "none",
+          glyph: cs.color,
+          // A surface's text, not the page's — this theme inverts between them.
+          onSurface: getComputedStyle(document.querySelector(".app-card")).color,
+          onPage: getComputedStyle(document.body).color
+        })
+      })()
+    JS
+    measured = JSON.parse(measured)
+
+    assert measured["base"].start_with?("rgb("), "opaque, because it sits on tiles"
+    assert measured["layered"], "the surface tint is painted over that base"
+    assert_equal measured["onSurface"], measured["glyph"],
+                 "the + and - take the surface's text colour, not the page's"
+    assert_not_equal measured["onPage"], measured["glyph"]
   end
 end

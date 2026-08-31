@@ -1053,7 +1053,7 @@ body { font-family: var(--font-body); }
      Miss one and its text stays page-coloured and vanishes into the pink. */
   [data-theme="sakura_night"] :is(
     .app-card, .app-card-accent, .app-surface, .trip-card, .home-card,
-    .menu-panel, .cov-pop, .map-float, .pin,
+    .menu-panel, .cov-pop, .map-float, .pin, .leaflet-control-zoom a,
     .flash-notice, .flash-alert,
     .emoji-panel, .emoji-panel-head, .emoji-input, .emoji-search,
     .location-picker, .location-suggest, .location-pick,
@@ -1790,6 +1790,46 @@ input:checked + .vibe-chip {
 }
 .leaflet-popup:has(.pin) .leaflet-popup-close-button { color: var(--muted) !important; }
 
+/* Zoom buttons, in the app's own language rather than Leaflet's grey box: the
+   same opaque, rounded, bordered chrome as the map's other floating controls
+   (--surface over --bg-base, because tiles are busy and coloured). Two buttons
+   in one pill, split by a hairline. */
+.leaflet-container .leaflet-control-zoom {
+  border: 0;
+  border-radius: 0.9rem;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+.leaflet-container .leaflet-control-zoom a {
+  width: 2.25rem;
+  height: 2.25rem;
+  line-height: 2.25rem;
+  border: 1px solid var(--surface-border);
+  background-color: var(--bg-base);
+  background-image: linear-gradient(var(--surface), var(--surface));
+  color: var(--text);
+  font: 700 1.15rem/2.25rem var(--font-display, inherit);
+  text-indent: 0;
+}
+.leaflet-container .leaflet-control-zoom a:first-child {
+  border-radius: 0.9rem 0.9rem 0 0;
+  border-bottom: 0;
+}
+.leaflet-container .leaflet-control-zoom a:last-child {
+  border-radius: 0 0 0.9rem 0.9rem;
+}
+.leaflet-container .leaflet-control-zoom a:hover {
+  background-image: linear-gradient(var(--surface), var(--surface)),
+                    linear-gradient(color-mix(in oklab, var(--accent) 14%, transparent),
+                                    color-mix(in oklab, var(--accent) 14%, transparent));
+  color: var(--accent);
+}
+/* Leaflet greys a disabled button with its own colour; ours fades instead. */
+.leaflet-container .leaflet-control-zoom a.leaflet-disabled {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
 /* ---- Map pin popup ---------------------------------------------------------
    One shell, four kinds. Every kind fills the same slots, so the colour is
    reinforcement and the kind *word* is what actually says what this is — a bar
@@ -1881,6 +1921,9 @@ input:checked + .vibe-chip {
   line-height: 1.25;
 }
 .pin-when {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--text);

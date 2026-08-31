@@ -21,7 +21,11 @@
       </span>
     </div>
 
-    <p class="pin-when"><%= pin_when(point) %></p>
+    <%# The same clock the itinerary rows carry, so "when" looks like "when"
+        wherever you meet it. %>
+    <p class="pin-when">
+      <%= icon(:clock, classes: "h-4 w-4 shrink-0") %><span><%= pin_when(point) %></span>
+    </p>
 
     <% facts = pin_facts(point) %>
     <% if facts.any? %>

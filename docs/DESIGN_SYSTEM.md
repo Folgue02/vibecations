@@ -424,6 +424,10 @@ Two things to know before touching it:
   controls dark — a `<select>` or date picker on a pale petal came out charcoal
   until each surface said otherwise for itself.
 
+Leaflet's own chrome counts as well: the **zoom buttons**
+(`.leaflet-control-zoom a`) are restyled into the app's floating-control language
+and are in that list too.
+
 The **map pin popup** (`.pin`) is a surface too — it is in that list, and it
 sets `color: var(--text)` itself so it reads the re-declared value rather than
 inheriting the page's.

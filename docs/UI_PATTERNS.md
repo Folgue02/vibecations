@@ -310,6 +310,16 @@ it toggle a class on the control instead. And call
 container, so a plain `stopPropagation` still lets the map's own click fire and
 undo what the tap just did.
 
+**Smooth pinch-to-zoom was attempted and reverted.** A trackpad pinch reaches the
+browser as `wheel` events with `ctrlKey` set, and the Map tab already zooms on
+those — but only in whole steps. Making it smooth needs `zoomSnap: 0`, an
+accumulated target (`getZoom()` is stale mid-animation), and a per-frame apply;
+all three were built and it still looked wrong, because the tiles blank while the
+new level loads and nothing tried would keep the old ones on screen. Two things
+to know before trying again: a stubbed tile URL loads instantly, so **the suite
+cannot see the problem**, and an unthrottled implementation cost **277 tile
+requests** for one gesture — which is billed.
+
 **Leaflet styles the inside of its popups.** `.leaflet-popup-content p` gets
 `margin: 1.3em 0`, and the wrapper and tail are painted white with `color: #333`
 — so on a dark theme you get dark text on a dark card, a white spike pointing at

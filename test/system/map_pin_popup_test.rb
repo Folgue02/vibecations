@@ -97,6 +97,8 @@ class MapPinPopupTest < ApplicationSystemTestCase
       latitude: 41.3990, longitude: 2.1600)
     open_pin("Dinner somewhere")
     assert_selector ".pin-when", text: /Aug 2/
+    # The same clock the itinerary rows carry, so "when" looks like "when".
+    assert_selector ".pin-when svg"
   end
 
   # A sheet, not a dropdown: three destinations with names and icons need more
