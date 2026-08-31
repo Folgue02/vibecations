@@ -1417,6 +1417,30 @@ body { font-family: var(--font-body); }
     flex-shrink: 0;
   }
 
+  /* Trip › channel above the channel's name. Small and quiet: it answers
+     "which General?" without competing with the name it qualifies. */
+  .chat-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.7rem;
+    color: var(--muted);
+    min-width: 0;
+  }
+  .chat-crumb-trip {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chat-crumb-trip:hover { color: var(--text); }
+
+  /* With a channel open, the panel's own heading is repeated furniture — the
+     chat header says which trip and channel — and the column is the one place
+     in the app where a spare line is worth having. */
+  .chat-panel:has(#chat .chat-embedded) > .space-y-1 {
+    display: none;
+  }
+
   /* Small count badge next to navbar links. */
   .nav-count {
     background-color: color-mix(in oklab, var(--accent) 16%, transparent);

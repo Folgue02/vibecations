@@ -860,6 +860,11 @@ visit occasionally (add someone, answer a request) while Chats is somewhere you
 return to; it badges pending friend requests. Crossing between the two screens is
 that bar, so neither page repeats it in-page.
 
+Opening a trip's **channel hides the Chat panel's own heading** — the column is
+the one place a spare line is worth having, and the chat's header now says where
+you are: **trip › channel** ("Beach trip › General"), because "General" alone
+doesn't say whose.
+
 A **direct message has no breadcrumbs** — the thread's own header names who
 you're talking to and carries the way back, so the crumbs repeated it and cost a
 line of a screen that is mostly one long column. It runs wider than the old

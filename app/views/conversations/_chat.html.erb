@@ -29,14 +29,19 @@
           <p class="text-xs text-app-muted">Direct message</p>
         </div>
       <% else %>
+        <%# Trip › channel, not just the channel: "General" alone doesn't say
+            which trip's General you are in, and the panel heading that used to
+            answer that is now hidden while a channel is open. %>
         <div class="min-w-0">
+          <p class="chat-crumbs">
+            <%= link_to vacation.name, vacation_path(vacation), class: "chat-crumb-trip",
+                  data: (embedded ? {} : {}) %>
+            <span aria-hidden="true">›</span>
+          </p>
           <h1 class="font-display font-bold flex items-center gap-2">
-            <%= icon(conversation.general? ? :home : :chat, classes: "h-4 w-4 link-accent") %>
+            <%= icon(conversation.general? ? :home : :chat, classes: "h-4 w-4 link-accent shrink-0") %>
             <span class="truncate"><%= conversation.display_title %></span>
           </h1>
-          <% unless embedded %>
-            <p class="text-xs text-app-muted truncate"><%= vacation.name %></p>
-          <% end %>
         </div>
       <% end %>
     </div>

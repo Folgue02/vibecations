@@ -386,8 +386,10 @@
 
     <%# ---- Chat panel ---- %>
     <div data-tabs-target="panel" data-tab-name="chat" class="chat-panel space-y-4" <%= trip_panel_hidden("chat") %>>
-      <%# The heading sits outside the #chat frame, so an open channel keeps it
-          and the frame below still stretches to fill the column. %>
+      <%# The heading sits outside the #chat frame so the frame below can still
+          stretch to fill the column — but it is hidden while a channel is open
+          (see .chat-panel:has in the CSS): an open chat wants the vertical
+          space, and its own header now says which trip and channel you're in. %>
       <%= trip_panel_heading("chat") %>
       <%# Opening a channel swaps this frame in place, so the trip shell stays. %>
       <%= turbo_frame_tag "chat" do %>
