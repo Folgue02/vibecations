@@ -31,6 +31,19 @@ module TravelPlansHelper
 
   MODES_BY_KEY = MODES.index_by(&:key).freeze
 
+  # The panel exists to say who to expect and when, so people with a journey
+  # come first, soonest first. Someone who lives there — "already there" — has
+  # nothing to expect and goes last, however early an empty arrival_on sorts in
+  # SQL (NULLs lead, which put exactly the wrong people at the top).
+  def travel_plans_in_order(plans)
+    far_off = Date.new(9999, 12, 31)
+    plans.sort_by do |plan|
+      [ plan.pass? ? 0 : 1,
+        plan.arrival_on || plan.departure_on || far_off,
+        plan.user.display_name.to_s.downcase ]
+    end
+  end
+
   def travel_mode(key) = MODES_BY_KEY[key.to_s]
 
   # What the mode chip says. Mode and number ride together, so an unfilled number

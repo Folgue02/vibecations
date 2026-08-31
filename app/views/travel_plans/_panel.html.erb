@@ -4,7 +4,7 @@
     Everyone else appears once they've actually answered something. Locals:
     vacation, travel_plans (preloaded with users). %>
 <% mine = travel_plans.find { |t| t.user_id == current_user.id } %>
-<% others = travel_plans.reject { |t| t.user_id == current_user.id }.select(&:answered?) %>
+<% others = travel_plans_in_order(travel_plans.reject { |t| t.user_id == current_user.id }.select(&:answered?)) %>
 <%# Built off TravelPlan, not the association: an unsaved record pushed into
     vacation.travel_plans leaks into everything else reading that collection. %>
 <% mine ||= TravelPlan.new(vacation: vacation, user: current_user) if vacation.participant?(current_user) %>

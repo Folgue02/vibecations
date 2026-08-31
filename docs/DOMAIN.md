@@ -1039,6 +1039,11 @@ still POST/DELETE to `/friendships`; only navigation moved.
 
 ## Arrivals & departures
 
+- **Order: journeys first, soonest first; "already there" last.** The tab exists
+  to say who to expect and when, so someone who lives there has nothing to expect
+  and goes to the bottom — however early their empty `arrival_on` sorts in SQL,
+  where NULLs lead and put exactly the wrong people at the top
+  (`travel_plans_in_order`). Your own card is always first.
 - An **Arrivals & departures** tab lets members share when (and optionally where) they arrive and
   head home. A **`TravelPlan`** (one per user per trip) holds an **arrival** and a
   **departure** leg. Each leg carries a **state**, and the two legs are

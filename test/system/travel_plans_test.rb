@@ -158,4 +158,26 @@ class TravelPlansTest < ApplicationSystemTestCase
     # And the arrival pin stays visible while you decide, as reference.
     assert_selector ".location-picker:not([hidden]) .leaflet-overlay-pane path", wait: 5
   end
+
+  # The panel says who to expect and when, so a journey outranks someone who
+  # lives there. SQL sorts NULL arrival dates first, which put exactly the wrong
+  # people at the top.
+  test "people with a journey come first, soonest first; already-there goes last" do
+    here = User.create!(email: "local@example.com", password: "password123", nickname: "Local Luis")
+    late = User.create!(email: "late@example.com", password: "password123", nickname: "Late Lena")
+    soon = User.create!(email: "soon@example.com", password: "password123", nickname: "Soon Sara")
+    [ here, late, soon ].each { |u| @beach.memberships.create!(user: u, role: :tourist, status: :accepted) }
+
+    @beach.travel_plans.create!(user: here, arrival_state: "not_travelling",
+                                departure_state: "not_travelling")
+    @beach.travel_plans.create!(user: late, arrival_on: @beach.start_date + 3)
+    @beach.travel_plans.create!(user: soon, arrival_on: @beach.start_date)
+
+    visit vacation_path(@beach, tab: "travel")
+    # The tab name matches both the panel and its nav button.
+    names = page.find("div[data-tabs-target=panel][data-tab-name=travel]").text
+    assert_operator names.index("Soon Sara"), :<, names.index("Late Lena")
+    assert_operator names.index("Late Lena"), :<, names.index("Local Luis"),
+                    "someone already there has nothing to expect and goes last"
+  end
 end
