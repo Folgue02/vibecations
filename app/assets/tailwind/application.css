@@ -539,11 +539,19 @@ body { font-family: var(--font-body); }
   .msg.is-own {
     flex-direction: row-reverse;
   }
-  /* The avatar is *hidden, not removed*, on your own side: dropping the column
-     would widen the box .bubble's max-width resolves against, and your bubbles
-     would come out ~7% wider than everyone else's. One cap, one width. */
+  /* Your own messages carry no avatar — you know who you are, and a blank slot
+     where a face would go reads as reserved space rather than as nothing.
+     `display: none`, not `visibility: hidden`.
+     The row then pads by exactly what that column was worth (2rem avatar +
+     0.5rem gap) — but on the *far* side, where there is already whitespace. That
+     keeps the width .bubble's max-width resolves against identical to everyone
+     else's, so your bubbles cannot come out wider than theirs. One cap, one
+     width; the gap just moves to where it isn't read as a gap. */
   .msg.is-own .msg-avatar {
-    visibility: hidden;
+    display: none;
+  }
+  .msg.is-own {
+    padding-left: 2.5rem;
   }
   .msg.is-own .msg-author-line {
     display: none;
