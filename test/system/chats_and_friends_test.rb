@@ -112,6 +112,23 @@ class ChatsAndFriendsTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Bobby"
   end
 
+  # One card, two zones — their code in, yours out. They are two halves of one
+  # errand, and splitting them across two cards was the mistake this replaces.
+  test "the code card holds both halves, on any size of roster" do
+    [ 1, 8 ].each do |count|
+      Friendship.where(user: @alice).destroy_all
+      count.times { |i| befriend(User.create!(email: "n#{count}#{i}@example.com", password: "password123", nickname: "N#{i}")) }
+
+      visit friends_path
+      within(".code-card") do
+        assert_selector "input[name=code]"                 # theirs, to send
+        assert_selector ".code-value", text: @alice.friend_code # yours, to be found by
+        assert_button "Copy"
+        assert_no_button "Share" # no such functionality in the app
+      end
+    end
+  end
+
   test "search matches names and codes once the roster is long enough" do
     6.times { |i| befriend(User.create!(email: "p#{i}@example.com", password: "password123", nickname: "Person #{i}")) }
     visit friends_path

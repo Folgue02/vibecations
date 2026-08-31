@@ -11,21 +11,14 @@
   <% if @friends.empty? && @received_requests.empty? && @sent_requests.empty? %>
     <%# Nobody yet: the add-by-code card *is* the screen, because adding someone
         is the only thing there is to do here. %>
-    <div class="app-card p-6 space-y-5">
+    <div class="space-y-4">
       <div>
         <h2 class="font-display text-lg font-bold">Add your first friend</h2>
         <p class="text-sm text-app-muted mt-1">
           Everyone has a 5-digit code. Type theirs and they'll get a request.
         </p>
       </div>
-      <%= render "friends/add_form" %>
-      <div class="space-y-2">
-        <p class="caps-label">Or give them yours</p>
-        <div class="people-code" style="background-color: color-mix(in oklab, var(--text) 5%, transparent)">
-          <span class="people-code-value"><%= current_user.friend_code %></span>
-          <%= render "friends/code_buttons" %>
-        </div>
-      </div>
+      <%= render "friends/code_card" %>
       <p class="text-xs text-app-muted">
         Requests you send or receive appear here under <span class="font-medium">Waiting</span>
         until they're answered.
@@ -35,31 +28,12 @@
     <%# Their code in, your code out — one card, because they are two halves of
         the same errand. It collapses once the roster is long enough that the
         roster is what you came for. %>
-    <% compact = @friends.size > 5 %>
-    <% if compact %>
-      <div class="people-code app-card">
-        <span class="caps-label">Your code</span>
-        <span class="people-code-value"><%= current_user.friend_code %></span>
-        <%= render "friends/code_buttons" %>
-      </div>
-      <%# Folded once the roster is long enough that the roster is what you came
-          for. A <details> rather than a controller: it is one open/close and the
-          browser already does it. %>
-      <details class="app-card p-4 friend-add">
-        <summary class="text-sm font-semibold">Add a friend by code</summary>
-        <div class="mt-3"><%= render "friends/add_form" %></div>
-      </details>
-    <% else %>
-      <div class="app-card p-5 space-y-4">
-        <h2 class="font-display font-bold">Add a friend by code</h2>
-        <%= render "friends/add_form" %>
-        <div class="people-code" style="background-color: color-mix(in oklab, var(--text) 5%, transparent)">
-          <span class="caps-label">Your code</span>
-          <span class="people-code-value"><%= current_user.friend_code %></span>
-          <%= render "friends/code_buttons" %>
-        </div>
-      </div>
-    <% end %>
+    <%# Their code in, yours out — one card, because they are two halves of the
+        same errand. Once the roster passes five the roster is what you came for,
+        so the card collapses: your code stays on the page (someone asks for it
+        while you are looking at something else) and the add form moves into the
+        "＋ Add" sheet. %>
+    <%= render "friends/code_card" %>
 
     <%# Requests in flight, in one group: received ones are answerable here,
         sent ones are only informational — but leaving them off the page made
@@ -110,7 +84,7 @@
 
     <% if @friends.any? %>
       <section class="people-group">
-        <div class="flex items-baseline justify-between gap-3">
+        <div class="flex items-center justify-between gap-3">
           <h2 class="caps-label">Friends <span class="text-app-muted">· <%= @friends.size %></span></h2>
         </div>
         <% if @friends.size > 5 %>

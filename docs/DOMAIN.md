@@ -838,8 +838,11 @@ I know" with the same rows, and they turned out to be different questions.
   what was said in it as often as by who said it.
 
 **Friends** (`/friends`) — the roster, adding by code, and requests in flight.
-- **One card** for codes: theirs in, yours out. It is the whole screen when you
-  have nobody, and folds to a compact row once the roster passes five.
+- **One card** for codes (`.code-card`), two zones: theirs in on white, yours out
+  on a tinted strip that bleeds to the card's edges. Two halves of one errand —
+  you need theirs to send and yours to be found by — so they are never split
+  across two cards. Stacked on a phone, side by side from `lg`. **Copy only**:
+  the app has nowhere else to share a code to.
 - **Waiting** holds both directions: received requests are answerable there, sent
   ones are informational — leaving them off the page made people ask twice.
 - A row says **"never messaged"** when you haven't, which is the useful thing to

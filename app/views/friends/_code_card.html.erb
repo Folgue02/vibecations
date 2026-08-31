@@ -1,0 +1,33 @@
+<%# One card, two zones: their code in (white), yours out (tinted, bleeding to
+    the card's edges). Two halves of one errand — you need theirs to send and
+    yours to be found by — so they share a card rather than sitting in two.
+
+    Stacked on a phone, side by side once there is room. %>
+<div class="code-card app-card">
+  <div class="code-card-add">
+    <h2 class="font-display font-bold">Add a friend by code</h2>
+    <%= form_with url: friendships_path, method: :post, class: "code-card-form" do %>
+      <%= text_field_tag :code, nil, inputmode: "numeric", autocomplete: "off",
+            maxlength: 5, pattern: "[0-9]{5}", placeholder: "0 4 8 2 7", required: true,
+            class: "code-input", aria: { label: "Their friend code" } %>
+      <%# One text node, not two: .btn puts a gap between its children, so
+          "Send" and "request" as siblings were spaced like an icon and a label. %>
+      <button type="submit" class="btn btn-primary shrink-0">
+        <%= icon(:send) %>
+        <span>Send<span class="hidden lg:inline"> request</span></span>
+      </button>
+    <% end %>
+  </div>
+
+  <div class="code-card-mine">
+    <span class="code-card-id">
+      <span class="caps-label">Your code</span>
+      <span class="code-value"><%= current_user.friend_code %></span>
+    </span>
+    <%# Copy only: pasting the code into a message is the whole act, and the app
+        has nothing else to share it to. %>
+    <button type="button" class="btn btn-muted btn-sm shrink-0"
+            data-controller="share" data-share-text-value="<%= current_user.friend_code %>"
+            data-action="share#copy">Copy</button>
+  </div>
+</div>

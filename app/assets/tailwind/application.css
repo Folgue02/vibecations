@@ -1283,6 +1283,86 @@ body { font-family: var(--font-body); }
   }
   .friend-add[open] > summary::before { content: "–"; }
 
+  /* The friend-code card: their code in, yours out, one card. Two zones with a
+     hard divider and no gap — the tinted half bleeds to the card's edges and
+     takes its rounded corners, which is what makes them read as one object
+     rather than two stacked cards. */
+  .code-card {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .code-card-add {
+    flex: 1;
+    min-width: 0;
+    padding: 1.1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+  .code-card-form {
+    display: flex;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+  /* Wide-tracked digits, because a code is read out and typed in one glyph at a
+     time. min-width: 0 so the field can shrink rather than push Send off. */
+  .code-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.7rem 0.9rem;
+    border-radius: 0.85rem;
+    border: 1px solid var(--field-border);
+    background-color: var(--field);
+    color: var(--text);
+    font-size: 1rem;
+    letter-spacing: 0.25em;
+  }
+  .code-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
+  }
+  .code-card-mine {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1.15rem;
+    background-color: color-mix(in oklab, var(--accent) 11%, transparent);
+    border-top: 1px solid var(--surface-border);
+  }
+  .code-card-id {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+  .code-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+
+  /* Side by side once there is room: the divider turns vertical and the code
+     stacks under its label. */
+  @media (min-width: 1024px) {
+    .code-card { flex-direction: row; }
+    .code-card-mine {
+      flex: 0 0 auto;
+      border-top: 0;
+      border-left: 1px solid var(--surface-border);
+      padding: 1.1rem 1.4rem;
+    }
+    .code-card-id {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.1rem;
+    }
+  }
+
   .people-search {
     display: flex;
     align-items: center;
