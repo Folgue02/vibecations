@@ -10,10 +10,10 @@
   <% end %>
 <% else %>
   <% content_for :title, @conversation.title_for(current_user) %>
-  <% if @conversation.direct? %>
-    <% breadcrumb "Chats", chats_path %>
-    <% breadcrumb @conversation.title_for(current_user) %>
-  <% else %>
+  <%# No breadcrumbs on a direct message: the thread's own header already names
+      who you are talking to and carries the way back, so the crumbs repeated it
+      and cost a line of a screen that is mostly one long column. %>
+  <% unless @conversation.direct? %>
     <% breadcrumb "Vacations", vacations_path %>
     <% breadcrumb @vacation.name, vacation_path(@vacation) %>
     <% breadcrumb "Chat" %>

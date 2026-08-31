@@ -851,9 +851,16 @@ I know" with the same rows, and they turned out to be different questions.
 requests and mentions, as labelled groups in one scroll, no tabs. A group with
 nothing in it isn't rendered. Opening the Inbox marks mentions read.
 
-The top bar carries **Vacations · Chats · Friends** and the Inbox bell — two
-counters: unread messages on Chats, and everything waiting on the bell. Crossing
-between Chats and Friends is that row, so neither page repeats it in-page.
+The top bar carries **Vacations · Chats** as words, then **Friends** and the
+**Inbox** as icons on the right. Friends is an icon because it's somewhere you
+visit occasionally (add someone, answer a request) while Chats is somewhere you
+return to; it badges pending friend requests. Crossing between the two screens is
+that bar, so neither page repeats it in-page.
+
+A **direct message has no breadcrumbs** — the thread's own header names who
+you're talking to and carries the way back, so the crumbs repeated it and cost a
+line of a screen that is mostly one long column. It runs wider than the old
+`max-w-2xl` too: a DM is the whole page, not a card on it.
 
 Old addresses redirect: `/people` and `/conversations` → `/chats`,
 `/friendships` → `/friends`, `/notifications` → `/inbox`. Friend *mutations*

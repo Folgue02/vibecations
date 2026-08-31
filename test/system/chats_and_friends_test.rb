@@ -119,6 +119,23 @@ class ChatsAndFriendsTest < ApplicationSystemTestCase
     assert_selector ".person-row-wrap:not([hidden])", count: 1
   end
 
+  test "a direct message has no breadcrumbs — its own header says where you are" do
+    befriend(@bob)
+    convo = Conversation.find_or_create_direct(@alice, @bob)
+    visit conversation_path(convo)
+    assert_no_selector "nav[aria-label=Breadcrumb]"
+    assert_text "Bobby" # the thread header names them, and carries Back
+    assert_link "Back"
+  end
+
+  test "Friends sits with the Inbox and badges pending requests" do
+    Friendship.create!(user: @carol, friend: @alice, status: :pending)
+    visit chats_path
+    assert_selector "a[title='Friends'] .notif-dot", text: "1"
+    find("a[title='Friends']").click
+    assert_selector "h1", text: "Friends"
+  end
+
   test "search stays away while the roster is short" do
     befriend(@bob)
     visit friends_path

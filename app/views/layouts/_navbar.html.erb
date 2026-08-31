@@ -13,25 +13,28 @@
           <span class="hidden sm:inline">Vacations</span>
           <% if vacations_count.positive? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= vacations_count %></span><% end %>
         <% end %>
-        <%# Chats and Friends are separate screens; crossing between them is this
-            row, so neither page needs an in-page segment doing the same job. The
-            unread count rides on Chats — the only one of the two that can be
-            waiting on you. %>
+        <%# The unread count rides on Chats — the only one of the two screens
+            that can be waiting on you. Friends is an icon in the row on the
+            right; see the comment there. %>
         <%= link_to chats_path, class: "link-nav inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold hover:text-[color:var(--text)]", title: "Chats" do %>
           <%= icon(:chat, classes: "h-5 w-5 sm:hidden") %>
           <span class="hidden sm:inline">Chats</span>
           <% dm_unread = current_user.unread_direct_count %>
           <% if dm_unread.positive? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= dm_unread %></span><% end %>
         <% end %>
-        <%= link_to friends_path, class: "link-nav inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold hover:text-[color:var(--text)]", title: "Friends" do %>
-          <%= icon(:users, classes: "h-5 w-5 sm:hidden") %>
-          <span class="hidden sm:inline">Friends</span>
-        <% end %>
       </div>
 
       <div class="flex-1"></div>
 
       <div class="flex items-center gap-1.5">
+        <%# Friends sits with the Inbox rather than in the word row: it is a
+            place you visit occasionally (add someone, answer a request), while
+            Chats is somewhere you go back to. %>
+        <%= link_to friends_path, class: "link-nav icon-btn relative h-9 w-9 border-0", title: "Friends", aria: { label: "Friends" } do %>
+          <%= icon(:users, classes: "h-5 w-5") %>
+          <% pending_friends = current_user.pending_received_requests.size %>
+          <% if pending_friends.positive? %><span class="notif-dot absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full text-[10px] leading-none font-semibold flex items-center justify-center"><%= pending_friends %></span><% end %>
+        <% end %>
         <%= link_to inbox_path, class: "link-nav icon-btn relative h-9 w-9 border-0", title: "Inbox", aria: { label: "Inbox" } do %>
           <%= icon(:bell, classes: "h-5 w-5") %>
           <% notifications_count = current_user.pending_notifications_count %>
