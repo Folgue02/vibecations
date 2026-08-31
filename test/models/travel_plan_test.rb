@@ -149,4 +149,34 @@ class TravelPlanTest < ActiveSupport::TestCase
     plan.update!(arrival_mode: "plane", arrival_reference: "TP1234")
     assert_equal "TP1234", plan.reload.arrival_reference
   end
+
+  # You cannot leave before you got there — the one impossible combination.
+  test "a departure before the arrival is refused" do
+    plan = @beach.travel_plans.build(user: @bob, arrival_on: Date.new(2026, 9, 1),
+                                        departure_on: Date.new(2026, 8, 28))
+    assert_not plan.valid?
+    assert_match(/before you arrive/, plan.errors[:departure_on].to_sentence)
+  end
+
+  test "arriving and leaving on one day is fine, backwards on that day is not" do
+    same = @beach.travel_plans.build(user: @bob, arrival_on: Date.new(2026, 8, 2),
+                                        departure_on: Date.new(2026, 8, 2))
+    assert same.valid?, same.errors.full_messages.to_sentence
+
+    same.arrival_time = Time.zone.parse("14:00")
+    same.departure_time = Time.zone.parse("09:00")
+    assert_not same.valid?
+    assert_match(/before you arrive/, same.errors[:departure_time].to_sentence)
+
+    same.departure_time = Time.zone.parse("18:00")
+    assert same.valid?
+  end
+
+  # The legs are independent: "already there, flying home on the 8th" has nothing
+  # to compare and must stay legal.
+  test "a departure with no arrival is left alone" do
+    plan = @beach.travel_plans.build(user: @bob, arrival_state: "not_travelling",
+                                        departure_on: Date.new(2026, 8, 8))
+    assert plan.valid?, plan.errors.full_messages.to_sentence
+  end
 end

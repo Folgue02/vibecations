@@ -45,6 +45,7 @@ class TravelPlan < ApplicationRecord
   validates :arrival_place, :departure_place, length: { maximum: 120 }, allow_blank: true
 
   before_validation :normalize_legs
+  validate :departure_after_arrival
 
   # A leg with a journey on it — one we can place in time. Read off the date
   # rather than the state so the answer doesn't depend on whether validation has
@@ -72,6 +73,23 @@ class TravelPlan < ApplicationRecord
   def departure_referenceable? = departure_mode.present? && MODES_WITHOUT_REFERENCE.exclude?(departure_mode)
 
   private
+
+  # You cannot leave before you got there. Only checked when *both* legs are real
+  # journeys: the two are independent, so "already there, flying home on the 8th"
+  # has nothing to compare and must stay legal.
+  #
+  # Same day is fine — people do arrive and leave on one day — but not same day
+  # backwards, when both times are given.
+  def departure_after_arrival
+    return unless arrival? && departure?
+
+    if departure_on < arrival_on
+      errors.add(:departure_on, "can't be before you arrive (#{arrival_on.strftime('%b %-d')})")
+    elsif departure_on == arrival_on && arrival_time.present? && departure_time.present? &&
+          departure_time.strftime("%H:%M") < arrival_time.strftime("%H:%M")
+      errors.add(:departure_time, "can't be before you arrive that day")
+    end
+  end
 
   # Keeps state and payload from drifting apart, in three directions:
   #

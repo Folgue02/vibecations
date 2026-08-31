@@ -12,6 +12,15 @@ class TravelPlansTest < ApplicationSystemTestCase
     find("label[for='#{id}']").click
   end
 
+  # Native date inputs ignore typed ISO values in headless Chrome.
+  def set_value(selector, value)
+    page.execute_script(<<~JS, selector, value)
+      const el = document.querySelector(arguments[0])
+      el.value = arguments[1]
+      el.dispatchEvent(new Event("input", { bubbles: true }))
+    JS
+  end
+
   test "a member sets their arrival via the modal and it persists" do
     visit vacation_path(@beach)
     click_button "Travel"
@@ -179,5 +188,18 @@ class TravelPlansTest < ApplicationSystemTestCase
     assert_operator names.index("Soon Sara"), :<, names.index("Late Lena")
     assert_operator names.index("Late Lena"), :<, names.index("Local Luis"),
                     "someone already there has nothing to expect and goes last"
+  end
+
+  # The picker says it before the server has to: a departure cannot offer a day
+  # before the arrival. Only a floor — capping the arrival by a departure already
+  # typed makes the first field you fill refuse dates, which reads as broken.
+  test "the departure picker cannot go back before the arrival" do
+    visit vacation_path(@beach, tab: "travel")
+    click_link "Add yours"
+    assert_selector "dialog[open]"
+
+    set_value "input[name='travel_plan[arrival_on]']", "2026-08-03"
+    assert_equal "2026-08-03", find("input[name='travel_plan[departure_on]']", visible: :all)[:min]
+    assert_empty find("input[name='travel_plan[arrival_on]']")[:max].to_s
   end
 end

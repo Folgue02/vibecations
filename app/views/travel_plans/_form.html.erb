@@ -10,7 +10,8 @@
 <% end %>
 
 <%= form_with(**(plan.persisted? ? { model: plan } : { url: vacation_travel_plans_path(vacation), scope: :travel_plan }),
-      id: "your-travel", class: "grid gap-4") do |f| %>
+      id: "your-travel", class: "grid gap-4",
+      data: { controller: "travel-order" }) do |f| %>
   <% [ :arrival, :departure ].each do |leg| %>
     <% none = plan.public_send(:"#{leg}_not_travelling?") %>
     <div class="tp-leg space-y-3" data-controller="travel-leg">
@@ -33,7 +34,11 @@
 
       <div class="space-y-2.5" data-travel-leg-target="journey" <%= "hidden" if none %>>
         <div class="grid grid-cols-2 gap-2">
-          <%= float_field f, :"#{leg}_on", "Date", :date_field %>
+          <%# The departure picker can't offer a day before the arrival: leaving
+              before you got there is the one impossible combination, and the
+              form should say so before the server has to. %>
+          <%= float_field f, :"#{leg}_on", "Date", :date_field,
+                data: { "travel-order-target": leg, action: "travel-order#sync" } %>
           <%= float_field f, :"#{leg}_time", "Time (optional)", :time_field, include_seconds: false, step: 60 %>
         </div>
 

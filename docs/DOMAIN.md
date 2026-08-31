@@ -1039,6 +1039,14 @@ still POST/DELETE to `/friendships`; only navigation moved.
 
 ## Arrivals & departures
 
+- **You cannot leave before you got there.** With both legs a real journey, the
+  departure must not fall before the arrival — same day is fine (people do arrive
+  and leave in one day), same day *backwards* is not when both times are given.
+  Checked on the server, and the departure picker takes the arrival as its floor.
+  Only a floor: capping the *arrival* by a departure already typed makes the
+  first field you fill refuse dates, which reads as a broken picker. The legs stay
+  independent, so "already there, flying home on the 8th" has nothing to compare
+  and remains legal.
 - **Order: journeys first, soonest first; "already there" last.** The tab exists
   to say who to expect and when, so someone who lives there has nothing to expect
   and goes to the bottom — however early their empty `arrival_on` sorts in SQL,
