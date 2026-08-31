@@ -1776,6 +1776,50 @@ input:checked + .vibe-chip {
   color: var(--on-accent);
 }
 
+/* Map credits, folded behind an (i). The credit itself is required — OSM's data
+   is ODbL and MapTiler's terms ask for theirs — but a permanent bar across the
+   bottom of the map is not. One tap opens it. Leaflet's own prefix is dropped in
+   the controller: BSD-2 asks for credit as a courtesy, not a condition. */
+/* The toggle sits beside the credit, both in Leaflet's bottom-right corner. */
+.leaflet-container .map-credit,
+.leaflet-container .map-credit-toggle {
+  margin: 0 0.5rem 0.5rem 0;
+  box-shadow: none;
+  font-size: 0.65rem;
+  line-height: 1.2;
+}
+.map-credit-toggle {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  /* Opaque: it sits on tiles, which are busy and coloured. */
+  background-color: var(--bg-base);
+  background-image: linear-gradient(var(--surface), var(--surface));
+  border: 1px solid var(--surface-border);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  cursor: pointer;
+}
+.map-credit-toggle:hover { color: var(--text); }
+/* The credit stays in the DOM at all times — revealed on tap, never removed. */
+.leaflet-container .map-credit {
+  display: none;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background-color: var(--bg-base);
+  background-image: linear-gradient(var(--surface), var(--surface));
+  border: 1px solid var(--surface-border);
+  color: var(--muted);
+}
+.leaflet-container .map-credit.is-open {
+  display: block;
+}
+.map-credit a { color: var(--accent); }
+
 /* Map marker pin (Leaflet divIcon) — a coloured, emoji-bearing dot. */
 .map-pin {
   width: 26px;

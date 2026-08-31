@@ -907,6 +907,11 @@ still POST/DELETE to `/friendships`; only navigation moved.
 - **On iOS there is no push at all unless the site is added to the Home Screen** —
   Safari delivers nothing to an ordinary tab. The settings page says so.
 
+- **The map credit is folded behind an (i)** in the corner. The credit itself is
+  required — OpenStreetMap's data is ODbL and MapTiler's terms ask for theirs —
+  but a permanent bar across the map is not, and one tap brings it back.
+  Leaflet's own "Leaflet" prefix is dropped: BSD-2 asks for credit as a courtesy,
+  not as a condition.
 - **A pin opens a sheet over the map, not a different tab.** Every marker's
   address is an overlay, and following one as a normal navigation lands on the
   trip page with *that* tab open — so tapping a place used to throw you out to

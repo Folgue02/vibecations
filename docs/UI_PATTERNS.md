@@ -297,6 +297,24 @@ The symptom is a change that visibly does almost nothing when the numbers say it
 should. Measure `getComputedStyle(el).backgroundColor`: an opaque colour computes
 as `rgb(...)`, anything see-through as `rgba(...)`.
 
+## Leaflet rewrites its own controls' innerHTML
+
+The attribution control regenerates its contents on every `layeradd`. Anything
+you append or prepend *inside* it survives until the first marker goes on, and
+then silently disappears — the class you added stays, so it looks like a CSS
+problem rather than a DOM one.
+
+Put custom chrome **beside** the control, in the same corner container, and have
+it toggle a class on the control instead. And call
+`L.DomEvent.disableClickPropagation(el)` on it: Leaflet listens on the map
+container, so a plain `stopPropagation` still lets the map's own click fire and
+undo what the tap just did.
+
+While debugging any of this, **scope your selectors to the map you mean**. The
+trip page carries a second Leaflet map inside every located event's card, so
+`document.querySelector(".leaflet-…")` finds the wrong one and the measurements
+look inexplicable.
+
 ## An impossible min/max makes a date picker refuse everything
 
 A native date input given `min` later than `max` does not error and does not look
