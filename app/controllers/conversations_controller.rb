@@ -4,13 +4,6 @@ class ConversationsController < ApplicationController
   before_action :set_conversation, only: [ :show, :read ]
   before_action :require_participant, only: [ :show, :read ]
 
-  # The direct-message inbox, each row previewing its latest message.
-  def index
-    @conversations = current_user.direct_conversations.to_a
-    @last_messages = last_messages_for(@conversations)
-    @unread = ConversationRead.unread_counts(current_user, @conversations.map(&:id))
-  end
-
   def show
     @vacation = @conversation.vacation
     @messages = @conversation.recent_messages
@@ -52,7 +45,7 @@ class ConversationsController < ApplicationController
     other = User.find(params[:with_user_id])
 
     unless current_user.can_dm_with?(other)
-      return redirect_back fallback_location: conversations_path,
+      return redirect_back fallback_location: people_path,
                            alert: "You can only message friends or people you share a trip with."
     end
 
@@ -80,15 +73,5 @@ class ConversationsController < ApplicationController
 
   def conversation_params
     params.require(:conversation).permit(:title)
-  end
-
-  # The latest message for each conversation, keyed by conversation_id, in two
-  # queries (newest id per conversation, then those messages) — no N+1.
-  def last_messages_for(conversations)
-    latest_ids = Message.where(conversation_id: conversations.map(&:id))
-                        .group(:conversation_id).maximum(:id).values
-    Message.where(id: latest_ids)
-           .includes(:user, message_references: :referenceable)
-           .index_by(&:conversation_id)
   end
 end

@@ -21,7 +21,7 @@
       <%= icon(:mail, classes: "h-5 w-5 link-accent") %>
       You've been invited to <%= pluralize(@invitations.size, "vacation") %>.
     </span>
-    <%= link_to notifications_path(anchor: "invitations"), class: "btn btn-primary btn-sm shrink-0" do %>
+    <%= link_to inbox_path, class: "btn btn-primary btn-sm shrink-0" do %>
       <%= icon(:bell) %> View invitations
     <% end %>
   </div>

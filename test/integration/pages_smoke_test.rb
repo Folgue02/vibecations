@@ -54,7 +54,7 @@ class PagesSmokeTest < ActionDispatch::IntegrationTest
 
   test "friends page renders" do
     sign_in @alice
-    get friendships_path
+    get people_path
     assert_response :success
     assert_select "form"
   end

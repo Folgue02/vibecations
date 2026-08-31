@@ -13,23 +13,20 @@
           <span class="hidden sm:inline">Vacations</span>
           <% if vacations_count.positive? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= vacations_count %></span><% end %>
         <% end %>
-        <% friends_count = current_user.friends.count %>
-        <%= link_to friendships_path, class: "link-nav inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold hover:text-[color:var(--text)]", title: "Friends" do %>
+        <%# One People entry, not two: the ✉ icon used to open this same page, so
+            it carried the unread count here rather than duplicating the door. %>
+        <%= link_to people_path, class: "link-nav inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold hover:text-[color:var(--text)]", title: "People" do %>
           <%= icon(:users, classes: "h-5 w-5 sm:hidden") %>
-          <span class="hidden sm:inline">Friends</span>
-          <% if friends_count.positive? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= friends_count %></span><% end %>
+          <span class="hidden sm:inline">People</span>
+          <% dm_unread = current_user.unread_direct_count %>
+          <% if dm_unread.positive? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= dm_unread %></span><% end %>
         <% end %>
       </div>
 
       <div class="flex-1"></div>
 
       <div class="flex items-center gap-1.5">
-        <%= link_to conversations_path, class: "link-nav icon-btn relative h-9 w-9 border-0", title: "Messages", aria: { label: "Messages" } do %>
-          <%= icon(:chat, classes: "h-5 w-5") %>
-          <% dm_unread = current_user.unread_direct_count %>
-          <% if dm_unread.positive? %><span class="notif-dot absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full text-[10px] leading-none font-semibold flex items-center justify-center"><%= dm_unread %></span><% end %>
-        <% end %>
-        <%= link_to notifications_path, class: "link-nav icon-btn relative h-9 w-9 border-0", title: "Notifications", aria: { label: "Notifications" } do %>
+        <%= link_to inbox_path, class: "link-nav icon-btn relative h-9 w-9 border-0", title: "Inbox", aria: { label: "Inbox" } do %>
           <%= icon(:bell, classes: "h-5 w-5") %>
           <% notifications_count = current_user.pending_notifications_count %>
           <% if notifications_count.positive? %><span class="notif-dot absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full text-[10px] leading-none font-semibold flex items-center justify-center"><%= notifications_count %></span><% end %>

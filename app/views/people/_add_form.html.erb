@@ -1,0 +1,10 @@
+<%# Send a friend request by code. inputmode numeric so a phone offers digits. %>
+<%= form_with url: friendships_path, method: :post, class: "flex items-stretch gap-2" do %>
+  <%= float_box "Friend code", for_id: "code", wrapper: "flex-1 min-w-0" do %>
+    <%= text_field_tag :code, nil, inputmode: "numeric", autocomplete: "off",
+          maxlength: 5, pattern: "[0-9]{5}", placeholder: "04827", required: true,
+          class: "float-input tracking-widest" %>
+  <% end %>
+  <button type="submit" class="btn btn-primary shrink-0">Send</button>
+<% end %>
+<p class="text-xs text-app-muted mt-2">They'll get a friend request in their inbox.</p>

@@ -11,7 +11,7 @@
 <% else %>
   <% content_for :title, @conversation.title_for(current_user) %>
   <% if @conversation.direct? %>
-    <% breadcrumb "Messages", conversations_path %>
+    <% breadcrumb "People", people_path %>
     <% breadcrumb @conversation.title_for(current_user) %>
   <% else %>
     <% breadcrumb "Vacations", vacations_path %>

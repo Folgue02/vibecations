@@ -5,7 +5,9 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
-  get "notifications" => "notifications#show", as: :notifications
+  # Everything waiting for an answer. Was /notifications behind three tabs.
+  get "inbox" => "inbox#show", as: :inbox
+  get "notifications", to: redirect("/inbox")
 
   # Push. The service worker must be served from the site root, or its scope
   # cannot cover the whole app — a worker at /assets/… can only receive push for
@@ -43,7 +45,18 @@ Rails.application.routes.draw do
   # the same place. See SettingsController#update_tips.
   patch "settings/tips", to: "settings#update_tips", as: :tips_settings
 
-  resources :friendships, only: [ :index, :create, :destroy ] do
+  # People: conversations and the address book on one page. Friends and Messages
+  # were two half-empty screens with no way to start a chat from the one that
+  # listed chats.
+  get "people" => "people#index", as: :people
+  # The old addresses still work — they were bookmarked, and one of them is in
+  # the "Friend code" line people paste to each other.
+  get "friendships", to: redirect("/people")
+  get "conversations", to: redirect("/people")
+
+  # `new` is the "＋ Add" sheet: the code form and your own code, which used
+  # to be two cards filling the first screen of a page about people.
+  resources :friendships, only: [ :new, :create, :destroy ] do
     member do
       patch :accept
       patch :reject
@@ -103,7 +116,8 @@ Rails.application.routes.draw do
 
   # Conversations (vacation channels and direct messages) and their messages live
   # at the top level; a channel reaches its vacation via conversation.vacation.
-  resources :conversations, only: [ :index, :show ] do
+  # No :index — /conversations redirects to People (above).
+  resources :conversations, only: [ :show ] do
     resources :messages, only: [ :index, :create ]
     post :direct, on: :collection # open/start a DM with params[:with_user_id]
     post :read, on: :member       # advance the read pointer as messages arrive live

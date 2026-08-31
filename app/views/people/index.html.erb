@@ -1,0 +1,83 @@
+<% content_for :title, "People" %>
+
+<%# People: conversations and the address book in one list.
+    Friends and Messages were two half-empty phone screens, and the one that
+    listed conversations had no way to start one. A friend and a chat with that
+    friend are the same person, so they are the same row. %>
+
+<div class="people-page">
+  <div class="people-head">
+    <h1 class="font-display text-3xl font-extrabold tracking-tight">People</h1>
+    <%= link_to new_friendship_path, class: "btn btn-primary btn-sm", data: { turbo_frame: "modal" } do %>
+      <%= icon(:plus, classes: "h-4 w-4") %> Add
+    <% end %>
+  </div>
+
+  <%# One line pointing at everything waiting, rather than a counter per kind in
+      the top bar. Absent when nothing is. %>
+  <% if (waiting = inbox_waiting_count(current_user)).positive? %>
+    <%= link_to inbox_path, class: "people-waiting" do %>
+      <span class="min-w-0 flex-1"><%= inbox_waiting_summary(current_user) %></span>
+      <span class="shrink-0 font-semibold">Inbox <%= icon(:chevron, classes: "h-4 w-4 inline") %></span>
+    <% end %>
+  <% end %>
+
+  <% if @people.empty? %>
+    <%# Nobody yet. The code stops being a footer and becomes the page, because
+        adding someone is the only thing there is to do here. %>
+    <div class="app-card p-6 space-y-5">
+      <div>
+        <h2 class="font-display text-lg font-bold">Add your first friend</h2>
+        <p class="text-sm text-app-muted mt-1">
+          Everyone in Vibecations has a 5-digit code. Type theirs to send a request.
+        </p>
+      </div>
+      <%= render "people/add_form" %>
+      <div class="people-code">
+        <span class="caps-label">Your code</span>
+        <span class="people-code-value"><%= current_user.friend_code %></span>
+        <%= render "people/share_button" %>
+      </div>
+      <p class="text-xs text-app-muted">
+        Once someone's here, your conversations with them live on this page too.
+      </p>
+    </div>
+  <% else %>
+    <%# One list, not two. Splitting "conversations" from "friends" put anyone
+        you had messaged in both, and left the reader working out the
+        difference. A person is a person; the row says whatever is known about
+        them. %>
+    <div data-controller="list-filter">
+      <%# Search appears once there are enough people for scrolling to be the
+          slower way. Client-side: the whole list is already on the page, and a
+          round trip per keystroke would be slower than the eye. %>
+      <% if @people.size > 5 %>
+        <div class="people-search">
+          <%= icon(:search, classes: "h-4 w-4 shrink-0 text-app-muted") %>
+          <%= search_field_tag :q, nil, placeholder: "Search people", autocomplete: "off",
+                class: "people-search-input", aria: { label: "Search people" },
+                data: { "list-filter-target": "query", action: "input->list-filter#filter" } %>
+        </div>
+      <% else %>
+        <p class="text-xs text-app-muted">Tap anyone to talk to them.</p>
+      <% end %>
+
+      <ul class="app-card app-divide">
+        <% @people.each { |person| %><%= render "people/person_row", person: person %><% } %>
+      </ul>
+      <p class="app-card p-4 text-sm text-app-muted mt-2" data-list-filter-target="empty" hidden>
+        Nobody by that name.
+      </p>
+    </div>
+
+    <%# The code, demoted from the first screen but pinned to the last line: it
+        is the answer to "what's your code?", which gets asked while you are
+        looking at something else, and a footer under a long list is a footer
+        nobody reaches. %>
+    <div class="people-code app-card is-sticky">
+      <span class="caps-label">Your code</span>
+      <span class="people-code-value"><%= current_user.friend_code %></span>
+      <%= render "people/share_button" %>
+    </div>
+  <% end %>
+</div>

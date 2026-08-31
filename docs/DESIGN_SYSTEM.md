@@ -438,6 +438,23 @@ painted with `--surface` or `--field`, minus the chrome — re-derive it with
 tint hides the fact: the flash banners mix a status colour *into* `--surface`,
 so a success toast is a pale green petal and needs petal text like any other.
 
+## People rows (`.person-row`)
+
+One row is one person and one tap target. Used on People (conversations and
+friends) and in the Inbox's mentions group.
+
+- **The whole row is the action.** A friend row *is* "message them"; profile and
+  remove sit behind `.person-more`, because three buttons per row is three ways
+  to miss on a phone.
+- **Unread is weight plus a dot, never a count** — on a two-person conversation
+  the number is noise; what matters is that someone is waiting.
+- `.person-name` takes the room and ellipsises; `.person-when` never shrinks and
+  never wraps. Display names are often a full email address.
+- **A list holding a `.person-more` menu must not be `overflow-hidden`.** The
+  dropdown is positioned inside the row, and a clipped dropdown is *invisible*,
+  not merely cut off — `.person-row-wrap:first-child/:last-child` round the ends
+  instead.
+
 ## Deliberate inconsistencies
 
 These look like misses but are choices — leave them alone unless asked:

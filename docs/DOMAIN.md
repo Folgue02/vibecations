@@ -821,6 +821,43 @@ door into Events.
     Icons (CC0), Apple Maps a neutral map glyph.
   Free-typed places with no coordinates show neither.
 
+## People & Inbox
+
+- **People** (`/people`) is **one list of everyone you can talk to** — friends,
+  plus anyone you have a direct conversation with (a trip companion you never
+  added can still message you). Friends and Messages used to be two pages; then
+  briefly two *groups* on one page, which put anyone you had messaged in both.
+  A friend and a chat with that friend are the same person, so they are one row:
+  **tapping anyone starts talking to them.**
+- A row says whatever is known: the **last message and an unread dot** if you've
+  been talking, their **friend code** if you haven't. Ordering is one rule —
+  people you're talking to first, most recent first, then everyone else by name —
+  so a row never moves for a reason the reader can't see.
+- Other actions (profile, and remove-friend where there *is* a friendship) live
+  behind a **⋯ menu**, so a row is one tap target rather than three.
+- The **friend code** is a footer row, and the whole screen only when you have
+  nobody — it matters twice, when you join and when someone asks, and it used to
+  cost the entire first screen. Adding someone is the **＋ Add** sheet.
+- **Inbox** (`/inbox`) is everything waiting for an answer: **trip invitations,
+  friend requests and mentions as labelled groups in one scroll**, no tabs. A
+  group with nothing in it isn't rendered, so you never open an empty room.
+  Opening the Inbox marks mentions read.
+- People carries **one line** naming everything waiting, linking to the Inbox —
+  which is what let the top bar drop from three counters to two. There is **one
+  People entry** in the top bar, carrying the unread-message count; a separate
+  messages icon opened the same page.
+- A **search box appears once there are more than five people** (client-side, on
+  the list already rendered). It matches names and friend codes, never message
+  previews — a preview is not a name, and matching it makes the filter feel
+  random.
+- The friend-code card is **sticky to the bottom**: it answers a question asked
+  while you're looking at something else, and a footer under a long list is a
+  footer nobody reaches. The button says **Copy**, because pasting a code into a
+  message is what people do with it.
+- Old addresses redirect: `/friendships` and `/conversations` → `/people`,
+  `/notifications` → `/inbox`. Friend *mutations* still POST/DELETE to
+  `/friendships`; only navigation moved.
+
 ## Push notifications
 
 - Opt-in per **device** (a browser grants permission; `PushSubscription` is one

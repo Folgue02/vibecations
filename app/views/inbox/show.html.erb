@@ -1,0 +1,120 @@
+<% content_for :title, "Inbox" %>
+
+<%# Everything waiting, grouped by kind and never behind a tab: each group held
+    one or two items, so three tabs were three doors into empty rooms. A group
+    with nothing in it isn't rendered at all. %>
+
+<div class="people-page">
+  <h1 class="font-display text-3xl font-extrabold tracking-tight">Inbox</h1>
+
+  <% if @invitations.empty? && @friend_requests.empty? && @mentions.empty? %>
+    <div class="app-card p-6 space-y-4">
+      <div>
+        <h2 class="font-display text-lg font-bold">Nothing waiting</h2>
+        <p class="text-sm text-app-muted mt-1">Three things show up here, each in its own group:</p>
+      </div>
+      <ul class="space-y-2.5 text-sm">
+        <li class="flex gap-2.5">
+          <%= icon(:mail, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+          <span><span class="font-medium">Trip invitations</span>
+            <span class="text-app-muted">— accept or decline without leaving this page</span></span>
+        </li>
+        <li class="flex gap-2.5">
+          <%= icon(:users, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+          <span><span class="font-medium">Friend requests</span>
+            <span class="text-app-muted">— someone used your code <%= current_user.friend_code %></span></span>
+        </li>
+        <li class="flex gap-2.5">
+          <%= icon(:chat, classes: "h-4 w-4 shrink-0 mt-0.5 text-app-muted") %>
+          <span><span class="font-medium">Mentions</span>
+            <span class="text-app-muted">— when a trip chat calls you by name</span></span>
+        </li>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if @invitations.any? %>
+    <section class="people-group">
+      <h2 class="caps-label">Trip invitations <span class="text-app-muted">· <%= @invitations.size %></span></h2>
+      <ul class="app-card app-divide overflow-hidden">
+        <% @invitations.each do |invitation| %>
+          <li class="inbox-item">
+            <div class="min-w-0">
+              <p class="font-semibold truncate"><%= invitation.vacation.name %></p>
+              <p class="text-sm text-app-muted">
+                <%= invitation.invited_by&.display_name || "The author" %> invited you as
+                <span class="font-medium"><%= invitation.role_label.downcase %></span>
+                · <%= people_time(invitation.created_at) %>
+              </p>
+            </div>
+            <div class="inbox-actions">
+              <%= button_to accept_membership_path(invitation), method: :patch, class: "btn btn-primary btn-sm" do %>
+                <%= icon(:check) %> Accept
+              <% end %>
+              <%= button_to reject_membership_path(invitation), method: :patch, class: "btn btn-muted btn-sm" do %>
+                <%= icon(:x) %> Decline
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% if @friend_requests.any? %>
+    <section class="people-group">
+      <h2 class="caps-label">Friend requests <span class="text-app-muted">· <%= @friend_requests.size %></span></h2>
+      <ul class="app-card app-divide overflow-hidden">
+        <% @friend_requests.each do |request| %>
+          <li class="inbox-item">
+            <div class="flex items-center gap-3 min-w-0">
+              <%= user_avatar(request.user, classes: "person-avatar") %>
+              <div class="min-w-0">
+                <p class="font-semibold truncate"><%= request.user.display_name %></p>
+                <p class="text-sm text-app-muted">
+                  <%= friend_code_tag(request.user) %> · <%= people_time(request.created_at) %>
+                </p>
+              </div>
+            </div>
+            <div class="inbox-actions">
+              <%= button_to accept_friendship_path(request), method: :patch, class: "btn btn-primary btn-sm" do %>
+                <%= icon(:check) %> Accept
+              <% end %>
+              <%= button_to reject_friendship_path(request), method: :patch, class: "btn btn-muted btn-sm" do %>
+                <%= icon(:x) %> Decline
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% if @mentions.any? %>
+    <section class="people-group">
+      <h2 class="caps-label">Mentions <span class="text-app-muted">· <%= @mentions.size %></span></h2>
+      <ul class="app-card app-divide overflow-hidden">
+        <% @mentions.each do |notification| %>
+          <% message = notification.message %>
+          <li>
+            <%# A trip's chat lives in the trip page's tab, a DM at its own address. %>
+            <% target = message.conversation.vacation ? vacation_path(message.conversation.vacation, tab: "chat") : conversation_path(message.conversation) %>
+            <%= link_to target, class: "person-row" do %>
+              <span class="person-body">
+                <span class="person-line">
+                  <span class="person-name">
+                    <%= message.user.display_name %>
+                    <span class="font-normal text-app-muted">in <%= message.conversation.vacation&.name || message.conversation.display_title %></span>
+                  </span>
+                  <span class="person-when"><%= people_time(message.created_at) %></span>
+                </span>
+                <span class="person-sub">“<%= message.plain_body %>”</span>
+              </span>
+              <%= icon(:chevron, classes: "h-4 w-4 shrink-0 text-app-muted") %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>

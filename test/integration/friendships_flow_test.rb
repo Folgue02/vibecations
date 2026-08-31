@@ -8,7 +8,7 @@ class FriendshipsFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "index requires authentication" do
-    get friendships_path
+    get people_path
     assert_redirected_to new_user_session_path
   end
 
@@ -17,7 +17,7 @@ class FriendshipsFlowTest < ActionDispatch::IntegrationTest
     assert_difference -> { Friendship.count }, 1 do
       post friendships_path, params: { code: @carol.friend_code }
     end
-    assert_redirected_to friendships_path
+    assert_redirected_to people_path
     assert @alice.friendship_with(@carol).pending?
   end
 
@@ -26,7 +26,7 @@ class FriendshipsFlowTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Friendship.count } do
       post friendships_path, params: { code: "00000" }
     end
-    assert_redirected_to friendships_path
+    assert_redirected_to people_path
     follow_redirect!
     assert_match "No user found", response.body
   end
@@ -49,7 +49,7 @@ class FriendshipsFlowTest < ActionDispatch::IntegrationTest
     end
 
     # The sender sees the same success and is not told about the opt-out.
-    assert_redirected_to friendships_path
+    assert_redirected_to people_path
     follow_redirect!
     assert_match "Friend request sent", response.body
   end

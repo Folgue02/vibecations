@@ -82,10 +82,13 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     assert_equal 1, @alice.notifications.mention.unread.count
 
     sign_in @alice
-    get notifications_path
+    get inbox_path
     assert_response :success
-    assert_select "[data-tab-name=?]", "mentions"
-    assert_match "mentioned you", response.body
+    assert_select "h2", text: /Mentions/i
+    # The row names who said it and where, then quotes them — "X mentioned you"
+    # was a sentence about a thing rather than the thing.
+    assert_select ".person-name", /#{@bob.display_name}/
+    assert_select ".person-sub", /hey @Alice/
     # opening the centre clears the unread mentions
     assert_equal 0, @alice.notifications.mention.unread.count
   end

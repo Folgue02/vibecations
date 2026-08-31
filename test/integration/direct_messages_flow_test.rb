@@ -26,7 +26,7 @@ class DirectMessagesFlowTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Conversation.count } do
       post direct_conversations_path, params: { with_user_id: @carol.id }
     end
-    assert_redirected_to conversations_path
+    assert_redirected_to people_path
   end
 
   test "only the two members can view a DM" do
@@ -75,17 +75,19 @@ class DirectMessagesFlowTest < ActionDispatch::IntegrationTest
   test "the inbox lists the user's direct conversations" do
     Conversation.find_or_create_direct(@alice, @bob)
     sign_in @alice
-    get conversations_path
+    get people_path
     assert_response :success
     assert_match @bob.display_name, response.body
   end
 
-  test "the inbox previews the last message, prefixed with You: for your own" do
+  test "People previews the last message, prefixed with You: for your own" do
     convo = Conversation.find_or_create_direct(@alice, @bob)
     convo.messages.create!(user: @bob, body: "you around?")
     convo.messages.create!(user: @alice, body: "yep, what's up?")
     sign_in @alice
-    get conversations_path
-    assert_select "p", /You:\s*yep, what's up\?/
+    get people_path
+    # The preview is a span inside the row link, not a paragraph — a row is one
+    # tap target, so nothing inside it is a block of its own.
+    assert_select ".person-sub", /You:\s*yep, what's up\?/
   end
 end
