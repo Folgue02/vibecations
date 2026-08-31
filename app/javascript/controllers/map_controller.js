@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import L from "leaflet"
+import { collapseAttribution } from "controllers/map_credit"
 
 // Renders a Leaflet map from data attributes: a tile URL + attribution (the
 // provider, kept swappable in MapsHelper) and a list of markers. With one
@@ -48,16 +49,8 @@ export default class extends Controller {
     this.map = L.map(this.element, { scrollWheelZoom: false, zoomControl: false })
     L.control.zoom({ position: this.zoomPositionValue }).addTo(this.map)
     if (this.wheelValue === "pan") this.#panOnWheel()
-    // Attribution collapsed behind an ⓘ. What must stay is the *credit* —
-    // OpenStreetMap's data is ODbL, which requires attributing contributors, and
-    // MapTiler's terms require theirs — not a permanent bar across the map. One
-    // tap reveals both, which is how every map app does it.
-    //
-    // Leaflet's own "Leaflet" prefix is dropped: the library is BSD-2 and asks
-    // for credit as a courtesy, not as a condition.
-    this.map.attributionControl.setPrefix(false)
     L.tileLayer(this.tileUrlValue, { attribution: this.attributionValue, maxZoom: 19 }).addTo(this.map)
-    this.#collapseAttribution()
+    collapseAttribution(this.map)
 
     this.latlngs = []
     // Kept parallel to markersValue so #showOnly can address them by index.
@@ -464,37 +457,6 @@ export default class extends Controller {
   get chromeBottom() {
     const dock = this.element.closest(".map-stage")?.querySelector(".map-dock")
     return dock ? Math.round(dock.getBoundingClientRect().height) + 24 : 24
-  }
-
-  // Fold the credit behind an (i).
-  //
-  // The toggle is a *sibling* of Leaflet's attribution control, not a child:
-  // that control rewrites its own innerHTML on every `layeradd`, so anything
-  // put inside it vanishes the moment the markers go on. Took a while to see,
-  // because the class survived and only the button disappeared.
-  #collapseAttribution() {
-    const box = this.map.attributionControl.getContainer()
-    if (!box || !box.parentElement) return
-
-    box.classList.add("map-credit")
-    const toggle = document.createElement("button")
-    toggle.type = "button"
-    toggle.className = "map-credit-toggle leaflet-control"
-    toggle.textContent = "i"
-    toggle.setAttribute("aria-label", "Map credits")
-    toggle.setAttribute("aria-expanded", "false")
-
-    const setOpen = (open) => {
-      box.classList.toggle("is-open", open)
-      toggle.setAttribute("aria-expanded", String(open))
-    }
-    // Leaflet listens on the map container, so a plain stopPropagation isn't
-    // enough — the map's own click fires and closes the panel in the same
-    // gesture that opened it.
-    L.DomEvent.disableClickPropagation(toggle)
-    toggle.addEventListener("click", () => setOpen(!box.classList.contains("is-open")))
-    box.parentElement.insertBefore(toggle, box)
-    this.map.on("click", () => setOpen(false))
   }
 
   popupHtml(point) {

@@ -907,7 +907,9 @@ still POST/DELETE to `/friendships`; only navigation moved.
 - **On iOS there is no push at all unless the site is added to the Home Screen** —
   Safari delivers nothing to an ordinary tab. The settings page says so.
 
-- **The map credit is folded behind an (i)** in the corner. The credit itself is
+- **The map credit is folded behind an (i)** on *every* map that shows these
+  tiles — the Map tab, the card and modal maps, and the location picker, which
+  used to be built with `attributionControl: false` and carried none at all. The credit itself is
   required — OpenStreetMap's data is ODbL and MapTiler's terms ask for theirs —
   but a permanent bar across the map is not, and one tap brings it back.
   Leaflet's own "Leaflet" prefix is dropped: BSD-2 asks for credit as a courtesy,

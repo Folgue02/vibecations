@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import L from "leaflet"
+import { collapseAttribution } from "controllers/map_credit"
 
 // A location field: a **name** you own, and a **point** on the earth. Two things,
 // not one — which is the whole design (docs/history/LOCATION_PICKER_PLAN.md).
@@ -139,9 +140,12 @@ export default class extends Controller {
     }
 
     this.mapTarget.style.height = `${this.heightValue}px`
-    this.map = L.map(this.mapTarget, { zoomControl: false, attributionControl: false })
+    this.map = L.map(this.mapTarget, { zoomControl: false })
     L.control.zoom({ position: "topright" }).addTo(this.map)
     L.tileLayer(this.tileUrlValue, { attribution: this.attributionValue, maxZoom: 19 }).addTo(this.map)
+    // The credit is required on every map showing these tiles, not just the big
+    // one — this map used to carry none at all. Folded behind an (i), as there.
+    collapseAttribution(this.map)
 
     const sibling = this.siblingPin()
     this.map.setView(this.startingPoint(),

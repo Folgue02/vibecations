@@ -190,4 +190,21 @@ class LocationAutocompleteTest < ApplicationSystemTestCase
     assert_predicate saved, :located?, "a nameless location still keeps its point"
     assert_equal "", saved.location.to_s
   end
+
+  # Every map showing these tiles owes the credit, not just the big one — this
+  # picker used to be built with attributionControl: false and carried none.
+  test "the picker's map credits its sources, folded behind the (i)" do
+    sign_in_as users(:bob)
+    visit new_vacation_event_path(vacations(:beach), kind: "activity")
+    assert_selector "dialog[open]"
+    find(".location-field [data-location-autocomplete-target='pick']").click
+    assert_selector ".location-field .leaflet-container", wait: 5
+
+    within(".location-field") do
+      assert_selector ".map-credit-toggle"
+      find(".map-credit-toggle").click
+      assert_link "OpenStreetMap"
+      assert_link "MapTiler"
+    end
+  end
 end
