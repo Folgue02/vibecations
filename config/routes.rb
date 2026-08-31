@@ -104,7 +104,9 @@ Rails.application.routes.draw do
     # off. Shallow, because a line is a record of its own once it exists.
     resources :general_costs, only: [ :new, :create, :edit, :update, :destroy ], shallow: true
     resource :settings, only: [ :edit, :update ], controller: "vacation_settings"
-    resources :travel_plans, only: [ :new, :create, :update, :destroy ], shallow: true
+    # `show` is the boarding pass in an overlay — what a travel pin on the map
+    # opens, so tapping one doesn't throw you out to the Travel tab.
+    resources :travel_plans, only: [ :show, :new, :create, :update, :destroy ], shallow: true
     resources :pledges, only: [ :new, :create, :update, :destroy ], shallow: true
     resources :memberships, only: [ :create, :update, :destroy ], shallow: true do
       member do

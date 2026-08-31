@@ -414,7 +414,13 @@ export default class extends Controller {
 
   popupHtml(point) {
     const name = this.escape(point.label)
-    const label = point.url ? `<a href="${point.url}" class="font-medium link-accent">${name}</a>` : name
+    // data-turbo-frame="modal": these addresses are overlays, and following one
+    // as a normal navigation lands on the *trip page* with that tab open — so
+    // tapping a pin on the Map threw you out to Events. Into the modal frame it
+    // is a sheet over the map you were reading.
+    const label = point.url
+      ? `<a href="${point.url}" data-turbo-frame="modal" class="font-medium link-accent">${name}</a>`
+      : name
     // point.directions is trusted server-rendered HTML (see MapsHelper#marker_directions).
     return point.directions ? `${label}${point.directions}` : label
   }

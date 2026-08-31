@@ -150,7 +150,7 @@ module MapsHelper
     case point.kind
     when :place, :activity then event_path(point.subject)
     when :stay then stay_path(point.subject)
-    else vacation_path(point.subject.vacation, tab: "travel")
+    else travel_plan_path(point.subject)
     end
   end
 

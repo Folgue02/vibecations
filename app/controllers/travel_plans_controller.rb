@@ -2,8 +2,23 @@ class TravelPlansController < ApplicationController
   include TripPage
 
   before_action :set_vacation, only: [ :new, :create ]
-  before_action :set_travel_plan, only: [ :update, :destroy ]
-  before_action :require_traveller
+  before_action :set_travel_plan, only: [ :show, :update, :destroy ]
+  before_action :require_traveller, except: :show
+  # Reading a pass only needs you to be on the trip: travel_editable? is about
+  # *writing*, and a finished trip's pins must still open.
+  before_action :require_participant, only: :show
+
+  # Somebody's boarding pass, on its own. Opened from a travel pin on the map:
+  # following that pin as a normal navigation used to land on the Travel tab,
+  # which is a page about everyone rather than the leg you tapped.
+  def show
+    render_overlay({
+      tab: "travel",
+      title: "#{@travel_plan.user.display_name}'s travel",
+      partial: "travel_plans/ticket",
+      locals: { plan: @travel_plan, you: @travel_plan.user_id == current_user.id }
+    })
+  end
 
   # One plan per person, so "new" opens the current user's plan (existing or a
   # fresh build) in the modal — add and edit are the same upsert.
@@ -63,6 +78,10 @@ class TravelPlansController < ApplicationController
 
   # A participant may manage their own travel while travel is editable (planning,
   # and on-course unless the trip locks travel on start).
+  def require_participant
+    head :forbidden unless @vacation.participant?(current_user)
+  end
+
   def require_traveller
     head :forbidden unless @vacation.participant?(current_user) && @vacation.travel_editable?
   end

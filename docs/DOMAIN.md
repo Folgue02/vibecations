@@ -907,6 +907,15 @@ still POST/DELETE to `/friendships`; only navigation moved.
 - **On iOS there is no push at all unless the site is added to the Home Screen** —
   Safari delivers nothing to an ordinary tab. The settings page says so.
 
+- **A pin opens a sheet over the map, not a different tab.** Every marker's
+  address is an overlay, and following one as a normal navigation lands on the
+  trip page with *that* tab open — so tapping a place used to throw you out to
+  Events. The popup links carry `data-turbo-frame="modal"`.
+- **A travel pin opens that person's boarding pass** (`TravelPlansController#show`)
+  rather than the Travel tab, which is a page about everyone. Reading a pass only
+  needs you to be on the trip — `travel_editable?` governs writing, so a finished
+  trip's pins still open.
+
 ## Expenses & finances
 
 - Costs are **itemised as typed cost lines** (`CostLine`). Each line has an
