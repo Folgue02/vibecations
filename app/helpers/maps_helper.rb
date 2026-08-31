@@ -53,6 +53,12 @@ module MapsHelper
       url: map_point_url(point),
       from: map_millis(point.from), to: map_millis(point.to),
       route: route_point?(point),
+      # The popup is rendered here, not assembled in JS: it is a card with four
+      # shapes, a menu and a photo, and string-building that in the browser means
+      # escaping by hand and re-implementing the app's wording. `row` is the same
+      # thing one line high, for when several pins share an address.
+      popup: render("maps/pin_popup", point: point).to_s,
+      row: render("maps/pin_row", point: point).to_s,
       directions: marker_directions(point.lat, point.lng) }
   end
 
@@ -140,10 +146,82 @@ module MapsHelper
 
   # An activity keeps whatever emoji its author gave it; the other kinds have one
   # each, since there is nothing to personalise.
+  # A place shows the emoji it was given, exactly as its card does, falling back
+  # to the same flag Event#display_emoji uses. MAP_KINDS' own place emoji is a
+  # *white* flag, which is legible on a coloured pin and invisible on the popup's
+  # pale tile — one default, and it belongs to the model.
   def map_point_emoji(point, kind)
-    return point.subject.display_emoji if point.kind == :activity
+    return point.subject.display_emoji if [ :activity, :place ].include?(point.kind)
 
     kind[:emoji]
+  end
+
+  # An activity's own schedule line, which already knows about all-day, open
+  # ends and durations — one path, so the popup cannot disagree with the sheet.
+  # A time nobody set says so: a blank line reads as a rendering fault.
+  def activity_pin_when(event, short: false)
+    line = event_schedule(event)
+    return "#{event.starts_at.to_date.strftime('%b %-d')} · time not set" if line.blank?
+    return line unless short
+
+    line.split(" · ").first
+  end
+
+  def pin_day_span(point, short: false)
+    first = point.from.to_date
+    last = point.to.to_date
+    span = first == last ? first.strftime("%b %-d") : "#{first.strftime('%b %-d')} – #{last.strftime('%b %-d')}"
+    return span if short
+
+    "#{span} · #{pluralize((last - first).to_i + 1, 'day')}"
+  end
+
+  def pin_leg_when(point)
+    plan = point.subject
+    leg = point.kind == :arrival ? :arrival : :departure
+    on = plan.public_send(:"#{leg}_on")
+    at = plan.public_send(:"#{leg}_time")
+    return "#{on.strftime('%b %-d')}, #{at.strftime('%H:%M')}" if at.present?
+
+    "#{on.strftime('%b %-d')} · time not set"
+  end
+
+  def pin_place_facts(place)
+    activities = place.children.count { |child| child.confirmed? }
+    return [] if activities.zero?
+
+    [ { text: pluralize(activities, "activity") } ]
+  end
+
+  def pin_activity_facts(event)
+    facts = []
+    cost = event.cost_lines_total
+    facts << { text: money(cost), strong: true } if cost.positive?
+    Event::REACTIONS.each_key do |key|
+      count = event.reactions.count { |r| r.reaction == key.to_s }
+      next if count.zero?
+
+      facts << { text: "#{Event.reaction_meta(key)[:emoji]} #{count}" }
+    end
+    facts
+  end
+
+  def pin_stay_facts(stay)
+    total = stay.total_cost
+    return [] if total.blank? || total.zero?
+
+    [ { text: "#{money(total)} total", strong: true } ]
+  end
+
+  # Whose leg it is, and how they travel. The person comes first: a pin at an
+  # airport is only meaningful once you know who is standing in it.
+  def pin_travel_facts(point)
+    plan = point.subject
+    leg = point.kind == :arrival ? :arrival : :departure
+    facts = [ { text: plan.user.display_name, avatar: plan.user } ]
+    chip = travel_mode_chip(plan, leg)
+    facts << { text: chip[:text], strong: true } if chip
+    facts
   end
 
   def map_point_url(point)
@@ -151,6 +229,58 @@ module MapsHelper
     when :place, :activity then event_path(point.subject)
     when :stay then stay_path(point.subject)
     else travel_plan_path(point.subject)
+    end
+  end
+
+  # What the popup calls this pin. For everything but travel it is the thing's
+  # own name; a leg is titled by *where* it lands or leaves from, because that is
+  # what the pin is stuck in — whose leg it is arrives in the facts row, where
+  # the avatar can carry it. Falls back to the list's wording ("Bob arrives")
+  # when no place was given.
+  def pin_title(point)
+    return point.name unless [ :arrival, :departure ].include?(point.kind)
+
+    leg = point.kind == :arrival ? :arrival : :departure
+    point.subject.public_send(:"#{leg}_place").presence || point.name
+  end
+
+  # The kind, and the context that makes it make sense: an activity says which
+  # place it sits in, a travel leg says which direction it is. Always beside the
+  # colour, never replaced by it.
+  def pin_kind_label(point)
+    case point.kind
+    when :activity
+      parent = point.subject.parent
+      parent ? "Activity · in #{parent.name}" : "Activity"
+    when :arrival then "Travel · arrival"
+    when :departure then "Travel · departure"
+    else point.kind.to_s.capitalize
+    end
+  end
+
+  # "When", in the terms the kind is measured in — days for a place, hours for an
+  # activity, nights for a stay, a moment for a leg. Always present: a thing with
+  # no time still says so, because a missing line reads as a rendering fault.
+  def pin_when(point, short: false)
+    subject = point.subject
+    case point.kind
+    when :place then pin_day_span(point, short: short)
+    when :stay then "#{pin_day_span(point, short: true)} · #{pluralize(subject.nights, 'night')}"
+    when :activity then activity_pin_when(subject, short: short)
+    else pin_leg_when(point)
+    end
+  end
+
+  # The facts row: whatever this kind happens to know. Empty is normal — most
+  # things have no cost, no reactions and no photo — and an empty row is not
+  # rendered rather than rendered blank.
+  def pin_facts(point)
+    subject = point.subject
+    case point.kind
+    when :place then pin_place_facts(subject)
+    when :activity then pin_activity_facts(subject)
+    when :stay then pin_stay_facts(subject)
+    else pin_travel_facts(point)
     end
   end
 

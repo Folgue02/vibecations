@@ -1,0 +1,50 @@
+<%# The popup a pin opens. One shell for all four kinds, filled from five slots:
+    a kind tile, a kind word, a name, a "when" line that is always present, a
+    facts row that collapses to nothing when there is nothing, and two controls.
+
+    The kind's colour is reinforcement, never the message — the word is always
+    there beside it, because a bar of colour means nothing to someone who can't
+    tell green from amber. Local: point (a TripHome::MapPoint). %>
+<% kind = MapsHelper::MAP_KINDS.fetch(point.kind) %>
+<% subject = point.subject %>
+<div class="pin" style="--pin: <%= kind[:color] %>">
+  <% if point.kind == :stay && subject.cover_photo.attached? %>
+    <%= image_tag subject.cover_photo, class: "pin-photo", alt: "" %>
+  <% end %>
+
+  <div class="pin-body">
+    <div class="pin-head">
+      <span class="pin-tile" aria-hidden="true"><%= map_point_emoji(point, kind) %></span>
+      <span class="min-w-0 flex-1">
+        <span class="pin-kind"><%= pin_kind_label(point) %></span>
+        <span class="pin-name"><%= pin_title(point) %></span>
+      </span>
+    </div>
+
+    <p class="pin-when"><%= pin_when(point) %></p>
+
+    <% facts = pin_facts(point) %>
+    <% if facts.any? %>
+      <div class="pin-facts">
+        <% facts.each do |fact| %>
+          <span class="pin-fact<%= " is-strong" if fact[:strong] %>">
+            <% if fact[:avatar] %><%= user_avatar(fact[:avatar], classes: "h-5 w-5 text-[9px] rounded-md") %><% end %>
+            <%= fact[:text] %>
+          </span>
+        <% end %>
+      </div>
+    <% end %>
+
+    <div class="pin-actions">
+      <%# A sheet, not a dropdown: three destinations with names and icons need
+          more room than a 300px bubble, and the fold-out was a menu pretending
+          to be one. %>
+      <%= link_to "Directions",
+            vacation_directions_path(point.subject.vacation, lat: point.lat, lng: point.lng,
+                                     label: pin_title(point)),
+            class: "pin-btn", data: { turbo_frame: "modal" } %>
+      <%= link_to "Details", map_point_url(point), class: "pin-btn is-primary",
+            data: { turbo_frame: "modal" } %>
+    </div>
+  </div>
+</div>

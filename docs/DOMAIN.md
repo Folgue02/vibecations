@@ -912,6 +912,25 @@ still POST/DELETE to `/friendships`; only navigation moved.
   but a permanent bar across the map is not, and one tap brings it back.
   Leaflet's own "Leaflet" prefix is dropped: BSD-2 asks for credit as a courtesy,
   not as a condition.
+- **A pin's popup is one shell for all four kinds** (`maps/_pin_popup`): a kind
+  tile (emoji on a square tinted with the kind's colour), the **kind word** — the
+  colour is reinforcement, never the message — a name of up to two lines, a
+  **"when" line that is always present** (a time nobody set says "time not set",
+  because a blank line reads as a fault), a facts row that isn't rendered when
+  there is nothing (most things have no cost, no reactions, no photo), and two
+  controls: **Directions**, which opens a *sheet* ("Directions to X") with the
+  three apps on three named buttons — a 300px bubble is too small to choose in —
+  and **Details**.
+  - Facts by kind: a place counts its activities; an activity shows cost and
+    reactions and says which place it is in; a stay shows nights, price and its
+    photo if it has one; a leg names **whose it is** first, then the mode and
+    service number — a pin at an airport means nothing until you know who is
+    standing in it. A leg is titled by its *place*, not "Bob arrives".
+  - **Several things at one address are listed, not picked between**: the bubble
+    becomes a count and one row each.
+  - The popup is rendered **server-side** and shipped in the marker payload —
+    it is a card with four shapes, a menu and a photo, and building that in the
+    browser means escaping by hand and re-implementing the app's wording.
 - **A pin opens a sheet over the map, not a different tab.** Every marker's
   address is an overlay, and following one as a normal navigation lands on the
   trip page with *that* tab open — so tapping a place used to throw you out to

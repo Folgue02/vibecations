@@ -515,7 +515,7 @@ class TripMapTest < ApplicationSystemTestCase
         return JSON.stringify({
           clusters: discs.map(d => Number(d.textContent.trim())),
           pins: document.querySelectorAll(".map-canvas .map-pin").length,
-          stackRows: document.querySelectorAll(".map-canvas .leaflet-popup .map-stack-row").length
+          stackRows: document.querySelectorAll(".map-canvas .leaflet-popup .pin-row").length
         })
       })()
     JS
@@ -537,7 +537,7 @@ class TripMapTest < ApplicationSystemTestCase
     find(".map-canvas .map-cluster").click
 
     # Spidering identical coordinates would be theatre — they are the same point.
-    # Each row keeps its own link and directions.
+    # The bubble lists them instead: a count, then one row each.
     assert_selector ".map-canvas .leaflet-popup", wait: 5
     assert_equal 3, map_state["stackRows"]
     within(".map-canvas .leaflet-popup") do

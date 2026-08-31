@@ -1,0 +1,12 @@
+<%# One line of a stacked popup: several things share an address, and the popup
+    lists them rather than picking one. Local: point. %>
+<% kind = MapsHelper::MAP_KINDS.fetch(point.kind) %>
+<%= link_to map_point_url(point), class: "pin-row", data: { turbo_frame: "modal" },
+      style: "--pin: #{kind[:color]}" do %>
+  <span class="pin-tile is-small" aria-hidden="true"><%= map_point_emoji(point, kind) %></span>
+  <span class="min-w-0 flex-1">
+    <span class="pin-row-name"><%= pin_title(point) %></span>
+    <span class="pin-row-sub"><%= kind[:word].capitalize %> · <%= pin_when(point, short: true) %></span>
+  </span>
+  <span class="pin-row-go" aria-hidden="true">›</span>
+<% end %>

@@ -64,7 +64,20 @@ export default class extends Controller {
     this.markers = []
     for (const point of this.markersValue) {
       const marker = L.marker([point.lat, point.lng], { icon: this.buildIcon(point) })
-      if (point.label) marker.bindPopup(this.popupHtml(point))
+      // autoPanPadding, not z-index: the floating chrome sits over the map at a
+      // higher layer, and Leaflet's popup pane lives inside a transformed
+      // stacking context it cannot escape. So the map moves instead — the
+      // bubble is panned clear of the filter chips above and the day scrubber
+      // below rather than fighting them for the same pixels.
+      if (point.label) {
+        marker.bindPopup(this.popupHtml(point), {
+          autoPanPaddingTopLeft: L.point(16, this.chromeTop),
+          autoPanPaddingBottomRight: L.point(16, this.chromeBottom),
+          closeButton: true,
+          maxWidth: 300,
+          minWidth: 300
+        })
+      }
       // Its real place, kept because spidering moves a marker off it temporarily.
       marker.home = marker.getLatLng()
       this.latlngs.push([point.lat, point.lng])
@@ -345,6 +358,25 @@ export default class extends Controller {
   }
 
   #stackHtml(group) {
+    // Several things at one address: list them rather than pick one. Each row is
+    // server-rendered (point.row); only the shell is assembled here.
+    const points = group.map((i) => this.markersValue[i])
+    if (points.every((point) => point.row)) {
+      const bars = points.map((point) => `<span style="background:${point.color}"></span>`).join("")
+      return `<div class="pin is-stack">
+                <span class="pin-bar is-split">${bars}</span>
+                <div class="pin-body">
+                  <div class="pin-head">
+                    <span class="pin-tile is-count">${points.length}</span>
+                    <span class="min-w-0 flex-1">
+                      <span class="pin-kind">${points.length} things here</span>
+                    </span>
+                  </div>
+                  <div class="pin-rows">${points.map((point) => point.row).join("")}</div>
+                </div>
+              </div>`
+    }
+
     const rows = group.map((i) => `<div class="map-stack-row">${this.popupHtml(this.markersValue[i])}</div>`)
     return `<p class="caps-label mb-1">${group.length} at this address</p>${rows.join("")}`
   }
@@ -421,6 +453,19 @@ export default class extends Controller {
     })
   }
 
+  // How much of the map the floating chrome covers, measured rather than
+  // guessed: the scrubber's height changes with the month rail and the preset
+  // row, and any fixed number here is a bug waiting for the next thing we add.
+  get chromeTop() {
+    const chips = this.element.closest(".map-stage")?.querySelector(".map-types")
+    return chips ? Math.round(chips.getBoundingClientRect().height) + 24 : 24
+  }
+
+  get chromeBottom() {
+    const dock = this.element.closest(".map-stage")?.querySelector(".map-dock")
+    return dock ? Math.round(dock.getBoundingClientRect().height) + 24 : 24
+  }
+
   // Fold the credit behind an (i).
   //
   // The toggle is a *sibling* of Leaflet's attribution control, not a child:
@@ -453,6 +498,10 @@ export default class extends Controller {
   }
 
   popupHtml(point) {
+    // Server-rendered when the payload carries one (the Map tab). The little
+    // maps on event and stay cards still use the plain name + directions.
+    if (point.popup) return point.popup
+
     const name = this.escape(point.label)
     // data-turbo-frame="modal": these addresses are overlays, and following one
     // as a normal navigation lands on the *trip page* with that tab open — so

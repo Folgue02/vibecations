@@ -1053,7 +1053,7 @@ body { font-family: var(--font-body); }
      Miss one and its text stays page-coloured and vanishes into the pink. */
   [data-theme="sakura_night"] :is(
     .app-card, .app-card-accent, .app-surface, .trip-card, .home-card,
-    .menu-panel, .cov-pop, .map-float,
+    .menu-panel, .cov-pop, .map-float, .pin,
     .flash-notice, .flash-alert,
     .emoji-panel, .emoji-panel-head, .emoji-input, .emoji-search,
     .location-picker, .location-suggest, .location-pick,
@@ -1775,6 +1775,192 @@ input:checked + .vibe-chip {
   border-color: var(--accent);
   color: var(--on-accent);
 }
+
+/* Leaflet paints the bubble and its tail white with `color: #333` of its own.
+   Both have to be told otherwise, or a dark theme gets dark text on a dark card
+   and a white spike pointing at the pin. */
+.leaflet-popup-content-wrapper:has(.pin),
+.leaflet-popup-tip-container:has(~ * .pin) {
+  color: var(--text);
+}
+.leaflet-popup:has(.pin) .leaflet-popup-tip {
+  background-color: var(--bg-base);
+  background-image: linear-gradient(var(--surface), var(--surface));
+  box-shadow: none;
+}
+.leaflet-popup:has(.pin) .leaflet-popup-close-button { color: var(--muted) !important; }
+
+/* ---- Map pin popup ---------------------------------------------------------
+   One shell, four kinds. Every kind fills the same slots, so the colour is
+   reinforcement and the kind *word* is what actually says what this is — a bar
+   of colour means nothing to someone who can't tell green from amber.
+   --pin is set per popup from MAP_KINDS (theme-neutral by design: a Leaflet pin
+   cannot take a CSS variable, so the legend, the pins and this share hexes). */
+.leaflet-popup-content-wrapper:has(.pin) {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  /* Opaque: it sits on tiles, which are busy and coloured. */
+  background-color: var(--bg-base);
+  background-image: linear-gradient(var(--surface), var(--surface));
+}
+.leaflet-popup-content:has(.pin) {
+  margin: 0;
+  width: 300px !important;
+}
+.leaflet-popup-content .pin a { color: inherit; }
+
+.pin { color: var(--text); }
+/* Leaflet gives every <p> inside a popup `margin: 1.3em 0` — 17px of air above
+   and below the "when" line, which is why the card looked so empty. The layout
+   here is a flex column with its own gap. */
+.leaflet-popup-content .pin p { margin: 0; }
+.pin-photo {
+  display: block;
+  width: 100%;
+  height: 104px;
+  object-fit: cover;
+}
+
+.pin-body {
+  padding: 0.8rem 0.9rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  /* Tight: the head, the when line and the facts are one paragraph about one
+     thing, not three sections. Only the actions get real air. */
+  gap: 0.4rem;
+}
+.pin-actions { margin-top: 0.35rem; }
+.pin-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+/* The emoji on a tinted square of its kind's colour. */
+.pin-tile {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--pin) 45%, transparent);
+  background-color: color-mix(in srgb, var(--pin) 14%, transparent);
+  font-size: 1.15rem;
+}
+.pin-tile.is-small {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
+}
+.pin-tile.is-count {
+  border-color: var(--surface-border);
+  background-color: color-mix(in oklab, var(--text) 7%, transparent);
+  font-family: var(--font-display, inherit);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.pin-kind {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--pin) 72%, var(--text));
+}
+.pin-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 0.15rem;
+  font-family: var(--font-display, inherit);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.pin-when {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text);
+}
+/* Collapses to nothing when there is nothing — most things have no cost, no
+   reactions and no photo, and an empty row reads as something missing. */
+.pin-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.pin-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.75rem;
+  padding: 0 0.55rem;
+  border-radius: 0.55rem;
+  background-color: color-mix(in oklab, var(--text) 6%, transparent);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.pin-fact.is-strong {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.pin-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.pin-btn {
+  flex: 1;
+  min-width: 0;
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.75rem;
+  background-color: color-mix(in oklab, var(--text) 7%, transparent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.pin-btn::-webkit-details-marker { display: none; }
+.pin-btn.is-primary {
+  background-color: var(--accent);
+  color: var(--on-accent) !important;
+}
+.pin-rows {
+  border: 1px solid var(--surface-border);
+  border-radius: 0.9rem;
+  overflow: hidden;
+}
+.pin-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.6rem;
+}
+.pin-row + .pin-row { border-top: 1px solid var(--surface-border); }
+.pin-row:hover { background-color: color-mix(in oklab, var(--text) 5%, transparent); }
+.pin-row-name {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pin-row-sub {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.pin-row-go { flex: none; color: var(--muted); font-weight: 700; }
 
 /* Map credits, folded behind an (i). The credit itself is required — OSM's data
    is ODbL and MapTiler's terms ask for theirs — but a permanent bar across the

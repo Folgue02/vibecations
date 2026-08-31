@@ -310,6 +310,21 @@ it toggle a class on the control instead. And call
 container, so a plain `stopPropagation` still lets the map's own click fire and
 undo what the tap just did.
 
+**Leaflet styles the inside of its popups.** `.leaflet-popup-content p` gets
+`margin: 1.3em 0`, and the wrapper and tail are painted white with `color: #333`
+— so on a dark theme you get dark text on a dark card, a white spike pointing at
+the pin, and 34px of air around any paragraph. All three have to be undone
+explicitly; none of them come from the app's own CSS, which is why they read as
+inexplicable spacing and contrast bugs. The popup is also a **surface**, so it
+belongs in `sakura_night`'s on-surface selector list.
+
+**A Leaflet popup cannot be raised above the map's floating chrome.** The popup
+pane lives inside `.leaflet-map-pane`, which is `transform`ed and therefore its
+own stacking context — no `z-index` escapes it. Move the *map* instead:
+`autoPanPaddingTopLeft` / `autoPanPaddingBottomRight` on `bindPopup`, measured
+from the chrome's real height rather than guessed (the day scrubber grows with
+its month rail).
+
 While debugging any of this, **scope your selectors to the map you mean**. The
 trip page carries a second Leaflet map inside every located event's card, so
 `document.querySelector(".leaflet-…")` finds the wrong one and the measurements

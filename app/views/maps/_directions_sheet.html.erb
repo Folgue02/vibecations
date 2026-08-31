@@ -1,0 +1,14 @@
+<%# Three apps, three buttons, named — the popup's dropdown was a menu pretending
+    to be one, inside a bubble too small to read it in. Locals: lat, lng. %>
+<% urls = directions_urls(lat, lng) %>
+<div class="space-y-2">
+  <% MapsHelper::DIRECTIONS_APPS.each do |app| %>
+    <%= link_to urls[app[:key]], target: "_blank", rel: "noopener",
+          class: "btn btn-muted w-full justify-start gap-3" do %>
+      <%= content_tag :svg, app[:path].html_safe, class: "h-4 w-4 shrink-0", viewBox: app[:box],
+            fill: "currentColor", xmlns: "http://www.w3.org/2000/svg", "aria-hidden": "true" %>
+      <span class="flex-1 text-left">Open in <%= app[:name] %></span>
+      <span aria-hidden="true" class="text-app-muted">↗</span>
+    <% end %>
+  <% end %>
+</div>

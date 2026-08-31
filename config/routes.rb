@@ -99,6 +99,10 @@ Rails.application.routes.draw do
     end
     # The budget target and your pledge are both edited in an overlay over the
     # Finances panel (see TripPage#render_overlay).
+    # Directions to a point, as an overlay: three apps named on three buttons,
+    # which a popup is too small to hold and a dropdown inside a Leaflet bubble
+    # was pretending to be.
+    get "directions" => "directions#show", as: :directions
     resource :budget, only: [ :edit, :update ]
     # The trip's own cost lines — money with nothing on the itinerary to hang
     # off. Shallow, because a line is a record of its own once it exists.

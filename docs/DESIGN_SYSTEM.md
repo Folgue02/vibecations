@@ -424,6 +424,10 @@ Two things to know before touching it:
   controls dark — a `<select>` or date picker on a pale petal came out charcoal
   until each surface said otherwise for itself.
 
+The **map pin popup** (`.pin`) is a surface too — it is in that list, and it
+sets `color: var(--text)` itself so it reads the re-declared value rather than
+inheriting the page's.
+
 **Nested surfaces need the page value back.** A `<dialog>` is painted with
 `--bg-base`, but it is *rendered inside* whatever card owns it, so it inherits
 that card's dark petal text and disappears against its own dark background. The
