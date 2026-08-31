@@ -13,13 +13,19 @@
           <span class="hidden sm:inline">Vacations</span>
           <% if vacations_count.positive? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= vacations_count %></span><% end %>
         <% end %>
-        <%# One People entry, not two: the ✉ icon used to open this same page, so
-            it carried the unread count here rather than duplicating the door. %>
-        <%= link_to people_path, class: "link-nav inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold hover:text-[color:var(--text)]", title: "People" do %>
-          <%= icon(:users, classes: "h-5 w-5 sm:hidden") %>
-          <span class="hidden sm:inline">People</span>
+        <%# Chats and Friends are separate screens; crossing between them is this
+            row, so neither page needs an in-page segment doing the same job. The
+            unread count rides on Chats — the only one of the two that can be
+            waiting on you. %>
+        <%= link_to chats_path, class: "link-nav inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold hover:text-[color:var(--text)]", title: "Chats" do %>
+          <%= icon(:chat, classes: "h-5 w-5 sm:hidden") %>
+          <span class="hidden sm:inline">Chats</span>
           <% dm_unread = current_user.unread_direct_count %>
           <% if dm_unread.positive? %><span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= dm_unread %></span><% end %>
+        <% end %>
+        <%= link_to friends_path, class: "link-nav inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold hover:text-[color:var(--text)]", title: "Friends" do %>
+          <%= icon(:users, classes: "h-5 w-5 sm:hidden") %>
+          <span class="hidden sm:inline">Friends</span>
         <% end %>
       </div>
 

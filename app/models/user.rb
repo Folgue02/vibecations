@@ -171,6 +171,27 @@ class User < ApplicationRecord
     vacations.ids | joined_vacations.ids
   end
 
+  # People on your trips who are not your friends. They can message you and you
+  # them (see #can_dm_with?), so the "new conversation" picker has to offer them
+  # — a trip companion you never added is exactly who you need to reach about
+  # the trip. Returned with the trip that connects you, because their name alone
+  # doesn't say why they are on the list.
+  def trip_companions
+    trip_ids = participating_vacation_ids
+    return {} if trip_ids.empty?
+
+    friend_ids = friends.ids
+    companions = {}
+    Vacation.where(id: trip_ids).includes(:author, accepted_memberships: :user).find_each do |vacation|
+      ([ vacation.author ] + vacation.accepted_memberships.map(&:user)).compact.uniq.each do |person|
+        next if person.id == id || friend_ids.include?(person.id)
+
+        companions[person] ||= vacation
+      end
+    end
+    companions
+  end
+
   # ---- Profile ------------------------------------------------------------
 
   # Labelled vibe tags this user has selected, in catalog order.

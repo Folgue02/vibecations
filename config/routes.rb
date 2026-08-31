@@ -45,17 +45,18 @@ Rails.application.routes.draw do
   # the same place. See SettingsController#update_tips.
   patch "settings/tips", to: "settings#update_tips", as: :tips_settings
 
-  # People: conversations and the address book on one page. Friends and Messages
-  # were two half-empty screens with no way to start a chat from the one that
-  # listed chats.
-  get "people" => "people#index", as: :people
-  # The old addresses still work — they were bookmarked, and one of them is in
-  # the "Friend code" line people paste to each other.
-  get "friendships", to: redirect("/people")
-  get "conversations", to: redirect("/people")
+  # Chats and Friends are separate screens: "who am I talking to" and "who do I
+  # know" turned out to be different questions, and one merged list answered
+  # both badly. They cross at the top bar, and at a friend row's Message action.
+  get "chats" => "chats#index", as: :chats
+  get "chats/new" => "chats#new", as: :new_chat
+  get "friends" => "friends#index", as: :friends
+  # Old addresses stay working — bookmarks, and the merged page that briefly
+  # replaced both.
+  get "people", to: redirect("/chats")
+  get "friendships", to: redirect("/friends")
+  get "conversations", to: redirect("/chats")
 
-  # `new` is the "＋ Add" sheet: the code form and your own code, which used
-  # to be two cards filling the first screen of a page about people.
   resources :friendships, only: [ :new, :create, :destroy ] do
     member do
       patch :accept

@@ -821,42 +821,43 @@ door into Events.
     Icons (CC0), Apple Maps a neutral map glyph.
   Free-typed places with no coordinates show neither.
 
-## People & Inbox
+## Chats, Friends & Inbox
 
-- **People** (`/people`) is **one list of everyone you can talk to** — friends,
-  plus anyone you have a direct conversation with (a trip companion you never
-  added can still message you). Friends and Messages used to be two pages; then
-  briefly two *groups* on one page, which put anyone you had messaged in both.
-  A friend and a chat with that friend are the same person, so they are one row:
-  **tapping anyone starts talking to them.**
-- A row says whatever is known: the **last message and an unread dot** if you've
-  been talking, their **friend code** if you haven't. Ordering is one rule —
-  people you're talking to first, most recent first, then everyone else by name —
-  so a row never moves for a reason the reader can't see.
-- Other actions (profile, and remove-friend where there *is* a friendship) live
-  behind a **⋯ menu**, so a row is one tap target rather than three.
-- The **friend code** is a footer row, and the whole screen only when you have
-  nobody — it matters twice, when you join and when someone asks, and it used to
-  cost the entire first screen. Adding someone is the **＋ Add** sheet.
-- **Inbox** (`/inbox`) is everything waiting for an answer: **trip invitations,
-  friend requests and mentions as labelled groups in one scroll**, no tabs. A
-  group with nothing in it isn't rendered, so you never open an empty room.
-  Opening the Inbox marks mentions read.
-- People carries **one line** naming everything waiting, linking to the Inbox —
-  which is what let the top bar drop from three counters to two. There is **one
-  People entry** in the top bar, carrying the unread-message count; a separate
-  messages icon opened the same page.
-- A **search box appears once there are more than five people** (client-side, on
-  the list already rendered). It matches names and friend codes, never message
-  previews — a preview is not a name, and matching it makes the filter feel
-  random.
-- The friend-code card is **sticky to the bottom**: it answers a question asked
-  while you're looking at something else, and a footer under a long list is a
-  footer nobody reaches. The button says **Copy**, because pasting a code into a
-  message is what people do with it.
-- Old addresses redirect: `/friendships` and `/conversations` → `/people`,
-  `/notifications` → `/inbox`. Friend *mutations* still POST/DELETE to
-  `/friendships`; only navigation moved.
+Three screens, each answering one question. Chats and Friends were briefly merged
+into one page called People; the merge answered "who am I talking to" and "who do
+I know" with the same rows, and they turned out to be different questions.
+
+**Chats** (`/chats`) — direct conversations, and nothing else. No roster.
+- Starting one is the **＋ New** picker (`/chats/new`), which lists **friends**
+  and **people on your trips** separately. That picker is why the split is safe:
+  the original Messages page listed conversations with no way to begin one.
+- A conversation with someone you have **not** added says so on the row, with the
+  trip that connects you — a name you don't recognise is a name you don't trust.
+  (You may message friends *and* trip companions — `User#can_dm_with?`.)
+- Search covers names, codes **and message text**: you look for a conversation by
+  what was said in it as often as by who said it.
+
+**Friends** (`/friends`) — the roster, adding by code, and requests in flight.
+- **One card** for codes: theirs in, yours out. It is the whole screen when you
+  have nobody, and folds to a compact row once the roster passes five.
+- **Waiting** holds both directions: received requests are answerable there, sent
+  ones are informational — leaving them off the page made people ask twice.
+- A row says **"never messaged"** when you haven't, which is the useful thing to
+  know about a name here. Message / profile / remove sit behind a **⋯ menu**, and
+  Message is the one crossing back to Chats.
+- Search matches names and codes, once the roster passes five.
+
+**Inbox** (`/inbox`) — everything waiting for an answer: trip invitations, friend
+requests and mentions, as labelled groups in one scroll, no tabs. A group with
+nothing in it isn't rendered. Opening the Inbox marks mentions read.
+
+The top bar carries **Vacations · Chats · Friends** and the Inbox bell — two
+counters: unread messages on Chats, and everything waiting on the bell. Crossing
+between Chats and Friends is that row, so neither page repeats it in-page.
+
+Old addresses redirect: `/people` and `/conversations` → `/chats`,
+`/friendships` → `/friends`, `/notifications` → `/inbox`. Friend *mutations*
+still POST/DELETE to `/friendships`; only navigation moved.
 
 ## Push notifications
 

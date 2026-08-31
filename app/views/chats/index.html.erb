@@ -1,0 +1,60 @@
+<% content_for :title, "Chats" %>
+
+<%# Conversations and nothing else. The roster lives on Friends — this page
+    answers "who am I talking to", which turned out to be a different question
+    from "who do I know". %>
+<div class="people-page" data-controller="list-filter">
+  <div class="people-head">
+    <h1 class="font-display text-3xl font-extrabold tracking-tight">Chats</h1>
+    <% if @chats.any? %>
+      <%= link_to new_chat_path, class: "btn btn-primary btn-sm", data: { turbo_frame: "modal" } do %>
+        <%= icon(:plus, classes: "h-4 w-4") %> New
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if @chats.empty? %>
+    <%# The flaw this split had to avoid: the old Messages page listed
+        conversations with no way to begin one. %>
+    <div class="app-card p-6 space-y-4 text-center">
+      <div>
+        <h2 class="font-display text-lg font-bold">No conversations yet</h2>
+        <p class="text-sm text-app-muted mt-1 max-w-prose mx-auto">
+          You can message anyone you've added as a friend, and anyone on a trip with you —
+          no adding needed.
+        </p>
+      </div>
+      <%= link_to new_chat_path, class: "btn btn-primary", data: { turbo_frame: "modal" } do %>
+        <%= icon(:plus, classes: "h-4 w-4") %> New conversation
+      <% end %>
+      <p class="text-xs text-app-muted">
+        Nobody to message yet?
+        <%= link_to "Add a friend by their 5-digit code", friends_path, class: "link-accent" %>.
+      </p>
+    </div>
+  <% else %>
+    <%# Search covers message text as well as names here: you look for a
+        conversation by what was said in it at least as often as by who said it. %>
+    <% if @chats.size > 4 %>
+      <div class="people-search">
+        <%= icon(:search, classes: "h-4 w-4 shrink-0 text-app-muted") %>
+        <%= search_field_tag :q, nil, placeholder: "Search conversations", autocomplete: "off",
+              class: "people-search-input", aria: { label: "Search conversations" },
+              data: { "list-filter-target": "query", action: "input->list-filter#filter" } %>
+      </div>
+    <% end %>
+
+    <ul class="app-card app-divide overflow-hidden">
+      <% @chats.each { |chat| %><%= render "chats/row", chat: chat %><% } %>
+    </ul>
+    <p class="app-card p-4 text-sm text-app-muted" data-list-filter-target="empty" hidden>
+      No conversation matches that.
+    </p>
+
+    <p class="text-xs text-app-muted text-center">
+      That's every conversation you have.
+      <%= link_to "＋ New", new_chat_path, class: "link-accent", data: { turbo_frame: "modal" } %>
+      to start another with a friend or a trip companion.
+    </p>
+  <% end %>
+</div>

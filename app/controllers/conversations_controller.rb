@@ -45,7 +45,7 @@ class ConversationsController < ApplicationController
     other = User.find(params[:with_user_id])
 
     unless current_user.can_dm_with?(other)
-      return redirect_back fallback_location: people_path,
+      return redirect_back fallback_location: friends_path,
                            alert: "You can only message friends or people you share a trip with."
     end
 

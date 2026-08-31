@@ -1,0 +1,42 @@
+<%# Who you can message: friends, and people on your trips. The second group is
+    the reason this sheet exists rather than a link to Friends — a trip companion
+    you never added is exactly who you need to reach about the trip, and they are
+    not on the roster. %>
+<div data-controller="list-filter" class="space-y-3">
+  <div class="people-search">
+    <%= icon(:search, classes: "h-4 w-4 shrink-0 text-app-muted") %>
+    <%= search_field_tag :q, nil, placeholder: "Search name or code", autocomplete: "off",
+          class: "people-search-input", aria: { label: "Search name or code" },
+          data: { "list-filter-target": "query", action: "input->list-filter#filter" } %>
+  </div>
+
+  <% if @friends.any? %>
+    <p class="caps-label">Friends <span class="text-app-muted">· <%= @friends.size %></span></p>
+    <ul class="app-card app-divide overflow-hidden">
+      <% @friends.each do |friend| %>
+        <%= render "chats/picker_row", user: friend, note: friend_code_tag(friend) %>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if @companions.any? %>
+    <p class="caps-label">
+      On your trips <span class="text-app-muted">· not friends</span>
+    </p>
+    <ul class="app-card app-divide overflow-hidden">
+      <% @companions.each do |person, vacation| %>
+        <%= render "chats/picker_row", user: person, note: vacation.name %>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if @friends.empty? && @companions.empty? %>
+    <p class="app-card p-4 text-sm text-app-muted">
+      Nobody to message yet. <%= link_to "Add a friend by their code", friends_path, class: "link-accent" %>.
+    </p>
+  <% end %>
+
+  <p class="app-card p-4 text-sm text-app-muted" data-list-filter-target="empty" hidden>
+    Nobody by that name.
+  </p>
+</div>

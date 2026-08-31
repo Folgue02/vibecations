@@ -1,0 +1,28 @@
+<%# One conversation. A person you are not friends with is labelled with the trip
+    that connects you — a name you don't recognise is a name you don't trust.
+    Local: chat (a ChatList::Chat). %>
+<li data-list-filter-target="item"
+    data-name="<%= "#{chat.other.display_name} #{chat.other.friend_code} #{chat.last_message&.plain_body}" %>">
+  <%= link_to conversation_path(chat.conversation), class: "person-row#{' is-unread' if chat.unread?}" do %>
+    <%= user_avatar(chat.other, classes: "person-avatar") %>
+    <span class="person-body">
+      <span class="person-line">
+        <span class="person-name"><%= chat.other.display_name %></span>
+        <span class="person-when"><%= people_time(chat.last_message&.created_at) %></span>
+      </span>
+      <% if chat.stranger? %>
+        <span class="chat-stranger">Not a friend · <%= chat.shared_trip.name %></span>
+      <% end %>
+      <span class="person-sub">
+        <% if chat.last_message %>
+          <% if chat.last_message.user_id == current_user.id %>You: <% end %><%= chat.last_message.plain_body %>
+        <% else %>
+          No messages yet
+        <% end %>
+      </span>
+    </span>
+    <% if chat.unread? %>
+      <span class="person-dot" aria-label="<%= pluralize(chat.unread, "unread message") %>"></span>
+    <% end %>
+  <% end %>
+</li>

@@ -1131,6 +1131,10 @@ body { font-family: var(--font-body); }
   .person-row-wrap:first-child .person-row { border-top-left-radius: 1.15rem; }
   .person-row-wrap:last-child .person-row { border-bottom-left-radius: 1.15rem; }
   .person-row {
+    /* width, not just flex: a row is sometimes the only child of a plain <li>
+       (the new-conversation picker) rather than of a flex wrapper, and a
+       shrink-to-fit button lets long names push past the card's edge. */
+    width: 100%;
     flex: 1;
     min-width: 0;
     display: flex;
@@ -1177,6 +1181,10 @@ body { font-family: var(--font-body); }
     flex-shrink: 0;
     font-size: 0.72rem;
     color: var(--muted);
+  }
+  /* The name truncates whether or not it sits in a .person-line. */
+  .person-body > .person-name {
+    width: 100%;
   }
   .person-sub {
     font-size: 0.82rem;
@@ -1238,6 +1246,15 @@ body { font-family: var(--font-body); }
   /* Pinned to the bottom of the viewport: the code is the answer to a question
      asked while you are looking at something else, and a footer you have to
      scroll a long list to reach is a footer nobody reaches. */
+  /* A conversation with someone you have not added: the trip that connects you,
+     said on the row. A name you don't recognise is a name you don't trust. */
+  .chat-stranger {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
   .people-code.is-sticky {
     position: sticky;
     bottom: 0.75rem;
@@ -1249,6 +1266,23 @@ body { font-family: var(--font-body); }
     background-image: linear-gradient(var(--surface), var(--surface));
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   }
+  /* The browser's default disclosure triangle is the wrong shape for this app;
+     the summary carries a + instead. */
+  .friend-add > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .friend-add > summary::-webkit-details-marker { display: none; }
+  .friend-add > summary::before {
+    content: "+";
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .friend-add[open] > summary::before { content: "–"; }
+
   .people-search {
     display: flex;
     align-items: center;

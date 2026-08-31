@@ -1,0 +1,8 @@
+<%# Copy first — pasting a code into a message is what people do with it. Share
+    is offered beside it where the OS has a sheet. %>
+<span class="flex items-center gap-2 shrink-0" data-controller="share"
+      data-share-text-value="<%= current_user.friend_code %>">
+  <button type="button" class="btn btn-muted btn-sm" data-action="share#copy">Copy</button>
+  <button type="button" class="btn btn-muted btn-sm" data-share-target="share" hidden
+          data-action="share#share">Share</button>
+</span>

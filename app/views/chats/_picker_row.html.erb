@@ -1,0 +1,16 @@
+<%# One person you could talk to. Locals: user, note. %>
+<li data-list-filter-target="item" data-name="<%= "#{user.display_name} #{user.friend_code}" %>">
+  <%# turbo_frame: "_top" — this sheet lives in the modal frame, and opening a
+      conversation is a whole-page navigation, not something to render inside a
+      dialog that is about to close. %>
+  <%= button_to direct_conversations_path, params: { with_user_id: user.id },
+        class: "person-row", form_class: "contents",
+        form: { data: { turbo_frame: "_top" } } do %>
+    <%= user_avatar(user, classes: "person-avatar") %>
+    <span class="person-body">
+      <span class="person-name"><%= user.display_name %></span>
+      <span class="person-sub"><%= note %></span>
+    </span>
+    <%= icon(:chevron, classes: "h-4 w-4 shrink-0 text-app-muted") %>
+  <% end %>
+</li>

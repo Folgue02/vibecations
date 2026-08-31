@@ -1,0 +1,35 @@
+<%# One friend. The row opens their profile; messaging and removing are in the
+    ⋯ menu, so a row is one tap target. "Never messaged" is the useful thing to
+    know about a name on this page. Locals: friend, talked_to. %>
+<li class="person-row-wrap" data-controller="menu"
+    data-list-filter-target="item" data-name="<%= "#{friend.display_name} #{friend.friend_code}" %>">
+  <%= link_to user_path(friend.friend_code), class: "person-row" do %>
+    <%= user_avatar(friend, classes: "person-avatar") %>
+    <span class="person-body">
+      <span class="person-name"><%= friend.display_name %></span>
+      <span class="person-sub">
+        <%= friend_code_tag(friend) %><% unless talked_to %> · never messaged<% end %>
+      </span>
+    </span>
+  <% end %>
+
+  <button type="button" class="person-more" data-action="menu#toggle"
+          aria-haspopup="true" aria-label="More for <%= friend.display_name %>">
+    <%= icon(:dots, classes: "h-5 w-5") %>
+  </button>
+
+  <div data-menu-target="panel" hidden class="person-menu menu-panel">
+    <%= button_to direct_conversations_path, params: { with_user_id: friend.id },
+          class: "person-menu-item" do %>
+      <%= icon(:chat, classes: "h-4 w-4") %> Message
+    <% end %>
+    <%= link_to user_path(friend.friend_code), class: "person-menu-item" do %>
+      <%= icon(:user, classes: "h-4 w-4") %> View profile
+    <% end %>
+    <%= button_to friendship_path(current_user.friendship_with(friend)), method: :delete,
+          class: "person-menu-item is-danger",
+          form: { data: { turbo_confirm: "Remove #{friend.display_name} from your friends?" } } do %>
+      <%= icon(:trash, classes: "h-4 w-4") %> Remove friend
+    <% end %>
+  </div>
+</li>
