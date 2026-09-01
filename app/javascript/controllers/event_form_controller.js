@@ -31,18 +31,14 @@ export default class extends Controller {
     this.applyBounds()
   }
 
-  // The active date window: the chosen place's range, else the whole trip.
+  // The active window: the chosen place's, else the whole trip's. The place
+  // selector keeps its chosen row's bounds on the hidden input it writes to (see
+  // place_select_controller), so this reads one element and doesn't care how the
+  // choice was made.
   bounds() {
-    if (this.hasParentTarget && this.parentTarget.value) {
-      const option = this.parentTarget.selectedOptions[0]
-      if (option && option.dataset.start) {
-        return {
-          start: option.dataset.start,
-          end: option.dataset.end || "",
-          startTime: option.dataset.startTime || "",
-          endTime: option.dataset.endTime || ""
-        }
-      }
+    if (this.hasParentTarget && this.parentTarget.value && this.parentTarget.dataset.start) {
+      const { start, end, startTime, endTime } = this.parentTarget.dataset
+      return { start: start, end: end || "", startTime: startTime || "", endTime: endTime || "" }
     }
     return { start: this.vacationStartValue, end: this.vacationEndValue }
   }

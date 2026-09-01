@@ -231,6 +231,11 @@ included).
   which holds the **`ICONS` map** (add icons there, never inline `<svg>` in a view).
 - `app/javascript/controllers/` — Stimulus, auto-registered by
   `eagerLoadControllersFrom`. Just add `name_controller.js`; no registration step.
+- Two controllers cooperate on the **activity form**: `place_select` owns the
+  "Part of a place" listbox and writes both the id and the chosen place's
+  scheduling window onto one hidden input; `event_form` reads that input to clamp
+  the activity's date and time. They talk through a `place-select:change` event on
+  the input, so neither knows the other's markup.
 
 ## Tests
 

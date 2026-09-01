@@ -2713,6 +2713,151 @@ input:checked + .vibe-chip {
       color-mix(in oklab, var(--accent) 12%, transparent));
   }
 
+  /* ---- "Part of a place" listbox --------------------------------------
+     The field and its list are one continuous shape: open, the field's bottom
+     corners square off and its bottom border fades, and the list carries on from
+     that edge in the same stroke and the same width — so it reads as the field
+     unfolding rather than a card floating over it. It overlays the fields below
+     (absolute, so nothing in the form moves) and lives in the sheet's own
+     stacking context, never a second overlay. */
+  .place-select { padding: 0.85rem 0.7rem 0.7rem 0.9rem; }
+  .place-select.is-open {
+    border-color: var(--accent);
+    border-bottom-color: color-mix(in oklab, var(--accent) 25%, transparent);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 16%, transparent);
+  }
+  .place-select.is-open .float-label { color: var(--accent); }
+  .place-select.is-disabled { background: color-mix(in oklab, var(--text) 3%, var(--field)); }
+
+  .place-select-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .place-select-btn:disabled { cursor: default; color: var(--muted); }
+  .place-select-btn:focus-visible { outline: none; }
+  .place-select:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent);
+  }
+
+  .place-select-tile {
+    flex: none;
+    display: grid;
+    place-items: center;
+    height: 2.2rem;
+    width: 2.2rem;
+    border-radius: 0.7rem;
+    font-size: 1.05rem;
+    line-height: 1;
+    background: color-mix(in oklab, var(--kind-place) 18%, transparent);
+    border: 1px solid color-mix(in oklab, var(--kind-place) 40%, transparent);
+  }
+  .place-select-tile.is-none {
+    font-size: 0.85rem;
+    color: var(--muted);
+    background: color-mix(in oklab, var(--text) 6%, transparent);
+    border-color: var(--field-border);
+  }
+
+  .place-select-value {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+  }
+  .place-select-name {
+    font-size: 0.95rem;
+    font-weight: 500;
+    /* Long place names truncate; the dates beneath never do — they are the fact
+       that tells two "Costa da Caparica" segments apart. */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .place-select-when {
+    font-size: 0.75rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .place-select-caret {
+    flex: none;
+    display: grid;
+    place-items: center;
+    height: 1.75rem;
+    width: 1.75rem;
+    border-radius: 0.55rem;
+    color: var(--muted);
+    background: color-mix(in oklab, var(--text) 6%, transparent);
+    transform: rotate(90deg);
+    transition: transform 0.15s, background-color 0.15s, color 0.15s;
+  }
+  .place-select.is-open .place-select-caret {
+    transform: rotate(-90deg);
+    color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+
+  .place-select-list {
+    position: absolute;
+    /* Straddle the field's own 1.5px border so the two strokes are one line. */
+    left: -1.5px;
+    right: -1.5px;
+    top: 100%;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    max-height: 18.5rem;
+    border: 1.5px solid var(--accent);
+    border-top: 0;
+    border-radius: 0 0 0.9rem 0.9rem;
+    /* Opaque, not frosted: --field is translucent in several themes, and the form
+       rows this overlays were showing straight through it. Stack the field colour
+       over an opaque base (see UI_PATTERNS on translucent tokens). */
+    background-color: var(--bg-base);
+    background-image: linear-gradient(var(--field), var(--field));
+    box-shadow: 0 14px 30px rgb(0 0 0 / 0.22);
+    overflow: hidden;
+  }
+  .place-select-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+
+  .place-select-option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.7rem;
+    cursor: pointer;
+    border-top: 1px solid var(--field-border);
+  }
+  .place-select-scroll .place-select-option:first-child { border-top: 0; }
+  .place-select-option.is-none {
+    flex: none;
+    border-top: 0;
+    border-bottom: 1px solid var(--field-border);
+    background: color-mix(in oklab, var(--accent) 7%, transparent);
+  }
+  .place-select-option:hover { background: color-mix(in oklab, var(--accent) 10%, transparent); }
+  /* The check marks the *selected* row, the bar marks the *focused* one — the
+     two are not the same row while arrowing through the list. */
+  .place-select-option[data-focused] {
+    background: color-mix(in oklab, var(--accent) 12%, transparent);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .place-select-check { flex: none; color: var(--accent); visibility: hidden; }
+  .place-select-option[aria-selected="true"] .place-select-check { visibility: visible; }
+
   /* ---- Chips / badges / pills ----------------------------------------- */
   .chip {
     display: inline-flex;

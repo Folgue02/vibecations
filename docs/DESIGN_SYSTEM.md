@@ -396,6 +396,33 @@ Two things that will bite:
 | `.emoji-more` | The door to all of them — dashed, because it opens something rather than choosing. |
 | `.emoji-panel` / `-head` / `.emoji-search` / `.emoji-grid` / `.emoji-group` | The full picker. Same panel-on-desktop, step-on-phone language as the location picker. The panel is opaque (`--surface` over `--bg-base`) so the sticky `.emoji-group` heading has an exact colour to match: it bleeds the grid's full width and fades out at its foot, so rows dissolve under it rather than being cut by an edge. The head carries a second fade overhanging the grid, which is what covers the edge while Firefox's async scrolling is moving the sticky heading. All three are load-bearing — see the UI_PATTERNS gotchas on translucent tokens and sticky headings. |
 
+## The place selector (`.place-select-*`)
+
+One component (`app/views/events/_place_select.html.erb` +
+`place_select_controller.js`) behind the activity form's **"Part of a place"**
+field. It replaced a native `<select>`, which can show a name and nothing else —
+not the emoji, not the dates that tell two segments apart.
+
+| Class | What it is |
+|---|---|
+| `.place-select` | The field. It *is* a `.float-field`, so it reads as one of the form's own rows; `.is-open` and `.is-disabled` are its states. |
+| `.place-select-btn` / `-tile` / `-value` / `-name` / `-when` / `-caret` | The closed field: emoji tile, name on one truncating line, dates on a muted line that never truncates, and the chevron that rotates when open. |
+| `.place-select-list` / `-scroll` / `-option` / `-check` | The list. `.is-none` is the pinned "— Not in a place —" row; the rest scroll under it, capped at `18.5rem`. |
+
+Three things that will bite:
+
+- **The field and the list are one shape, not two.** Open, the field squares off
+  its bottom corners and fades its bottom border, and the list continues from that
+  edge with `left/right: -1.5px` so the two 1.5px strokes are a single line. Change
+  one border width and you must change the other.
+- **The list is opaque (`--field` over `--bg-base`).** `--field` is translucent in
+  several themes, and the form rows underneath showed straight through it — the
+  same trap as `--surface` (see the UI_PATTERNS gotcha).
+- **The check marks the *selected* row; the inset bar marks the *focused* one.**
+  While arrowing through the list they are different rows, which is the whole
+  point — `[data-focused]` is set by the controller, not by `:focus`, because
+  focus stays on the button (`aria-activedescendant`).
+
 ## Text on a surface (`--text-on-surface`)
 
 Every theme but one has a page and its surfaces on the same side of light/dark,

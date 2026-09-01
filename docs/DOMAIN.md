@@ -422,7 +422,10 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   entry points and kind-specific forms; kind is fixed at creation (you can't flip
   one into the other).
 - **Nesting is one level and optional:** an activity may be grouped **under a
-  place** (via the form's "Part of a place" selector) or stand on its own. A
+  place** or stand on its own. The form's **"Part of a place" selector** lists the
+  trip's places with each one's emoji, name and dates, so you pick a segment you
+  can recognise rather than a bare name; on a trip with no places yet the field is
+  shown *disabled* ("No places in this trip yet") rather than hidden. A
   place can't be nested in another place, and an activity can't contain anything.
   Deleting a place **cascades** to its activities (the remove confirm says so).
 - **Scheduling:** a **place** is a segment of the trip — a **From/To date range**,

@@ -180,12 +180,12 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "dialog h2", text: "Add a place"
     assert_select "input[name=?]", "event[start_on]"                # date range
-    assert_select "select[name=?]", "event[parent_id]", count: 0     # a place can't be nested
+    assert_select ".place-select", count: 0                          # a place can't be nested
 
     get new_vacation_event_path(@beach, kind: "activity")
     assert_response :success
     assert_select "dialog h2", text: "Add an activity"
-    assert_select "select[name=?]", "event[parent_id]"               # can be grouped under a place
+    assert_select ".place-select"                                    # can be grouped under a place
   end
 
   test "a place is created from a date range" do
@@ -221,8 +221,11 @@ class EventsFlowTest < ActionDispatch::IntegrationTest
     sign_in @bob
     get new_vacation_event_path(@beach, parent_id: place.id)
     assert_response :success
-    # The place is offered and pre-selected in the "part of a place" selector.
-    assert_select "select[name=?] option[selected][value=?]", "event[parent_id]", place.id.to_s
+    # The place is offered and pre-selected in the "part of a place" selector: the
+    # field shows it, and its row is the selected option.
+    assert_select "input[name=?][value=?]", "event[parent_id]", place.id.to_s
+    assert_select ".place-select .place-select-name", text: place.name
+    assert_select ".place-select-option[aria-selected=true][data-value=?]", place.id.to_s
   end
 
   test "an activity cannot be grouped under a place from another trip" do

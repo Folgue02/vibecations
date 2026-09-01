@@ -115,24 +115,7 @@
   <% else %>
     <%# Activity: can be grouped under a place, with flexible timing. %>
     <% places = vacation.events.where(kind: :place, parent_id: nil).where.not(id: event.id).order(:starts_at, :name) %>
-    <% if places.any? %>
-      <%# A timed place bounds the clock too, but only when it begins and ends on
-          the same day — across days the hours bound the first and last day only,
-          which no single min/max on a time input can express. The server checks
-          the instants either way. %>
-      <% place_options = places.map { |p|
-           single_day = p.ends_at.present? && p.starts_at.to_date == p.ends_at.to_date
-           timed = single_day && !p.all_day?
-           [ p.name, p.id, { "data-start" => p.starts_at&.to_date&.iso8601,
-                             "data-end" => (p.ends_at || p.starts_at)&.to_date&.iso8601,
-                             "data-start-time" => (p.starts_at.strftime("%H:%M") if timed),
-                             "data-end-time" => (p.ends_at.strftime("%H:%M") if timed) } ] } %>
-      <%= float_field f, :parent_id, "Part of a place (optional)" do %>
-        <%= f.select :parent_id, options_for_select(place_options, event.parent_id),
-              { include_blank: "— Not in a place —" },
-              class: "float-input", data: { "event-form-target": "parent", action: "event-form#applyBounds" } %>
-      <% end %>
-    <% end %>
+    <%= render "events/place_select", form: f, event: event, places: places %>
 
     <%# When an activity happens: a day, a time if it has one, and an end time if
         it has one of those. Three optional fields and no modes — the time is what

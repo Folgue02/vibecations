@@ -8,6 +8,13 @@ class EventDateBoundsTest < ApplicationSystemTestCase
     sign_in_as users(:bob)
   end
 
+  # The "Part of a place" field is a listbox, not a <select> — drive it the way a
+  # reader does.
+  def choose_place(name)
+    find(".place-select-btn").click
+    find(".place-select-option", text: name, match: :first).click
+  end
+
   test "activity scheduling inputs clamp to the trip, then to the chosen place, live" do
     visit new_vacation_event_path(@beach, kind: "activity")
 
@@ -16,11 +23,11 @@ class EventDateBoundsTest < ApplicationSystemTestCase
     assert_selector "input[name='event[start_on]'][min='2026-08-01'][max='2026-08-08']"
 
     # Choosing Rome (Aug 2–4) re-clamps the pickers to the place, without reload.
-    select "Rome", from: "Part of a place (optional)"
+    choose_place("Rome")
     assert_selector "input[name='event[start_on]'][min='2026-08-02'][max='2026-08-04']"
 
     # Back to no place → back to the trip's range.
-    select "— Not in a place —", from: "Part of a place (optional)"
+    choose_place("— Not in a place —")
     assert_selector "input[name='event[start_on]'][min='2026-08-01'][max='2026-08-08']"
   end
 
@@ -250,7 +257,7 @@ class EventDateBoundsTest < ApplicationSystemTestCase
     visit new_vacation_event_path(@beach, kind: "activity")
     assert_no_selector "input[name='event[start_time]'][min]"
 
-    select frankfurt.name, from: "Part of a place (optional)"
+    choose_place(frankfurt.name)
     assert_selector "input[name='event[start_on]'][min='2026-08-03'][max='2026-08-03']"
     assert_selector "input[name='event[start_time]'][min='09:00'][max='18:00']"
     # The end is deliberately unbounded — an activity may run past its place.
@@ -258,7 +265,7 @@ class EventDateBoundsTest < ApplicationSystemTestCase
 
     # Rome has no hours, so nothing may be left behind on the time fields — a
     # stale bound is a picker that refuses everything.
-    select "Rome", from: "Part of a place (optional)"
+    choose_place("Rome")
     assert_no_selector "input[name='event[start_time]'][min]"
     assert_no_selector "input[name='event[end_time]'][max]", visible: :all
   end
@@ -276,5 +283,67 @@ class EventDateBoundsTest < ApplicationSystemTestCase
 
     visit vacation_path(@beach, tab: "events")
     assert_text "Outside Frankfurt's hours"
+  end
+
+  # ---- The "Part of a place" listbox ----------------------------------------
+
+  test "the place listbox shows each place's emoji, name and dates, and picks one" do
+    frankfurt = @beach.events.create!(name: "Frankfurt", kind: :place, emoji: "🏙️",
+                                      created_by: @beach.author,
+                                      starts_at: Time.zone.parse("2026-08-03 09:00"),
+                                      ends_at: Time.zone.parse("2026-08-03 18:00"))
+
+    visit new_vacation_event_path(@beach, kind: "activity")
+    assert_selector ".place-select-name", text: "— Not in a place —"
+    assert_no_selector ".place-select-list", visible: true
+
+    find(".place-select-btn").click
+    rome = find(".place-select-option", text: "Rome")
+    assert_equal "Aug 2 – Aug 4 · 3 days", rome.find(".place-select-when").text
+    timed = find(".place-select-option", text: frankfurt.name)
+    assert_equal "Aug 3 · 09:00 – 18:00", timed.find(".place-select-when").text
+    assert_equal "🏙️", timed.find(".place-select-tile").text
+
+    timed.click
+    assert_no_selector ".place-select-list", visible: true
+    within(".place-select-btn") do
+      assert_text frankfurt.name
+      assert_text "Aug 3 · 09:00 – 18:00"
+    end
+
+    fill_in "Name", with: "Museum"
+    set_value "input[name='event[start_on]']", "2026-08-03"
+    set_value "input[name='event[start_time]']", "10:00"
+    within("dialog[open]") { click_button "Add activity" }
+    assert_no_selector "dialog[open]"
+    assert_equal frankfurt, @beach.events.find_by(name: "Museum").parent
+  end
+
+  test "the place listbox is driven by the keyboard, and closes on Escape" do
+    visit new_vacation_event_path(@beach, kind: "activity")
+    button = find(".place-select-btn")
+    button.click # opens, focus on the button with the selected row active
+
+    button.send_keys(:arrow_down)
+    assert_selector ".place-select-option[data-focused]", text: "Rome"
+    button.send_keys(:enter)
+    assert_no_selector ".place-select-list", visible: true
+    assert_equal @rome.id.to_s, find("input[name='event[parent_id]']", visible: :all).value
+
+    # Escape leaves the choice alone and hands focus back to the field.
+    button.send_keys(:arrow_down)
+    button.send_keys(:escape)
+    assert_no_selector ".place-select-list", visible: true
+    assert_equal @rome.id.to_s, find("input[name='event[parent_id]']", visible: :all).value
+    assert_equal "place-select-new-button", page.evaluate_script("document.activeElement.id")
+  end
+
+  test "a trip with no places shows the field disabled rather than hiding it" do
+    @beach.events.where(kind: :place).destroy_all
+    visit new_vacation_event_path(@beach, kind: "activity")
+
+    assert_selector ".place-select.is-disabled"
+    assert_selector ".place-select-btn[disabled]"
+    assert_text "No places in this trip yet"
   end
 end

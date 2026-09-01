@@ -73,6 +73,39 @@ module EventsHelper
     end
   end
 
+  # The muted second line under a place's name in the "Part of a place" selector:
+  # when the place is, in the terms it is measured in — days when it has none,
+  # the clock when it does.
+  def place_option_when(place)
+    return "No dates yet" if place.starts_at.blank?
+
+    first = place.starts_at.to_date
+    last = (place.ends_at || place.starts_at).to_date
+    if place.all_day?
+      return day_label(first) if first == last
+
+      return "#{day_label(first)} – #{day_label(last)} · #{pluralize((last - first).to_i + 1, 'day')}"
+    end
+    return "#{day_label(first)} · #{clock(place.starts_at)}#{" – #{clock(place.ends_at)}" if place.ends_at}" if first == last
+
+    "#{day_label(first)} · #{clock(place.starts_at)} → #{day_label(last)} · #{clock(place.ends_at)}"
+  end
+
+  # The scheduling window a place imposes on an activity grouped under it, as the
+  # data attributes both the selector's rows and the hidden input carry. The
+  # *hours* are only given when the place begins and ends on the same day —
+  # across days they bound the first and last day rather than every one, which a
+  # single min/max on a time input cannot say (the server checks that case).
+  def place_bounds_data(place)
+    return {} if place.nil? || place.starts_at.blank?
+
+    last = (place.ends_at || place.starts_at).to_date
+    timed = !place.all_day? && place.ends_at.present? && place.starts_at.to_date == last
+    { start: place.starts_at.to_date.iso8601, end: last.iso8601,
+      "start-time": (clock(place.starts_at) if timed),
+      "end-time": (clock(place.ends_at) if timed) }.compact
+  end
+
   # Compact day range for the kind line ("Aug 1 – Aug 3"), or nil when undated.
   def event_date_range(event)
     return nil if event.starts_at.blank?
@@ -160,6 +193,9 @@ module EventsHelper
 
 
   private
+
+  def day_label(date) = date.strftime("%b %-d")
+  def clock(time) = time.strftime("%H:%M")
 
   def all_day_schedule(event)
     start = event.starts_at.to_date
