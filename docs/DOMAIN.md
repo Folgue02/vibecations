@@ -1337,6 +1337,17 @@ Three things it deliberately does **not** disturb:
   your zoom and position and re-fetches no tiles.
 - **Your own edits.** Saving something yourself renders once, not twice.
 
+Chat is the exception, and deliberately so. A message updates the **unread
+badges** — the Chat tab's total and each conversation's row — and nothing else: a
+busy conversation must not re-render a page for everyone on every line. Those
+badges are per reader (your unread count is not mine, and it is zero for whoever
+wrote the message), and marking a conversation read returns yours corrected, so
+the count for the thread you are actually reading never lingers.
+
+Bursts collapse. Ten changes in a few seconds are one immediate update and one
+catch-up at the end, rather than ten — and the catch-up always carries the last
+state, so nothing is left showing the second-to-last.
+
 Direct messages between friends update the chat itself, but touch no trip.
 Badges *outside* a trip page (the navbar's chat count) still wait for a
 navigation.

@@ -37,7 +37,13 @@ class ConversationsController < ApplicationController
   # as unread). Idempotent and monotonic — see ConversationRead.mark_read.
   def read
     ConversationRead.mark_read(current_user, @conversation, @conversation.messages.maximum(:id))
-    head :no_content
+    # Hand the corrected badges straight back to the ping rather than waiting for
+    # the next broadcast: the count for the thread you are *reading* would
+    # otherwise sit there showing the message you just watched arrive.
+    trip = @conversation.vacation
+    return head :no_content if trip.nil?
+
+    render turbo_stream: ChatBadges.for(trip).streams_for(current_user)
   end
 
   # Open (or start) a direct message with another user.

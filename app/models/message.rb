@@ -3,11 +3,6 @@
 # appears live without a reload. The server is the source of truth — there is no
 # optimistic client rendering.
 class Message < ApplicationRecord
-  # A trip chat's unread badge lives on the trip page, not in the chat frame, so
-  # a new message changes the page as well as the thread. (The message itself
-  # still arrives by append — the refresh is for everything *around* it.)
-  include BroadcastsTripRefresh
-
   # Mention markers, and their parts. Sigils: @ user, # event, $ stay. Shared
   # with MessagesHelper, which renders the same markers as chips.
   MENTION_MARKER = /[@#$]\[(?:user|event|stay):\d+\]/
@@ -36,6 +31,11 @@ class Message < ApplicationRecord
   # After the references exist, so plain_body can resolve them.
   after_create :push_direct_message
   after_create_commit :broadcast_created
+  # A trip chat's unread badges live on the trip page, not in the chat frame. The
+  # message itself arrives by append; only the counts around it need saying, and
+  # they are said as badges rather than as "the whole trip changed" — a busy
+  # conversation must not re-render a page for everyone on every line.
+  after_create_commit :broadcast_unread_badges
 
   # The body as a person would read it: mention markers replaced by the names
   # they stand for. The stored body keeps canonical markers (@[user:4]) so a chip
@@ -150,10 +150,14 @@ class Message < ApplicationRecord
     end
   end
 
-  # Only trip chats touch a trip page; a direct message between two friends
-  # changes nothing on anyone's itinerary.
-  def broadcast_trip
-    conversation&.vacation
+  # Only trip chats have badges on a trip page; a direct message between two
+  # friends changes nothing there. System log lines never count as unread, so
+  # they move no badge either.
+  def broadcast_unread_badges
+    return if system?
+
+    trip = conversation&.vacation
+    ChatBadgesJob.perform_later(trip) if trip
   end
 
   def broadcast_created

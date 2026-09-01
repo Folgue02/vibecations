@@ -12,6 +12,9 @@
     So an activity a friend adds appears in the list, on the map and in the
     counts without anyone reloading. See BroadcastsTripRefresh. %>
 <%= turbo_stream_from @vacation %>
+<%# And a stream of this reader's own: unread counts are per person, so they
+    can't come down the shared one. %>
+<%= turbo_stream_from current_user, @vacation %>
 
 <%# Trip sections. Nav labels are short ("Travel"). Home is deliberately NOT a
     nav row: the sidebar's trip block (and the mobile trip bar) is its only entry
@@ -56,7 +59,9 @@
         <% elsif name == "stays" && can_manage_events && (n = @stays.count(&:suggested?)).positive? %>
           <span class="nav-count rounded-full px-1.5 py-0.5 text-xs font-medium leading-none"><%= n %></span>
         <% elsif name == "chat" %>
-          <%= unread_badge(@chat_unread.values.sum) %>
+          <%# Wrapped in a stable id so a new message can replace the number
+              alone — see ChatBadges. %>
+          <span id="chat-nav-badge" class="contents"><%= unread_badge(@chat_unread.values.sum) %></span>
         <% end %>
       </button>
     <% end %>
@@ -411,7 +416,7 @@
               <%= icon(:home, classes: "h-5 w-5 link-accent shrink-0") %>
               <span class="font-medium">General</span>
               <span class="text-xs text-app-muted">— everyone on the trip</span>
-              <span class="ml-auto"><%= unread_badge(@chat_unread[@general_conversation.id]) %></span>
+              <span id="<%= dom_id(@general_conversation, :unread) %>" class="ml-auto"><%= unread_badge(@chat_unread[@general_conversation.id]) %></span>
             <% end %>
           </li>
           <% @threads.each do |thread| %>
@@ -423,7 +428,7 @@
                   <span class="font-medium block truncate"><%= thread.title %></span>
                   <span class="text-xs text-app-muted">by <%= thread.created_by&.display_name || "—" %></span>
                 </span>
-                <span class="ml-auto"><%= unread_badge(@chat_unread[thread.id]) %></span>
+                <span id="<%= dom_id(thread, :unread) %>" class="ml-auto"><%= unread_badge(@chat_unread[thread.id]) %></span>
               <% end %>
             </li>
           <% end %>

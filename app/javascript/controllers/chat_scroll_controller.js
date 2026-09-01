@@ -63,12 +63,19 @@ export default class extends Controller {
     this.readTimer = setTimeout(() => this.markRead(), 400)
   }
 
+  // The reply carries this reader's corrected unread badges (see ChatBadges), so
+  // the count for the conversation they are looking at clears itself instead of
+  // waiting for whatever happens next.
   markRead() {
     const token = document.querySelector('meta[name="csrf-token"]')?.content
     fetch(this.readUrlValue, {
       method: "POST",
-      headers: { "X-CSRF-Token": token || "" },
+      headers: { "X-CSRF-Token": token || "", Accept: "text/vnd.turbo-stream.html" },
       keepalive: true
+    }).then((response) => {
+      if (response.ok && response.headers.get("content-type")?.includes("turbo-stream")) {
+        response.text().then((html) => window.Turbo.renderStreamMessage(html))
+      }
     })
   }
 

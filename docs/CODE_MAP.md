@@ -237,6 +237,11 @@ included).
   it a `vacation`; records that hang off another one (a cost line, a reaction, a
   message) override `broadcast_trip`. `app/javascript/live_refresh.js` holds an
   incoming refresh while a `<dialog>` is open or the tab is in the background.
+  Two services shape what actually goes out: **`TripRefresh`** collapses a burst
+  into one immediate update plus one catch-up (leading *and* trailing — dropping
+  the trailing one is how a page ends up stuck on an old state), and
+  **`ChatBadges`** replaces the whole-page refresh for chat messages with each
+  reader's own unread counts.
   Because that page now renders far more often, `trip_page_queries_test` guards
   its cost: the query count must not grow with the number of items on the trip.
 - Two controllers cooperate on the **activity form**: `place_select` owns the

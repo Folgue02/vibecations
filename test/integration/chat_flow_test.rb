@@ -113,8 +113,12 @@ class ChatFlowTest < ActionDispatch::IntegrationTest
     sign_in @bob
     assert_equal({ @general.id => 2 }, ConversationRead.unread_counts(@bob, [ @general.id ]))
     post read_conversation_path(@general)
-    assert_response :no_content
+    assert_response :success
     assert_equal({}, ConversationRead.unread_counts(@bob, [ @general.id ]))
+    # The reply carries the reader's corrected badges, so the count for the
+    # thread they are looking at clears without waiting for anything else.
+    assert_match "chat-nav-badge", response.body
+    assert_no_match(/nav-count/, response.body)
   end
 
   test "the Chat tab shows an unread badge for the general channel" do
