@@ -1330,6 +1330,9 @@ Three things it deliberately does **not** disturb:
 - **A form you are filling in.** An update that arrives while a modal or sheet is
   open is held, and applied when you close it. Several held updates collapse into
   one.
+- **A tab nobody is looking at.** A trip left open in the background stops
+  re-rendering, and catches up the moment you return to it — you would only ever
+  have seen the last of those updates anyway.
 - **The map.** Its pins change; the map itself is never re-created, so it keeps
   your zoom and position and re-fetches no tiles.
 - **Your own edits.** Saving something yourself renders once, not twice.

@@ -149,8 +149,19 @@ class Vacation < ApplicationRecord
   # Cost lines that count toward the plan's Cost: the vacation's own general
   # lines, plus those on *confirmed* events. A tourist's unapproved suggestion
   # shouldn't move the budget, so its lines are excluded until it's confirmed.
+  #
+  # Memoized: a trip page asks for the trip's Cost about nine times (the header,
+  # the budget bar, the warnings, the Finances panel), and each ask was querying
+  # every event and every cost line again. Cleared by #reload, which is what
+  # anything holding a stale trip should be calling anyway.
   def counted_cost_lines
-    cost_lines.to_a + events.includes(:cost_lines).select(&:confirmed?).flat_map(&:cost_lines)
+    @counted_cost_lines ||=
+      cost_lines.to_a + events.includes(:cost_lines).select(&:confirmed?).flat_map(&:cost_lines)
+  end
+
+  def reload(...)
+    @counted_cost_lines = nil
+    super
   end
 
   def cost_lines_total

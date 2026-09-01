@@ -94,11 +94,17 @@ module TripPage
       # lost both the item and the one route back to Settings.
       @chat_posted = @general_conversation.messages.where(user_id: current_user&.id, system: false).exists?
     else
+      # `created_by` and its avatar are in here because every card ends with
+      # "Added by <avatar> <name>" — without them that one line costs two queries
+      # per event, which is most of the page's query count on a busy trip.
       @events = @vacation.events
-                         .includes(:suggested_by, :children, :parent, :cost_lines, reactions: { user: { avatar_attachment: :blob } })
+                         .includes(:suggested_by, :children, :parent, :cost_lines,
+                                   { created_by: { avatar_attachment: :blob } },
+                                   reactions: { user: { avatar_attachment: :blob } })
                          .order(Arel.sql("starts_at IS NULL, starts_at ASC"))
       @stays = @vacation.stays
                         .includes(:suggested_by, { photos_attachments: :blob }, { cover_photo_attachment: :blob },
+                                  { created_by: { avatar_attachment: :blob } },
                                   reactions: { user: { avatar_attachment: :blob } })
                         .order(:start_date)
       @travel_plans = @vacation.travel_plans.includes(user: { avatar_attachment: :blob }).order(:arrival_on)

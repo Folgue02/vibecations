@@ -236,7 +236,9 @@ included).
   browser on that trip re-fetches its own page and morphs it. Include it and give
   it a `vacation`; records that hang off another one (a cost line, a reaction, a
   message) override `broadcast_trip`. `app/javascript/live_refresh.js` holds an
-  incoming refresh while a `<dialog>` is open.
+  incoming refresh while a `<dialog>` is open or the tab is in the background.
+  Because that page now renders far more often, `trip_page_queries_test` guards
+  its cost: the query count must not grow with the number of items on the trip.
 - Two controllers cooperate on the **activity form**: `place_select` owns the
   "Part of a place" listbox and writes both the id and the chosen place's
   scheduling window onto one hidden input; `event_form` reads that input to clamp
