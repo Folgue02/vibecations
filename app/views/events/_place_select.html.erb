@@ -1,0 +1,70 @@
+<%# The "Part of a place" selector: the same floating-label shell as the fields
+    around it, which unfolds into the trip's places — each with its emoji, its
+    name and its dates. A native <select> can carry none of that, which is why
+    this is hand-built (see place_select_controller.js for the behaviour).
+
+    Locals: form, event, places (top-level places of this trip, ordered).
+
+    With no places the field is shown *disabled* rather than hidden: a form that
+    silently changes shape between trips teaches nobody that activities can be
+    grouped at all. %>
+<% selected = places.find { |place| place.id == event.parent_id } %>
+<% id = "place-select-#{event.persisted? ? event.id : 'new'}" %>
+
+<div class="float-field place-select <%= "is-disabled" if places.empty? %>"
+     data-controller="place-select">
+  <span class="float-label" id="<%= id %>-label">Part of a place (optional)</span>
+
+  <%= form.hidden_field :parent_id, id: "#{id}-value",
+        data: { "place-select-target": "input", "event-form-target": "parent",
+                action: "place-select:change->event-form#applyBounds",
+                **place_bounds_data(selected) } %>
+
+  <button type="button" class="place-select-btn" id="<%= id %>-button"
+          <%= "disabled" if places.empty? %>
+          role="combobox" aria-haspopup="listbox" aria-expanded="false"
+          aria-controls="<%= id %>-list" aria-labelledby="<%= id %>-label <%= id %>-button"
+          data-place-select-target="button"
+          data-action="place-select#toggle keydown->place-select#keydown">
+    <span class="place-select-tile" data-place-select-target="tile"
+          <%= "hidden" unless selected %>><%= selected&.display_emoji %></span>
+    <span class="place-select-value">
+      <span class="place-select-name" data-place-select-target="name">
+        <%= places.empty? ? "No places in this trip yet" : (selected&.name || "— Not in a place —") %>
+      </span>
+      <span class="place-select-when" data-place-select-target="when"
+            <%= "hidden" unless selected %>><%= place_option_when(selected) if selected %></span>
+    </span>
+    <span class="place-select-caret"><%= icon(:chevron, classes: "h-4 w-4") %></span>
+  </button>
+
+  <div class="place-select-list" id="<%= id %>-list" role="listbox" hidden
+       aria-labelledby="<%= id %>-label" data-place-select-target="list">
+    <div class="place-select-option is-none" role="option" id="<%= id %>-option-none"
+         aria-selected="<%= selected.nil? %>" data-place-select-target="option"
+         data-value="" data-name="— Not in a place —"
+         data-action="click->place-select#choose">
+      <span class="place-select-tile is-none">—</span>
+      <span class="place-select-value"><span class="place-select-name">— Not in a place —</span></span>
+      <%= icon(:check, classes: "h-4 w-4 place-select-check") %>
+    </div>
+
+    <div class="place-select-scroll">
+      <% places.each do |place| %>
+        <div class="place-select-option" role="option" id="<%= id %>-option-<%= place.id %>"
+             aria-selected="<%= place.id == event.parent_id %>"
+             data-place-select-target="option" data-action="click->place-select#choose"
+             data-value="<%= place.id %>" data-emoji="<%= place.display_emoji %>"
+             data-name="<%= place.name %>" data-when="<%= place_option_when(place) %>"
+             <%= tag.attributes(data: place_bounds_data(place)) %>>
+          <span class="place-select-tile"><%= place.display_emoji %></span>
+          <span class="place-select-value">
+            <span class="place-select-name"><%= place.name %></span>
+            <span class="place-select-when"><%= place_option_when(place) %></span>
+          </span>
+          <%= icon(:check, classes: "h-4 w-4 place-select-check") %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
