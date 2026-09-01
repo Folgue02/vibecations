@@ -553,6 +553,23 @@ the map and `maps/_directions_buttons` behind its location line
 
 ### Turbo
 
+- **A controller that owns DOM state must re-assert it after a morph.** A trip
+  page re-renders whenever anyone changes anything, from a server that knows
+  nothing about what *this* reader has collapsed, filtered or opened. Everything
+  a Stimulus controller wrote into the DOM — `hidden`, `aria-pressed`, a count,
+  a label — is rewritten back to the server's version. The controller *instance*
+  survives (same element, so no `connect()`), and so does its own state, so the
+  fix is to listen for `turbo:morph` on `document` and put the DOM back:
+  `disclosure_controller` re-applies its collapsed state, `map_filter_controller`
+  re-applies the day range. Both were real bugs: a friend adding an activity
+  re-opened every section you had closed and reset the map to the whole trip.
+- **A frame whose content came from its own navigation must be skipped, not
+  morphed.** The trip page renders `turbo-frame#chat` *empty* — the conversation
+  in it was loaded by clicking a link — so morphing the page closed the chat
+  someone was reading. `live_refresh.js` cancels `turbo:before-morph-element` for
+  that frame. `data-turbo-permanent` is the wrong tool here: permanent elements
+  are matched by id across pages, so trip A's open conversation would follow you
+  into trip B.
 - **A `<dialog>`'s `close` event never reaches `document` if the dialog is
   removed in the same tick.** The spec fires `close` as a *queued task*, and
   `modal_controller` closes and then detaches the element — by the time the event

@@ -11,7 +11,19 @@ export default class extends Controller {
   // so the CSS has something to transition from and toggle() has one source of
   // truth while a collapse is still animating.
   connect() {
-    this.bodyTarget.dataset.open = String(!this.bodyTarget.hidden)
+    this.open = !this.bodyTarget.hidden
+    this.bodyTarget.dataset.open = String(this.open)
+    // Whether this section is collapsed is the reader's decision, and it lives
+    // only in the DOM — which a morph rewrites from a server that has no idea.
+    // Without this, someone else adding an activity re-opens every section you
+    // closed. (See UI_PATTERNS: a controller that owns DOM state must re-assert
+    // it after a morph.)
+    this.onMorph = () => this.#set(this.open, false)
+    document.addEventListener("turbo:morph", this.onMorph)
+  }
+
+  disconnect() {
+    document.removeEventListener("turbo:morph", this.onMorph)
   }
 
   toggle() {
@@ -35,6 +47,7 @@ export default class extends Controller {
   // first and hides when the transition ends, which is what keeps collapsed
   // content out of the accessibility tree and off the tab order.
   #set(open, animate = true) {
+    this.open = open
     const body = this.bodyTarget
     const still = !animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches
 

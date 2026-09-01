@@ -23,8 +23,29 @@ export default class extends Controller {
     // Closed to begin with: the map is what the reader came for, and the list is
     // the follow-up question.
     this.listOpen = false
+    // Which days and types are shown is the reader's decision, and it is written
+    // into the DOM (aria-pressed, the counts, the range label) — all of which a
+    // morph rewrites from a server that knows nothing about it. The state itself
+    // lives on this controller and survives, so re-asserting it is enough. (See
+    // UI_PATTERNS: a controller that owns DOM state must re-assert it after a
+    // morph.)
+    this.onMorph = () => this.reapply()
+    document.addEventListener("turbo:morph", this.onMorph)
     this.refresh()
     this.revealStart()
+  }
+
+  disconnect() {
+    document.removeEventListener("turbo:morph", this.onMorph)
+  }
+
+  // Put the reader's filter back on a freshly-morphed DOM, allowing for a trip
+  // whose dates have since been narrowed under them.
+  reapply() {
+    const last = Math.max(this.dayTargets.length - 1, 0)
+    this.from = Math.min(this.from, last)
+    this.to = Math.min(this.to, last)
+    this.refresh()
   }
 
   // The map's pins changed under us — someone else added a place, or removed
@@ -32,12 +53,7 @@ export default class extends Controller {
   // this fires; only our copy of the marker list is stale.
   markersChanged(event) {
     this.markers = event.detail.markers
-    // A trip whose dates were narrowed has fewer day cells than the range we are
-    // holding, and an interval that points past the end selects nothing.
-    const last = Math.max(this.dayTargets.length - 1, 0)
-    this.from = Math.min(this.from, last)
-    this.to = Math.min(this.to, last)
-    this.refresh()
+    this.reapply()
   }
 
   locate() {

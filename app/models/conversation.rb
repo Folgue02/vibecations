@@ -8,6 +8,10 @@
 # Channel membership is derived from the vacation's current participants, so a
 # removed member loses access automatically and a new member gets full history.
 class Conversation < ApplicationRecord
+  # A thread someone starts belongs on everyone's Chat tab straight away — the
+  # list of threads is part of the trip page, not of the chat frame.
+  include BroadcastsTripRefresh
+
   belongs_to :vacation, optional: true
   belongs_to :created_by, class_name: "User", optional: true
 
