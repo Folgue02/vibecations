@@ -42,7 +42,7 @@
     <% end %>
 
     <% if event.located? %>
-      <%= render "maps/directions_modal", lat: event.latitude, lng: event.longitude,
+      <%= render "maps/directions_modal", id: dom_id(event, :map), lat: event.latitude, lng: event.longitude,
             label: event.location.presence || event.name, markers: [ event_map_marker(event) ] %>
     <% elsif event.location.present? %>
       <p class="text-sm text-app-muted mt-1 flex items-center gap-1">

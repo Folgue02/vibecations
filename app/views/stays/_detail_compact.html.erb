@@ -65,7 +65,7 @@
     <% if stay.located? %>
       <%# Without an address the line still has to exist, or the map behind it
           would be unreachable. %>
-      <%= render "maps/location_disclosure", lat: stay.latitude, lng: stay.longitude,
+      <%= render "maps/location_disclosure", id: dom_id(stay, :sheet_map), lat: stay.latitude, lng: stay.longitude,
             markers: [ stay_map_marker(stay) ],
             label: stay.address.presence || content_tag(:span, "Location on map", class: "italic text-app-muted") %>
     <% elsif stay.address.present? %>

@@ -2,6 +2,7 @@
     point plus "Open in …" buttons for Google Maps, Apple Maps and Waze. Keeps the
     per-app icons out of the card itself. Renders nothing without coordinates.
     Locals:
+      id        – the map's stable dom id (see maps/_map)
       lat, lng  – coordinates (required)
       label     – the location text shown on the trigger and modal heading
       markers   – marker hashes for the map (e.g. [event_map_marker(event)]) %>
@@ -33,7 +34,7 @@
           </button>
         </div>
 
-        <%= render "maps/map", markers: markers, class: "h-64" %>
+        <%= render "maps/map", markers: markers, class: "h-64", id: "#{id}-canvas" %>
 
         <%= render "maps/directions_buttons", lat: lat, lng: lng %>
       </div>

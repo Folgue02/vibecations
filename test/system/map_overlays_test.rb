@@ -19,7 +19,7 @@ class MapOverlaysTest < ApplicationSystemTestCase
 
   test "a pin opens its sheet over the map, without changing tab" do
     visit vacation_path(@trip, tab: "map")
-    assert_selector ".map-canvas.leaflet-container", wait: 5
+    assert_selector ".map-canvas .leaflet-container", wait: 5
     sleep 1.2
 
     first(".leaflet-marker-icon").click

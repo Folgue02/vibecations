@@ -22,6 +22,7 @@
 # The two legs are independent, so "already there, but flying home on the 8th" is
 # just one of the combinations rather than a special case.
 class TravelPlan < ApplicationRecord
+  include BroadcastsTripRefresh
   STATES = { unset: "unset", not_travelling: "not_travelling", scheduled: "scheduled" }.freeze
 
   # How someone travels. Nullable on purpose — "hasn't said" is a real answer, and

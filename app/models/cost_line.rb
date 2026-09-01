@@ -4,6 +4,7 @@
 # *confirmed* events count toward the trip's Cost; vacation-level lines always do
 # (see Vacation#counted_cost_lines).
 class CostLine < ApplicationRecord
+  include BroadcastsTripRefresh
   belongs_to :costable, polymorphic: true
   # Who entered it. Only general (vacation-level) lines carry this: a line on an
   # event belongs to the event, which already records its own author. Optional,
@@ -23,5 +24,13 @@ class CostLine < ApplicationRecord
   # itinerary to hang off.
   def general?
     costable_type == "Vacation"
+  end
+
+  private
+
+  # A cost belongs to an event, a stay or the trip itself — whichever it hangs
+  # off knows the trip.
+  def broadcast_trip
+    costable.is_a?(Vacation) ? costable : costable&.vacation
   end
 end

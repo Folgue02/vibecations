@@ -27,6 +27,19 @@ export default class extends Controller {
     this.revealStart()
   }
 
+  // The map's pins changed under us — someone else added a place, or removed
+  // one. The rows and the day cells have already been morphed in by the time
+  // this fires; only our copy of the marker list is stale.
+  markersChanged(event) {
+    this.markers = event.detail.markers
+    // A trip whose dates were narrowed has fewer day cells than the range we are
+    // holding, and an interval that points past the end selects nothing.
+    const last = Math.max(this.dayTargets.length - 1, 0)
+    this.from = Math.min(this.from, last)
+    this.to = Math.min(this.to, last)
+    this.refresh()
+  }
+
   locate() {
     this.map()?.locate()
   }

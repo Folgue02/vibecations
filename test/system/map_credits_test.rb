@@ -12,7 +12,7 @@ class MapCreditsTest < ApplicationSystemTestCase
     sign_in_as users(:alice)
     page.driver.browser.manage.window.resize_to(1200, 900)
     visit vacation_path(@trip, tab: "map")
-    assert_selector ".map-canvas.leaflet-container", wait: 5
+    assert_selector ".map-canvas .leaflet-container", wait: 5
     sleep 1.0
   end
 

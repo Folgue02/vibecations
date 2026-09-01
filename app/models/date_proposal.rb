@@ -2,6 +2,7 @@
 # participant can propose one; everyone votes single-choice (see Votable), and
 # the author locks in the winner to set the trip's dates.
 class DateProposal < ApplicationRecord
+  include BroadcastsTripRefresh
   include Votable
 
   belongs_to :vacation

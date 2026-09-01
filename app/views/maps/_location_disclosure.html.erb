@@ -3,7 +3,8 @@
     map with its "Open in …" buttons beneath it, still inside the card.
     Collapsed by default, so the sheet opens short. Nothing here opens a dialog —
     the sheet is itself a <dialog>.
-    Locals: lat, lng, markers, label (the location text). %>
+    Locals: id (the map's stable dom id — see maps/_map), lat, lng, markers,
+    label (the location text). %>
 <div data-controller="disclosure" aria-expanded="false">
   <div role="button" tabindex="0" aria-label="Show or hide the map"
        data-action="click->disclosure#toggle keydown.enter->disclosure#toggle"
@@ -19,7 +20,7 @@
       fits it the first time it is revealed. %>
   <div data-disclosure-target="body" hidden class="disclosure-body">
     <div class="disclosure-inner space-y-2 px-3 pb-3">
-    <%= render "maps/map", markers: markers, class: "h-48" %>
+    <%= render "maps/map", markers: markers, class: "h-48", id: "#{id}-canvas" %>
     <%= render "maps/directions_buttons", lat: lat, lng: lng %>
     </div>
   </div>

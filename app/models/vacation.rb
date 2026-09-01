@@ -2,6 +2,7 @@
 # memberships), and filled with events. Members hold a role (tourist/guide);
 # the author outranks everyone. See #role_of and the permission predicates.
 class Vacation < ApplicationRecord
+  include BroadcastsTripRefresh
   belongs_to :author, class_name: "User"
 
   has_many :memberships, dependent: :destroy
@@ -324,7 +325,13 @@ class Vacation < ApplicationRecord
     author?(user)
   end
 
+
   private
+
+  # The trip *is* the trip: its name, dates and phase are on every tab. A trip
+  # that has just been deleted tells nobody: a refresh would send everyone
+  # reading it to fetch a page that no longer exists.
+  def broadcast_trip = destroyed? ? nil : self
 
   def end_date_after_start_date
     return if end_date.blank? || start_date.blank?

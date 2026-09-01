@@ -2,6 +2,7 @@
 # Vision). The unique index on (user, vacation, votable_type) enforces one vote
 # per person per kind of proposal, per trip.
 class Vote < ApplicationRecord
+  include BroadcastsTripRefresh
   belongs_to :user
   belongs_to :vacation
   belongs_to :votable, polymorphic: true

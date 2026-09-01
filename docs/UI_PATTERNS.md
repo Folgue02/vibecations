@@ -553,6 +553,18 @@ the map and `maps/_directions_buttons` behind its location line
 
 ### Turbo
 
+- **A `<dialog>`'s `close` event never reaches `document` if the dialog is
+  removed in the same tick.** The spec fires `close` as a *queued task*, and
+  `modal_controller` closes and then detaches the element — by the time the event
+  runs, its propagation path is a detached node, so even a **capture** listener on
+  `document` never sees it. `live_refresh.js` polls for `dialog[open]` instead.
+  Two hours went into "why doesn't my listener fire".
+- **A live map must be two elements.** Morph would rip Leaflet's DOM out of a
+  single container, and re-creating a map re-fetches its tiles, which are billed.
+  `maps/_map` renders a data-carrying outer div (its `markers` value is morphed
+  freely, and `map_controller#markersValueChanged` redraws the pins) around a
+  `data-turbo-permanent` inner canvas Leaflet owns. Permanence needs a **stable
+  id**, which is why every caller passes one.
 - **`turbo_stream.refresh` is silently skipped** unless you pass
   `request_id: nil`. Turbo tags the refresh with the submitting request's id and
   ignores its own — the modal closes but the page never updates.

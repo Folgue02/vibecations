@@ -7,9 +7,10 @@
 <% days = trip_map_days(home, plotted) %>
 
 <div class="map-stage" data-controller="map-filter"
+     data-action="map:markers->map-filter#markersChanged"
      data-map-filter-groups-value="<%= MapsHelper::MAP_GROUPS.map { |g| g[:key] }.to_json %>"
      data-map-filter-unplotted-value="<%= unplotted_map_points(points).to_json %>">
-  <%= render "maps/map", markers: markers, class: "map-canvas", frame: false,
+  <%= render "maps/map", markers: markers, class: "map-canvas", frame: false, id: "trip-map",
         data: { "map-filter-target": "canvas", "map-zoom-position-value": "topright",
                 "map-wheel-value": "pan", "map-cluster-value": "true" } %>
 

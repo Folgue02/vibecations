@@ -19,7 +19,7 @@
         <%= out_of_trip_badge(stay) %>
       </div>
       <% if stay.located? %>
-        <%= render "maps/directions_modal", lat: stay.latitude, lng: stay.longitude,
+        <%= render "maps/directions_modal", id: dom_id(stay, :map), lat: stay.latitude, lng: stay.longitude,
               label: stay.address.presence || stay.name, markers: [ stay_map_marker(stay) ] %>
       <% elsif stay.address.present? %>
         <p class="text-sm text-app-muted mt-1 flex items-center gap-1">

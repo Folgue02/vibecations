@@ -4,6 +4,7 @@
 # or a duration (the other is derived). See #duration / #day_span and the
 # event_schedule helper for how this is presented.
 class Event < ApplicationRecord
+  include BroadcastsTripRefresh
   include Reactable
   include Locatable
 

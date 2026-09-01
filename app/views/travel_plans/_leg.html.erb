@@ -41,7 +41,8 @@
 
     <%# A located leg opens the map modal; otherwise it's just the text. %>
     <% if plan.public_send(:"#{leg}_located?") %>
-      <%= render "maps/directions_modal", lat: plan.public_send(:"#{leg}_latitude"),
+      <%= render "maps/directions_modal", id: dom_id(plan, :"#{leg}_map"),
+            lat: plan.public_send(:"#{leg}_latitude"),
             lng: plan.public_send(:"#{leg}_longitude"),
             label: place.presence || label, markers: [ travel_map_marker(plan, leg) ],
             align: (right ? "end" : "start") %>

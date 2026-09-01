@@ -1,6 +1,7 @@
 # A place the group stays at for part of the vacation (check-in start_date,
 # check-out end_date, dates only). Priced either per night or as a full total.
 class Stay < ApplicationRecord
+  include BroadcastsTripRefresh
   include Reactable
   include Locatable
 

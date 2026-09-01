@@ -53,7 +53,7 @@
     <% end %>
 
     <% if event.located? %>
-      <%= render "maps/location_disclosure", lat: event.latitude, lng: event.longitude,
+      <%= render "maps/location_disclosure", id: dom_id(event, :sheet_map), lat: event.latitude, lng: event.longitude,
             markers: [ event_map_marker(event) ], label: event.location.presence || event.name %>
     <% elsif event.location.present? %>
       <div class="facts-row">

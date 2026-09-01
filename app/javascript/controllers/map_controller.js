@@ -10,6 +10,8 @@ import { collapseAttribution } from "controllers/map_credit"
 // size or fit-bounds a 0×0 container, so we (re)fit the first time the element
 // has a real size and invalidate on every resize.
 export default class extends Controller {
+  static targets = [ "canvas" ]
+
   static values = {
     tileUrl: String,
     attribution: String,
@@ -38,47 +40,21 @@ export default class extends Controller {
   connect() {
     // Turbo can restore a cached DOM where Leaflet already initialised this
     // element — reset it so re-initialising is clean.
-    if (this.element._leaflet_id) {
-      delete this.element._leaflet_id
-      this.element.innerHTML = ""
+    if (this.canvasTarget._leaflet_id) {
+      delete this.canvasTarget._leaflet_id
+      this.canvasTarget.innerHTML = ""
     }
 
     // Leaflet's own wheel-zoom stays off in both modes: "none" leaves the wheel
     // to the page, and "pan" needs to tell scrolling and pinching apart, which
     // Leaflet does not do.
-    this.map = L.map(this.element, { scrollWheelZoom: false, zoomControl: false })
+    this.map = L.map(this.canvasTarget, { scrollWheelZoom: false, zoomControl: false })
     L.control.zoom({ position: this.zoomPositionValue }).addTo(this.map)
     if (this.wheelValue === "pan") this.#panOnWheel()
     L.tileLayer(this.tileUrlValue, { attribution: this.attributionValue, maxZoom: 19 }).addTo(this.map)
     collapseAttribution(this.map)
 
-    this.latlngs = []
-    // Kept parallel to markersValue so #showOnly can address them by index.
-    this.markers = []
-    for (const point of this.markersValue) {
-      const marker = L.marker([point.lat, point.lng], { icon: this.buildIcon(point) })
-      // autoPanPadding, not z-index: the floating chrome sits over the map at a
-      // higher layer, and Leaflet's popup pane lives inside a transformed
-      // stacking context it cannot escape. So the map moves instead — the
-      // bubble is panned clear of the filter chips above and the day scrubber
-      // below rather than fighting them for the same pixels.
-      if (point.label) {
-        marker.bindPopup(this.popupHtml(point), {
-          autoPanPaddingTopLeft: L.point(16, this.chromeTop),
-          autoPanPaddingBottomRight: L.point(16, this.chromeBottom),
-          closeButton: true,
-          maxWidth: 300,
-          minWidth: 300
-        })
-      }
-      // Its real place, kept because spidering moves a marker off it temporarily.
-      marker.home = marker.getLatLng()
-      this.latlngs.push([point.lat, point.lng])
-      this.markers.push(marker)
-    }
-
-    // Everything is visible until the Map tab's filter says otherwise.
-    this.visible = new Set(this.markers.map((_, index) => index))
+    this.#buildMarkers()
     this.clusters = []
     this.spidered = null
 
@@ -115,6 +91,51 @@ export default class extends Controller {
 
     this.observer = new ResizeObserver(() => this.onResize())
     this.observer.observe(this.element)
+  }
+
+  // Someone else added a pin. The markers come back down morphed into this
+  // element's value, and only the *pins* are rebuilt: the map instance, the tile
+  // layer and the view are all untouched, so nothing is re-fetched. Tiles are
+  // billed; markers are free.
+  markersValueChanged() {
+    if (!this.map) return // the initial set — connect() draws it
+
+    this.spidered = null
+    this.#buildMarkers()
+    this.draw()
+    // The Map tab's filter derives its counts and rows from the same list, and
+    // its own connect() has long since run.
+    this.dispatch("markers", { detail: { markers: this.markersValue } })
+  }
+
+  #buildMarkers() {
+    this.markers?.forEach((marker) => this.map.removeLayer(marker))
+    this.latlngs = []
+    // Kept parallel to markersValue so #showOnly can address them by index.
+    this.markers = []
+    for (const point of this.markersValue) {
+      const marker = L.marker([point.lat, point.lng], { icon: this.buildIcon(point) })
+      // autoPanPadding, not z-index: the floating chrome sits over the map at a
+      // higher layer, and Leaflet's popup pane lives inside a transformed
+      // stacking context it cannot escape. So the map moves instead — the
+      // bubble is panned clear of the filter chips above and the day scrubber
+      // below rather than fighting them for the same pixels.
+      if (point.label) {
+        marker.bindPopup(this.popupHtml(point), {
+          autoPanPaddingTopLeft: L.point(16, this.chromeTop),
+          autoPanPaddingBottomRight: L.point(16, this.chromeBottom),
+          closeButton: true,
+          maxWidth: 300,
+          minWidth: 300
+        })
+      }
+      // Its real place, kept because spidering moves a marker off it temporarily.
+      marker.home = marker.getLatLng()
+      this.latlngs.push([point.lat, point.lng])
+      this.markers.push(marker)
+    }
+    // Everything is visible until the Map tab's filter says otherwise.
+    this.visible = new Set(this.markers.map((_, index) => index))
   }
 
   disconnect() {

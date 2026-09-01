@@ -3,6 +3,11 @@
 # appears live without a reload. The server is the source of truth — there is no
 # optimistic client rendering.
 class Message < ApplicationRecord
+  # A trip chat's unread badge lives on the trip page, not in the chat frame, so
+  # a new message changes the page as well as the thread. (The message itself
+  # still arrives by append — the refresh is for everything *around* it.)
+  include BroadcastsTripRefresh
+
   # Mention markers, and their parts. Sigils: @ user, # event, $ stay. Shared
   # with MessagesHelper, which renders the same markers as chips.
   MENTION_MARKER = /[@#$]\[(?:user|event|stay):\d+\]/
@@ -143,6 +148,12 @@ class Message < ApplicationRecord
         tag: "conversation-#{conversation_id}"
       )
     end
+  end
+
+  # Only trip chats touch a trip page; a direct message between two friends
+  # changes nothing on anyone's itinerary.
+  def broadcast_trip
+    conversation&.vacation
   end
 
   def broadcast_created

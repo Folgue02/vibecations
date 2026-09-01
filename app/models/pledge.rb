@@ -3,6 +3,7 @@
 # A pledge is never compared to any single person's share — how the group
 # actually splits costs is left to them.
 class Pledge < ApplicationRecord
+  include BroadcastsTripRefresh
   belongs_to :vacation
   belongs_to :user
 

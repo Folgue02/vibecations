@@ -7,6 +7,12 @@
 <% can_manage_lifecycle = @vacation.can_manage_lifecycle?(current_user) %>
 <% can_appoint_guides = @vacation.can_appoint_guides?(current_user) %>
 
+<%# Everyone looking at this trip gets told when it changes — a Turbo refresh,
+    which each browser answers by re-fetching its own page and morphing it in.
+    So an activity a friend adds appears in the list, on the map and in the
+    counts without anyone reloading. See BroadcastsTripRefresh. %>
+<%= turbo_stream_from @vacation %>
+
 <%# Trip sections. Nav labels are short ("Travel"). Home is deliberately NOT a
     nav row: the sidebar's trip block (and the mobile trip bar) is its only entry
     point. The open panel is chosen server-side from ?tab= (TripPage), and

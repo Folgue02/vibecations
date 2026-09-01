@@ -1,8 +1,16 @@
-<%# A Leaflet map. Locals: markers (array of marker hashes from MapsHelper),
-    optional class (container sizing), zoom, data (extra attributes — the Map tab
-    uses it to make this element a target of its filter controller) and frame
-    (false drops the card border/radius, for a map that IS the page).
-    Leaflet's CSS is vendored and loaded app-wide via the :app stylesheet bundle. %>
+<%# A Leaflet map. Locals: markers (array of marker hashes from MapsHelper), id
+    (stable, and required — see below), optional class (container sizing), zoom,
+    data (extra attributes — the Map tab uses it to make this element a target of
+    its filter controller) and frame (false drops the card border/radius, for a
+    map that IS the page).
+    Leaflet's CSS is vendored and loaded app-wide via the :app stylesheet bundle.
+
+    The map is two elements, not one. The outer div carries the data — morph
+    updates its markers when someone else adds a pin, and the controller redraws
+    them. The inner div is where Leaflet actually builds its world, and it is
+    `data-turbo-permanent`: morph must never touch it, because re-creating a map
+    re-fetches its tiles, and tiles are billed. Permanence needs a stable id,
+    which is why callers pass one. %>
 <div data-controller="map"
      <%= tag.attributes(data: local_assigns.fetch(:data, {})) if local_assigns[:data].present? %>
      data-map-tile-url-value="<%= map_tile_url %>"
@@ -10,4 +18,6 @@
      data-map-markers-value="<%= markers.to_json %>"
      <%= local_assigns[:zoom] ? "data-map-zoom-value=#{zoom}".html_safe : "" %>
      class="<%= local_assigns.fetch(:class, "h-80") %> w-full overflow-hidden<%= " rounded-xl border" if local_assigns.fetch(:frame, true) %>"
-     style="border-color: var(--surface-border);"></div>
+     style="border-color: var(--surface-border);"><div
+       id="<%= id %>" data-map-target="canvas" data-turbo-permanent
+       class="h-full w-full"></div></div>

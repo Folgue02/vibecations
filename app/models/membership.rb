@@ -5,6 +5,7 @@
 #   guide   – co-administrator: can manage events and invite tourists
 # (The vacation's author always outranks both; see Vacation#role_of.)
 class Membership < ApplicationRecord
+  include BroadcastsTripRefresh
   belongs_to :vacation
   belongs_to :user
   belongs_to :invited_by, class_name: "User", optional: true

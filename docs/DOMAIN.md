@@ -1308,6 +1308,36 @@ still POST/DELETE to `/friendships`; only navigation moved.
   rather than light. The value is validated against the theme list; without JS
   the default is light. Users can change it later on the settings page.
 
+## A trip updates itself while you're looking at it
+
+Several people plan a trip at the same time, so the page cannot be a snapshot of
+the moment it loaded. Whenever anything on a trip changes — an event, a place, a
+stay, a travel plan, a cost, a reaction, a pledge, a vision, a date proposal, a
+vote, a membership, the trip's own name or dates, or a message in one of its
+chats — everyone looking at that trip is told, and their page catches up on its
+own. Nothing has to be reloaded, and nothing appears or vanishes only because you
+happened to edit something else.
+
+What is broadcast is a *signal*, not content: each browser re-fetches **its own**
+page and morphs the result in. That matters because no two people see the same
+trip — an author, a guide and a tourist get different buttons, your own rows read
+differently from someone else's, and the suggestion filter is per reader. So
+everyone updates to their own view, keeps their open tab (it lives in the URL),
+and keeps their scroll position.
+
+Three things it deliberately does **not** disturb:
+
+- **A form you are filling in.** An update that arrives while a modal or sheet is
+  open is held, and applied when you close it. Several held updates collapse into
+  one.
+- **The map.** Its pins change; the map itself is never re-created, so it keeps
+  your zoom and position and re-fetches no tiles.
+- **Your own edits.** Saving something yourself renders once, not twice.
+
+Direct messages between friends update the chat itself, but touch no trip.
+Badges *outside* a trip page (the navbar's chat count) still wait for a
+navigation.
+
 ## UI & interaction conventions
 
 - **Hotwire-first:** Turbo Drive for navigation, small Stimulus controllers for

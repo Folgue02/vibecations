@@ -15,7 +15,7 @@ class MapPinPopupTest < ApplicationSystemTestCase
 
   def open_map
     visit vacation_path(@trip, tab: "map")
-    assert_selector ".map-canvas.leaflet-container", wait: 5
+    assert_selector ".map-canvas .leaflet-container", wait: 5
     sleep 1.2
   end
 

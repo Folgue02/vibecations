@@ -231,6 +231,12 @@ included).
   which holds the **`ICONS` map** (add icons there, never inline `<svg>` in a view).
 - `app/javascript/controllers/` — Stimulus, auto-registered by
   `eagerLoadControllersFrom`. Just add `name_controller.js`; no registration step.
+- **`BroadcastsTripRefresh`** (a model concern) is how a trip page stays live:
+  `after_commit`, the record tells its trip's stream to refresh, and every
+  browser on that trip re-fetches its own page and morphs it. Include it and give
+  it a `vacation`; records that hang off another one (a cost line, a reaction, a
+  message) override `broadcast_trip`. `app/javascript/live_refresh.js` holds an
+  incoming refresh while a `<dialog>` is open.
 - Two controllers cooperate on the **activity form**: `place_select` owns the
   "Part of a place" listbox and writes both the id and the chosen place's
   scheduling window onto one hidden input; `event_form` reads that input to clamp

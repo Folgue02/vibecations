@@ -66,6 +66,21 @@ app can write to the volume while still running unprivileged. Files uploaded
 after the volume is attached persist across deploys. (Note: this ties storage to
 a single app instance — a Railway volume can't be shared across replicas.)
 
+## Live updates in production
+
+A trip page updates itself while several people plan (see DOMAIN). Two things
+have to be true for a broadcast to reach anyone:
+
+- **A job worker must be running.** The broadcast is enqueued, and production
+  uses Solid Queue — with no worker the job sits in the queue and nobody's page
+  ever updates. Set **`SOLID_QUEUE_IN_PUMA=true`** (or run a worker service).
+  Push notifications have the same dependency.
+- **Solid Cable's database lives in `storage/`**, which is the persistent volume
+  mounted at `/rails/storage` (above). Nothing extra to do — but if that volume
+  is ever missing, broadcasts go with it.
+
+If updates stop arriving, check those two before anything in the browser.
+
 ## Common Issues
 
 **Can't connect to MariaDB**

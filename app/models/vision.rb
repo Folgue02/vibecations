@@ -2,6 +2,7 @@
 # descriptions during the preplan stage. Everyone votes single-choice (see
 # Votable); the author locks in the winner as the vacation's description.
 class Vision < ApplicationRecord
+  include BroadcastsTripRefresh
   include Votable
 
   belongs_to :vacation
