@@ -26,7 +26,7 @@
     <% if event.misaligned_with_parent? %>
       <p class="sheet-banner sheet-banner-danger">
         <%= icon(:warning, classes: "h-4 w-4 shrink-0") %>
-        Outside <%= event.parent.name %>'s dates
+        Outside <%= event.parent.name %>'s <%= event.parent_window_unit %>
       </p>
     <% end %>
     <% if event.outside_vacation_dates? %>

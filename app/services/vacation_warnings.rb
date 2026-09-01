@@ -45,13 +45,13 @@ class VacationWarnings < Warnings
   end
 
   check(:schedule) do |vacation|
-    # An activity may end up outside its place's dates after the place's own range
-    # is narrowed (creation is blocked); nudge so it can be realigned.
+    # An activity may end up outside its place's range after the place's own dates
+    # or hours are narrowed (creation is blocked); nudge so it can be realigned.
     misaligned = vacation.events.includes(:parent).select(&:misaligned_with_parent?)
     next if misaligned.empty?
 
     n = misaligned.size
-    "#{n} #{n == 1 ? 'activity falls' : 'activities fall'} outside their place's dates."
+    "#{n} #{n == 1 ? 'activity falls' : 'activities fall'} outside their place's range."
   end
 
   check(:dates) do |vacation|

@@ -88,19 +88,40 @@ class Event < ApplicationRecord
     emoji.presence || (place? ? "🚩" : "📍")
   end
 
-  # Whether this child's dates fall within its parent place's date range.
+  # Whether this child *begins* inside its parent place. Only the start is
+  # measured: an activity that runs past the end of its place — a dinner that
+  # outlasts the afternoon in town — is ordinary, and flagging it would be noise.
   # Top-level events and unscheduled ones are treated as aligned. A child is
   # *hard-validated* against this on save (see within_parent_place_dates), but a
   # place's own dates can still be narrowed later — the resulting misalignment is
   # surfaced as a warning rather than blocked (see VacationWarnings).
   def within_parent_dates?
     return true if parent.nil? || starts_at.blank? || parent.starts_at.blank?
+    return within_parent_days? unless timed_parent_window?
 
+    starts_at.between?(parent.starts_at, parent.ends_at)
+  end
+
+  # "hours" when the place is measured on the clock, "dates" when it is a plain
+  # day range — the badge, the sheet banner and the validation all name the same
+  # bound, which is the one the reader can see on the place itself.
+  def parent_window_unit
+    timed_parent_window? ? "hours" : "dates"
+  end
+
+  # A child is measured on the clock only when both it and its place have one: an
+  # all-day activity starts at midnight, which no timed place would contain.
+  def timed_parent_window?
+    parent.present? && !all_day? && !parent.all_day? && parent.ends_at.present?
+  end
+
+  # Day granularity: what a place without times is measured in, and the only
+  # comparison that makes sense for a child that has no time of its own — an
+  # all-day activity starts at midnight, which no timed place would contain.
+  def within_parent_days?
     parent_first = parent.starts_at.to_date
     parent_last = (parent.ends_at || parent.starts_at).to_date
-    first = starts_at.to_date
-    last = (ends_at || starts_at).to_date
-    first >= parent_first && last <= parent_last
+    starts_at.to_date.between?(parent_first, parent_last)
   end
 
   def misaligned_with_parent?
@@ -342,9 +363,23 @@ class Event < ApplicationRecord
   def within_parent_place_dates
     return if within_parent_dates?
 
+    errors.add(:base, "This activity must fall within its place's #{parent_window_phrase}.")
+  end
+
+  # The window in the terms the place is measured in — hours when it has them,
+  # days otherwise — so the message names the bound the reader can actually see
+  # on the place.
+  def parent_window_phrase
+    if timed_parent_window?
+      same_day = parent.starts_at.to_date == parent.ends_at.to_date
+      first = parent.starts_at.strftime(same_day ? "%H:%M" : "%b %-d, %H:%M")
+      last = parent.ends_at.strftime(same_day ? "%H:%M" : "%b %-d, %H:%M")
+      return "hours (#{first} – #{last})"
+    end
+
     first_on = parent.starts_at.to_date.strftime("%b %-d")
     last_on = (parent.ends_at || parent.starts_at).to_date.strftime("%b %-d, %Y")
-    errors.add(:base, "This activity must fall within its place's dates (#{first_on} – #{last_on}).")
+    "dates (#{first_on} – #{last_on})"
   end
 
   # One-level nesting. Nesting is optional (a top-level activity is fine); these

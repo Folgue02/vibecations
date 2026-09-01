@@ -26,9 +26,9 @@
         <span class="suggestion-chip">Suggested<% if event.suggested_by %> · <%= event.suggested_by.display_name %><% end %></span>
       <% end %>
       <% if event.misaligned_with_parent? %>
-        <span class="suggestion-chip" title="This activity's date is outside its place's dates"
+        <span class="suggestion-chip" title="This activity falls outside its place's <%= event.parent_window_unit %>"
               style="color: var(--danger); background-color: color-mix(in srgb, var(--danger) 14%, transparent);">
-          Outside <%= event.parent.name %>'s dates
+          Outside <%= event.parent.name %>'s <%= event.parent_window_unit %>
         </span>
       <% end %>
       <%= out_of_trip_badge(event) %>

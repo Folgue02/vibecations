@@ -239,4 +239,42 @@ class EventDateBoundsTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]"
     assert_equal Time.zone.parse("2026-08-03 20:00"), @beach.events.find_by(name: "Frankfurt").ends_at
   end
+
+  # A place with hours bounds the clock as well as the calendar, so the form says
+  # so before the server has to.
+  test "choosing a timed place clamps the activity's times to its hours" do
+    frankfurt = @beach.events.create!(name: "Frankfurt", kind: :place, created_by: @beach.author,
+                                      starts_at: Time.zone.parse("2026-08-03 09:00"),
+                                      ends_at: Time.zone.parse("2026-08-03 18:00"))
+
+    visit new_vacation_event_path(@beach, kind: "activity")
+    assert_no_selector "input[name='event[start_time]'][min]"
+
+    select frankfurt.name, from: "Part of a place (optional)"
+    assert_selector "input[name='event[start_on]'][min='2026-08-03'][max='2026-08-03']"
+    assert_selector "input[name='event[start_time]'][min='09:00'][max='18:00']"
+    # The end is deliberately unbounded — an activity may run past its place.
+    assert_no_selector "input[name='event[end_time]'][max]", visible: :all
+
+    # Rome has no hours, so nothing may be left behind on the time fields — a
+    # stale bound is a picker that refuses everything.
+    select "Rome", from: "Part of a place (optional)"
+    assert_no_selector "input[name='event[start_time]'][min]"
+    assert_no_selector "input[name='event[end_time]'][max]", visible: :all
+  end
+
+  test "an activity outside its place's hours carries the badge" do
+    frankfurt = @beach.events.create!(name: "Frankfurt", kind: :place, created_by: @beach.author,
+                                      starts_at: Time.zone.parse("2026-08-03 09:00"),
+                                      ends_at: Time.zone.parse("2026-08-03 18:00"))
+    late = @beach.events.create!(name: "Late lunch", kind: :activity, parent: frankfurt,
+                                 created_by: @beach.author,
+                                 starts_at: Time.zone.parse("2026-08-03 16:00"))
+    frankfurt.update!(start_on: "2026-08-03", start_time: "09:00",
+                      end_on: "2026-08-03", end_time: "15:00")
+    assert_predicate late.reload, :misaligned_with_parent?
+
+    visit vacation_path(@beach, tab: "events")
+    assert_text "Outside Frankfurt's hours"
+  end
 end

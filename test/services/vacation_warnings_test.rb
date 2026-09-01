@@ -34,7 +34,7 @@ class VacationWarningsTest < ActiveSupport::TestCase
     outside.update_columns(starts_at: Time.zone.local(2026, 8, 6, 10))
 
     warnings = VacationWarnings.new(@vacation)
-    assert(warnings.by_category[:schedule]&.any? { |w| w.message.include?("outside their place's dates") })
+    assert(warnings.by_category[:schedule]&.any? { |w| w.message.include?("outside their place's range") })
   end
 
   test "warns when an event or stay falls outside the trip's dates" do

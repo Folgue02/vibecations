@@ -9,10 +9,12 @@ import { Controller } from "@hotwired/stimulus"
 // UI_PATTERNS). No time means one whole day, which has no end worth stating, so
 // the end field goes with it.
 //
-// Only the *date* is clamped to the chosen place's range (or the trip's when the
-// activity isn't in a place) and re-clamped live as the place changes. A time of
-// day is never out of range, and an end that rolls past midnight is checked on
-// the server against the place it belongs to — the one place that can say.
+// The *date* is clamped to the chosen place's range (or the trip's when the
+// activity isn't in a place) and re-clamped live as the place changes. Since a
+// place can carry hours, the *start time* is clamped to them as well — but only
+// when the place begins and ends on the same day, because across days its hours
+// bound the first and last day rather than every one, and a single min/max cannot
+// say that. The end is never bounded: an activity may run past its place.
 export default class extends Controller {
   static targets = [ "startDate", "startTime", "endsRow", "endTime", "parent" ]
   static values = { vacationStart: String, vacationEnd: String }
@@ -34,18 +36,36 @@ export default class extends Controller {
     if (this.hasParentTarget && this.parentTarget.value) {
       const option = this.parentTarget.selectedOptions[0]
       if (option && option.dataset.start) {
-        return { start: option.dataset.start, end: option.dataset.end || "" }
+        return {
+          start: option.dataset.start,
+          end: option.dataset.end || "",
+          startTime: option.dataset.startTime || "",
+          endTime: option.dataset.endTime || ""
+        }
       }
     }
     return { start: this.vacationStartValue, end: this.vacationEndValue }
   }
 
   applyBounds() {
-    const { start, end } = this.bounds()
+    const { start, end, startTime, endTime } = this.bounds()
     const input = this.startDateTarget
     if (start) input.min = start
     else input.removeAttribute("min")
     if (end) input.max = end
     else input.removeAttribute("max")
+
+    // Only the *start* answers to the place's hours. An activity that runs past
+    // the end of its place is ordinary — dinner outlasts the afternoon in town —
+    // so the end time is left alone.
+    setBound(this.startTimeTarget, "min", startTime)
+    setBound(this.startTimeTarget, "max", endTime)
   }
+}
+
+// A bound that no longer applies has to be *removed*, not blanked: a stale one
+// left on the element silently refuses every value (see UI_PATTERNS).
+function setBound(field, name, value) {
+  if (value) field.setAttribute(name, value)
+  else field.removeAttribute(name)
 }

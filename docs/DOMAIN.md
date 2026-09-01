@@ -449,19 +449,27 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   Clearing the time turns a timed activity back into a whole day, and drops the
   end with it. There is no mode selector and no duration field: the form is three
   optional inputs, each of which either has a value or doesn't. All event dates must fall within the vacation's range (a hard
-  rule). **An activity grouped under a place must fall within that place's
-  dates** — also a hard rule.
+  rule). **An activity grouped under a place must *begin* within that place's
+  dates — or its *hours*, when both the place and the activity carry a time** —
+  also a hard rule. Only the start is measured: an activity that runs past the
+  end of its place (dinner outlasting the afternoon in town) is ordinary and is
+  tolerated with no warning. An activity with no time of its own is always
+  measured in whole days: it begins at midnight, which no timed place would
+  contain.
 - **Date/time pickers are bounded** to the relevant range so you can't pick out
   of it: places to the trip's range, activities to the trip's range — or, when the
   activity is **part of a place**, to that **place's range** (updated live as you
   change the "Part of a place" selector). Open-ended trips only bound the lower
-  end. Only **dates** carry the window — a time of day is never out of range, and
-  an activity's end is now a time, so it has no date to disagree with its place
-  about. In the remaining start/end **date** pairs (places and stays), the end
-  picker can't be set before the start, updated live.
+  end. A place that carries **hours** bounds the activity's *start time* too, as
+  long as it begins and ends on the same day — across days its hours bound only
+  the first and last, which a single min/max can't express, so the server does
+  that check alone. The activity's end is never bounded by its place. In the start/end **date** pairs (places and stays), the end
+  picker can't be set before the start, updated live; on a place the *times* are
+  ordered the same way, so a same-day "18:00 → 09:00" is refused in the form.
 - **Containment can still drift after the fact.** A place's own dates can be
   narrowed even if children then fall outside; such an activity still shows, is
-  flagged with an **"Outside <place>'s dates"** badge, and is counted in a
+  flagged with an **"Outside <place>'s dates"** badge (**"hours"** when the place
+  is timed), and is counted in a
   **Schedule** warning — so you can realign it or widen the place.
 - Likewise, an event **or stay** whose dates fall outside the **trip's** range
   (after the trip is narrowed) carries an **"Outside trip dates"** badge — a red
@@ -560,7 +568,8 @@ door into Events.
     *"Stay · <check-in> → <check-out> · N nights"*. This replaces the old
     "Activity"/"Place" chip.
   - **Status markers** — awaiting approval, outside the trip's dates, outside its
-    place's dates — are tinted banners directly under the header.
+    place's dates (or its **hours**, when the place has them) — are tinted banners
+    directly under the header.
   - The facts sit in **one bordered card** with hairline rows: schedule (with a
     muted weekday/duration sub-line), the location, and the costs (one line per
     cost, then a total in the accent colour).
@@ -1251,8 +1260,8 @@ still POST/DELETE to `/friendships`; only navigation moved.
     event reactions are negative (only once there are ≥3 reactions, so a couple
     of grumpy votes can't trigger it). Every participant sees it — the whole
     group gets to know how the plan is landing.
-  - **schedule** — activities that fall outside their place's dates (only
-    possible after a place's range is narrowed).
+  - **schedule** — activities that fall outside their place's range (only
+    possible after the place's own dates or hours are narrowed).
   - **dates** — events or stays that fall outside the **trip's** dates (only
     possible after the trip's range is narrowed; creation is blocked otherwise).
 - Warnings show as an amber button (with a count) on the trip header that opens
