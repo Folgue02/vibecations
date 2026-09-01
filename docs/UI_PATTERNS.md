@@ -355,7 +355,9 @@ no longer be moved onto the place it belongs to, which was the one repair the
 user was trying to make. Toggling "All day" or "No end" didn't help either,
 because the ordering was applied from an end input that was no longer visible.
 
-Three rules, all in `event_form_controller.js#clampPair`:
+The activity form has since dropped the switches (a time is what makes an event
+timed, so nothing can contradict anything), and only `start_on` is clamped now —
+but the rules the episode produced still hold wherever two sources set a bound:
 
 - **A convenience constraint may never contradict an authoritative one.** The
   bounds come from the place or the trip; start/end ordering sits on top. A value
@@ -370,6 +372,26 @@ Three rules, all in `event_form_controller.js#clampPair`:
 
 Generally: whenever `min`/`max` come from more than one source, assert
 `min <= max` in a test, on the real element. The picker will not tell you.
+
+### Order a same-day pair with `setCustomValidity`, not `min`
+
+`min` on a **date** input is what keeps a From/To pair ordered
+(`date_range_controller`). On a **time** input it can't do the same job: the two
+times only need ordering when both ends fall on the same day, so the constraint
+comes and goes as the dates change, and a stale `min` left on the field is the
+empty-range trap above in miniature.
+
+The place form instead recomputes `endTime.setCustomValidity(...)` on every
+change. Native constraint validation then blocks the submit with the app's own
+sentence, no round trip and nothing left on the element to go stale. Assert it
+the way the browser sees it:
+
+```ruby
+page.evaluate_script("document.querySelector(\"input[name='event[end_time]']\").validationMessage")
+```
+
+The server keeps its own validation regardless — the form is the courtesy, not
+the rule.
 
 ## A sticky heading that reads as a floating box
 

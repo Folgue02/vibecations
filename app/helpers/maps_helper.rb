@@ -264,7 +264,10 @@ module MapsHelper
   def pin_when(point, short: false)
     subject = point.subject
     case point.kind
-    when :place then pin_day_span(point, short: short)
+    # A place is usually measured in days, but it can carry times ("Frankfurt,
+    # 09:00 – 18:00") — and then the day span alone would drop the only detail
+    # that distinguishes it from the day around it.
+    when :place then subject.all_day? ? pin_day_span(point, short: short) : activity_pin_when(subject, short: short)
     when :stay then "#{pin_day_span(point, short: true)} · #{pluralize(subject.nights, 'night')}"
     when :activity then activity_pin_when(subject, short: short)
     else pin_leg_when(point)
@@ -289,7 +292,9 @@ module MapsHelper
   def map_point_subtitle(point)
     day = point.from.to_date
     case point.kind
-    when :place then "#{day.strftime('%b %-d')} – #{point.to.to_date.strftime('%b %-d')} · place"
+    when :place
+      point.subject.all_day? ? "#{day.strftime('%b %-d')} – #{point.to.to_date.strftime('%b %-d')} · place"
+                             : "#{day.strftime('%b %-d')} · #{point.from.strftime('%H:%M')} · place"
     when :stay then "#{day.strftime('%b %-d')} – #{point.to.to_date.strftime('%b %-d')} · #{pluralize(point.subject.nights, 'night')}"
     when :activity then point.subject.all_day? ? "#{day.strftime('%b %-d')} · all day" : "#{day.strftime('%b %-d')} · #{point.from.strftime('%H:%M')}"
     else "#{day.strftime('%b %-d')} · #{point.from.strftime('%H:%M')}"

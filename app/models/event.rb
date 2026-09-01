@@ -191,12 +191,14 @@ class Event < ApplicationRecord
     return if ends_at.blank?
 
     self.end_mode = "end"
-    if all_day?
-      self.end_on = ends_at.to_date.iso8601
-    else
-      self.end_at_local = ends_at.strftime("%Y-%m-%dT%H:%M")
-      self.end_time = ends_at.strftime("%H:%M")
-    end
+    # `end_on` is filled whatever the shape: the place form asks for a To *date*
+    # beside its optional time, so a timed place that ends on a later day loses
+    # its end date if only the time comes back.
+    self.end_on = ends_at.to_date.iso8601
+    return if all_day?
+
+    self.end_at_local = ends_at.strftime("%Y-%m-%dT%H:%M")
+    self.end_time = ends_at.strftime("%H:%M")
   end
 
   private
@@ -226,7 +228,10 @@ class Event < ApplicationRecord
   end
 
   def compose_end
-    return compose_end_from_time unless end_time.nil?
+    # The form's own fields win whenever either is in play. `end_time` counts as
+    # in play even when blank — that is how "clear the end" is said — while
+    # `end_on` alone is how a place says it, and how seeds and tests do.
+    return compose_end_from_time if !end_time.nil? || end_on.present?
     return if end_mode.blank?
 
     self.ends_at =
@@ -238,24 +243,51 @@ class Event < ApplicationRecord
     errors.add(:base, "The end date is invalid.")
   end
 
-  # The activity form's end: a time on the same day, rolling over when it is not
-  # after the start. 22:00 → 01:00 is the ordinary night out, and reading it as
-  # "the next day" is the only interpretation that isn't an error — an end before
-  # its start is rejected by ends_after_starts anyway.
+  # The end, from the form's own fields.
   #
-  # The cost, deliberately taken: an activity can no longer run past the *second*
-  # midnight. Something that long without a break is a place.
+  # Two shapes share this path, told apart by whether an end *date* was given:
+  #
+  #   * an **activity** gives only a time, on the start's day — and rolls over
+  #     when it is not after the start, because 22:00 → 01:00 is the ordinary
+  #     night out and "the next day" is the only reading that isn't an error;
+  #   * a **place** gives a date, optionally with a time. It spans days by
+  #     nature, so nothing rolls over: the date said what it meant.
+  #
+  # The cost of the activity rule, deliberately taken: an activity cannot run
+  # past the *second* midnight. Something that long without a break is a place.
   def compose_end_from_time
-    if end_time.blank? || starts_at.blank? || all_day?
-      self.ends_at = nil
-      return
-    end
-
-    finish = Time.zone.parse("#{starts_at.to_date} #{end_time}")
-    finish += 1.day if finish <= starts_at
-    self.ends_at = finish
+    self.ends_at = composed_end_from_form
   rescue ArgumentError
     errors.add(:base, "The end time is invalid.")
+  end
+
+  def composed_end_from_form
+    return nil if starts_at.blank?
+    return nil if end_time.blank? && end_on.blank?
+
+    place? ? composed_place_end : composed_activity_end
+  end
+
+  # A place spans days by nature, so nothing about it rolls over: "starts 18:00,
+  # ends 09:00" is a mistake to report, not the next morning. Leaving the roll-over
+  # in let a backwards place through — it silently became a day longer instead of
+  # failing validation.
+  def composed_place_end
+    finish = end_on.present? ? Date.parse(end_on) : starts_at.to_date
+    # An end time says nothing without a start time: the place is a date range.
+    return finish if all_day?
+    return Time.zone.parse("#{finish} #{end_time}") if end_time.present?
+
+    # Timed start, day-granular end: it covers that last day, so it ends with it.
+    # Midnight would put the end *before* the start on a single-day place.
+    Time.zone.parse("#{finish} 23:59")
+  end
+
+  def composed_activity_end
+    return nil if all_day? # an all-day thing has no time to end at
+
+    finish = Time.zone.parse("#{starts_at.to_date} #{end_time}")
+    finish <= starts_at ? finish + 1.day : finish
   end
 
   def end_from_duration

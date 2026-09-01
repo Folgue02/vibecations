@@ -307,4 +307,54 @@ class EventTest < ActiveSupport::TestCase
     assert_predicate event, :all_day?
     assert_nil event.ends_at, "a whole day has no end to state"
   end
+
+  test "editing a timed place keeps its end date" do
+    trip = vacations(:beach)
+    place = trip.events.create!(name: "Frankfurt", kind: :place, status: :confirmed,
+      created_by: trip.author,
+      starts_at: Time.zone.parse("2026-08-03 09:00"),
+      ends_at: Time.zone.parse("2026-08-04 18:00"))
+
+    place.populate_schedule_form
+    assert_equal "2026-08-04", place.end_on
+    assert_equal "18:00", place.end_time
+
+    # Round-trip the fields the form would post back untouched.
+    place.update!(start_on: place.start_on, start_time: place.start_time,
+                  end_on: place.end_on, end_time: place.end_time)
+    assert_equal Time.zone.parse("2026-08-04 18:00"), place.reload.ends_at
+  end
+
+  # A place spans days, so it must never roll an end over into tomorrow the way a
+  # night out does — that silently turned a backwards place into a longer one.
+  test "a place cannot end before it starts, on the clock as well as the calendar" do
+    trip = vacations(:beach)
+    day = trip.start_date.iso8601
+
+    backwards_same_day = new_place(trip, start_on: day, start_time: "18:00", end_on: day, end_time: "09:00")
+    assert_not backwards_same_day.valid?
+    assert_includes backwards_same_day.errors.full_messages, "The end must be after the start."
+
+    # No To date: the end belongs to the start's day, and 09:00 is still before 18:00.
+    no_end_date = new_place(trip, start_on: day, start_time: "18:00", end_time: "09:00")
+    assert_not no_end_date.valid?
+
+    backwards_date = new_place(trip, start_on: (trip.start_date + 1).iso8601, start_time: "09:00",
+                               end_on: day, end_time: "10:00")
+    assert_not backwards_date.valid?
+  end
+
+  test "a timed place whose end is only a date runs to the end of that day" do
+    trip = vacations(:beach)
+    day = trip.start_date.iso8601
+
+    place = new_place(trip, start_on: day, start_time: "18:00", end_on: day)
+    assert place.valid?, place.errors.full_messages.join(", ")
+    assert_equal Time.zone.parse("#{day} 23:59"), place.ends_at
+  end
+
+  def new_place(trip, **fields)
+    trip.events.new(name: "Frankfurt", kind: :place, status: :confirmed,
+                    created_by: trip.author, **fields)
+  end
 end

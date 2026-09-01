@@ -425,7 +425,14 @@ Full rules live in [`VACATION_LIFECYCLE.md`](VACATION_LIFECYCLE.md). Summary:
   place** (via the form's "Part of a place" selector) or stand on its own. A
   place can't be nested in another place, and an activity can't contain anything.
   Deleting a place **cascades** to its activities (the remove confirm says so).
-- **Scheduling:** a **place** is given as a **date range** (all-day, From/To). An
+- **Scheduling:** a **place** is a segment of the trip — a **From/To date range**,
+  and **optionally times**. Without a time it starts at midnight, so everything
+  that day sorts beneath it and reads as happening *inside* it; "Frankfurt, 09:00
+  – 18:00" sorts between the breakfast before it and the dinner after. A place
+  with no times stays all-day and keeps its "N days" span. A place never rolls
+  over into the next day the way a late activity does, so an end before its own
+  start is simply backwards — the form refuses it as you type (a native
+  validation message on the To time), and the server refuses it too. An
   **activity** is a **day and, optionally, a time** — and the time is what decides
   which it is. There is no "all day" switch: `all_day` is *derived* from the time
   being blank, so a control can never contradict the fields beside it.

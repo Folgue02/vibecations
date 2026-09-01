@@ -170,4 +170,73 @@ class EventDateBoundsTest < ApplicationSystemTestCase
       el.dispatchEvent(new Event("change", { bubbles: true }))
     JS
   end
+
+  # A place is usually a whole day, but it can carry times — and that is what
+  # makes the day read correctly: without one it starts at midnight, so
+  # everything that day sorts beneath it and looks like it happened inside it.
+  test "a place can carry times, and then sorts among the day's activities" do
+    visit new_vacation_event_path(@beach, kind: "place")
+    fill_in "Name", with: "Frankfurt"
+    set_value "input[name='event[start_on]']", "2026-08-03"
+    set_value "input[name='event[start_time]']", "09:00"
+    set_value "input[name='event[end_on]']", "2026-08-03"
+    set_value "input[name='event[end_time]']", "18:00"
+    within("dialog[open]") { click_button "Add place" }
+    assert_no_selector "dialog[open]"
+
+    place = @beach.events.find_by(name: "Frankfurt")
+    assert_not place.all_day?
+    assert_equal Time.zone.parse("2026-08-03 09:00"), place.starts_at
+    assert_equal Time.zone.parse("2026-08-03 18:00"), place.ends_at
+
+    # Breakfast before it, dinner after — the whole point.
+    breakfast = @beach.events.create!(name: "Breakfast", kind: :activity, status: :confirmed,
+      created_by: @beach.author, starts_at: Time.zone.parse("2026-08-03 08:00"))
+    dinner = @beach.events.create!(name: "Dinner", kind: :activity, status: :confirmed,
+      created_by: @beach.author, starts_at: Time.zone.parse("2026-08-03 20:00"))
+
+    visit vacation_path(@beach, tab: "events")
+    order = all(".app-card").map(&:text).join(" | ")
+    assert_operator order.index("Breakfast"), :<, order.index("Frankfurt")
+    assert_operator order.index("Frankfurt"), :<, order.index("Dinner")
+    assert breakfast.persisted? && dinner.persisted?
+  end
+
+  test "a place with no time is still a plain date range" do
+    visit new_vacation_event_path(@beach, kind: "place")
+    fill_in "Name", with: "Lisbon"
+    set_value "input[name='event[start_on]']", "2026-08-02"
+    set_value "input[name='event[end_on]']", "2026-08-04"
+    within("dialog[open]") { click_button "Add place" }
+    assert_no_selector "dialog[open]"
+
+    place = @beach.events.find_by(name: "Lisbon")
+    assert_predicate place, :all_day?
+    assert_equal 3, place.day_span
+  end
+
+  # The dates alone can't catch a same-day place that ends before it starts, and
+  # being told so only after a round trip is the whole complaint.
+  test "a backwards place is refused in the form, without a round trip" do
+    visit new_vacation_event_path(@beach, kind: "place")
+    fill_in "Name", with: "Frankfurt"
+    set_value "input[name='event[start_on]']", "2026-08-03"
+    set_value "input[name='event[start_time]']", "18:00"
+    set_value "input[name='event[end_on]']", "2026-08-03"
+    set_value "input[name='event[end_time]']", "09:00"
+
+    assert_equal "This place would end before it starts.",
+      page.evaluate_script("document.querySelector(\"input[name='event[end_time]']\").validationMessage")
+
+    within("dialog[open]") { click_button "Add place" }
+    assert_selector "dialog[open]", wait: 2 # the form never submitted
+    assert_nil @beach.events.find_by(name: "Frankfurt")
+
+    # Putting the clock the right way round clears it, and the place saves.
+    set_value "input[name='event[end_time]']", "20:00"
+    assert_equal "", page.evaluate_script("document.querySelector(\"input[name='event[end_time]']\").validationMessage")
+    within("dialog[open]") { click_button "Add place" }
+    assert_no_selector "dialog[open]"
+    assert_equal Time.zone.parse("2026-08-03 20:00"), @beach.events.find_by(name: "Frankfurt").ends_at
+  end
 end

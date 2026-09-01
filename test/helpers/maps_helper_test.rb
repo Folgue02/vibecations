@@ -1,6 +1,10 @@
 require "test_helper"
 
 class MapsHelperTest < ActionView::TestCase
+  # A timed place's pin line is composed by the events helper, so the two must be
+  # loaded together here the way a view loads them.
+  include EventsHelper
+
   test "directions_urls builds deep links for each app" do
     urls = directions_urls(41.9, 12.5)
     assert_equal "https://www.google.com/maps/dir/?api=1&destination=41.9,12.5", urls["G"]
@@ -48,5 +52,18 @@ class MapsHelperTest < ActionView::TestCase
     assert_match(%r{maps/streets-v2/}, map_tile_url(light))
     # Nobody signed out ever sees a map, but don't assume a theme either.
     assert_match(%r{maps/streets-v2/}, map_tile_url(nil))
+  end
+
+  test "a timed place's pin shows its hours, not just its day" do
+    trip = vacations(:beach)
+    place = trip.events.create!(name: "Frankfurt", kind: :place, status: :confirmed,
+      created_by: trip.author, latitude: 50.11, longitude: 8.68,
+      starts_at: Time.zone.parse("2026-08-03 09:00"), ends_at: Time.zone.parse("2026-08-03 18:00"))
+    point = TripHome::MapPoint.new(kind: :place, subject: place, name: place.name, from: place.starts_at, to: place.ends_at,
+                         lat: place.latitude, lng: place.longitude)
+
+    assert_match "09:00", pin_when(point)
+    assert_match "18:00", pin_when(point)
+    assert_match "09:00", map_point_subtitle(point)
   end
 end

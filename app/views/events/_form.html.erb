@@ -1,7 +1,8 @@
 <% form_url = event.persisted? ? event_path(event) : vacation_events_path(vacation) %>
 <% is_place = event.place? %>
-<%# A place is a date-ranged segment (no timing machinery), so it doesn't need
-    the event-form scheduling controller; an activity does. %>
+<%# A place is a From/To range that may carry times, so the date-range controller
+    keeps its four fields in order; an activity's timing (whether it has an end at
+    all) is the event-form controller's job. %>
 <%= form_with model: event, url: form_url, class: "space-y-4",
       data: (is_place ? { controller: "date-range" } : {
         controller: "event-form",
@@ -91,15 +92,25 @@
   </div>
 
   <% if is_place %>
-    <%# Place: a multi-day segment of the trip, given as a date range. It is
-        all-day by construction — no time field, and Event derives `all_day` from
-        the absence of one — so there is nothing to post for it. %>
-    <%= f.hidden_field :end_mode, value: "end" %>
-    <div class="grid gap-3 sm:grid-cols-2">
-      <%= float_field f, :start_on, "From", :date_field, min: vacation.start_date, max: vacation.end_date,
-            data: { "date-range-target": "start", action: "date-range#sync" } %>
-      <%= float_field f, :end_on, "To (optional)", :date_field, min: vacation.start_date, max: vacation.end_date,
-            data: { "date-range-target": "end", action: "date-range#sync" } %>
+    <%# Place: a segment of the trip — usually a whole day or several, but it
+        can carry times. "Frankfurt, 09:00 – 18:00" sorts between the breakfast
+        before it and the dinner after; without a time it starts at midnight and
+        everything that day reads as happening inside it. %>
+    <div class="rounded-xl border app-surface p-3 space-y-3">
+      <div class="grid gap-3 sm:grid-cols-2">
+        <%= float_field f, :start_on, "From", :date_field, min: vacation.start_date, max: vacation.end_date,
+              data: { "date-range-target": "start", action: "date-range#sync" } %>
+        <%= float_field f, :start_time, "Time (optional)", :time_field,
+              include_seconds: false, step: 60,
+              data: { "date-range-target": "startTime", action: "date-range#sync" } %>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <%= float_field f, :end_on, "To (optional)", :date_field, min: vacation.start_date, max: vacation.end_date,
+              data: { "date-range-target": "end", action: "date-range#sync" } %>
+        <%= float_field f, :end_time, "Time (optional)", :time_field,
+              include_seconds: false, step: 60,
+              data: { "date-range-target": "endTime", action: "date-range#sync" } %>
+      </div>
     </div>
   <% else %>
     <%# Activity: can be grouped under a place, with flexible timing. %>
