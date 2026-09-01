@@ -485,7 +485,13 @@
            [ ["events", "Events", :calendar], ["stays", "Stays", :home], ["travel", "Travel", :plane], ["chat", "Chat", :chat] ] %>
       <% btabs.each do |name, label, ic| %>
         <button type="button" class="bottom-tab<%= trip_tab_active_class(name) %>" data-tabs-target="tab" data-tab-name="<%= name %>" data-action="tabs#select">
-          <%= icon(ic, classes: "h-5 w-5") %><span><%= label %></span>
+          <span class="bottom-tab-icon">
+            <%= icon(ic, classes: "h-5 w-5") %>
+            <%# The same count as the desktop nav row, and updated by the same
+                broadcast — two ids because one number is on screen twice. %>
+            <% if name == "chat" %><span id="chat-bar-badge" class="contents"><%= unread_badge(@chat_unread.values.sum) %></span><% end %>
+          </span>
+          <span><%= label %></span>
         </button>
       <% end %>
       <span data-controller="dialog">

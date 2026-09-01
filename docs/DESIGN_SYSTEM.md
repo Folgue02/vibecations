@@ -396,6 +396,15 @@ Two things that will bite:
 | `.emoji-more` | The door to all of them — dashed, because it opens something rather than choosing. |
 | `.emoji-panel` / `-head` / `.emoji-search` / `.emoji-grid` / `.emoji-group` | The full picker. Same panel-on-desktop, step-on-phone language as the location picker. The panel is opaque (`--surface` over `--bg-base`) so the sticky `.emoji-group` heading has an exact colour to match: it bleeds the grid's full width and fades out at its foot, so rows dissolve under it rather than being cut by an edge. The head carries a second fade overhanging the grid, which is what covers the edge while Firefox's async scrolling is moving the sticky heading. All three are load-bearing — see the UI_PATTERNS gotchas on translucent tokens and sticky headings. |
 
+## The phone's bottom bar (`.bottom-tab-*`)
+
+`.bottom-tab` is a two-line slot (icon over label). An unread count rides the
+icon — `.bottom-tab-icon` is the positioning context, `.nav-count` inside it the
+bubble — rather than taking a third line, which would make the bar taller on the
+smallest screens it exists for. It carries **no ring**: the bar is painted from
+`--surface` in most themes and from `--chrome` in sakura_night, so a ring has no
+single colour it could be. The bubble clears the glyph by position instead.
+
 ## The place selector (`.place-select-*`)
 
 One component (`app/views/events/_place_select.html.erb` +

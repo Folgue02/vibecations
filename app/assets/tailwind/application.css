@@ -2128,6 +2128,24 @@ input:checked + .vibe-chip {
     color: var(--accent);
     background-color: color-mix(in oklab, var(--accent) 14%, transparent);
   }
+  /* The unread count rides the icon rather than taking a line of its own: the
+     slot is two stacked lines already, and a third would push the bar taller on
+     the smallest screens it exists for. */
+  .bottom-tab-icon {
+    position: relative;
+    display: block;
+    line-height: 0;
+  }
+  .bottom-tab-icon .nav-count {
+    position: absolute;
+    top: -0.4rem;
+    left: 62%;
+    padding: 0.05rem 0.3rem;
+    font-size: 0.6rem;
+    /* Clear of the glyph rather than ringed against it: the bar is painted from
+       --surface in most themes and from --chrome in sakura_night, so a ring has
+       no single colour it could be. */
+  }
 
   /* ---- Immersive hero -------------------------------------------------- */
   .trip-hero {
