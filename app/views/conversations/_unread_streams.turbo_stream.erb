@@ -1,0 +1,23 @@
+<%# One reader's unread badges on a trip page, as Turbo Streams: the Chat nav
+    row's total and one per conversation. Rendered per reader (your unread count
+    is not mine) — see ChatBadges.
+    Locals: conversations, counts ({ conversation_id => n }).
+
+    Every badge is sent, not just the one that changed: a trip has a handful of
+    conversations, and sending all of them means the total and the rows can never
+    disagree with each other. %>
+<%# The total is on screen twice: the desktop nav row and the phone's bottom bar.
+    Both are replaced, always together. %>
+<%= turbo_stream.replace "chat-nav-badge" do %>
+  <span id="chat-nav-badge" class="contents"><%= unread_badge(counts.values.sum) %></span>
+<% end %>
+
+<%= turbo_stream.replace "chat-bar-badge" do %>
+  <span id="chat-bar-badge" class="contents"><%= unread_badge(counts.values.sum) %></span>
+<% end %>
+
+<% conversations.each do |conversation| %>
+  <%= turbo_stream.replace dom_id(conversation, :unread) do %>
+    <span id="<%= dom_id(conversation, :unread) %>" class="ml-auto"><%= unread_badge(counts[conversation.id]) %></span>
+  <% end %>
+<% end %>
