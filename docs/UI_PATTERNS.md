@@ -940,3 +940,9 @@ the map and `maps/_directions_buttons` behind its location line
   caps at 100 so a `.meter-fill` can't overflow its track; reusing it in prose
   made an over-pledge read "100% of the target". `finance_pct` is the uncapped
   twin — use it wherever the number is words rather than pixels.
+- **Every system test errors in teardown with "`*` is not a valid URL".**
+  Capybara 3.40's `reset!` clears browser storage with
+  `Storage.clearDataForOrigin(origin: "*")`, which Chrome 158 rejects — the test
+  body passes, then `after_teardown` fails. `ChromeOriginResetFix` in
+  `test/application_system_test_case.rb` rewrites that call to clear cookies plus
+  the app server's own origin. Drop it once Capybara ships a fix.

@@ -4,6 +4,54 @@ A platform where friends form groups and plan vacations together — the places
 they'll visit and activities they'll do (each with an expected price), organised
 into trips with defined members, guides, and tourists.
 
+![A trip's home page: hero with dates and countdown, what needs attention, and the member roster](docs/screenshots/trip-home.png)
+
+## What it does
+
+**Plan the itinerary together.** Places hold the activities you'll do there, day
+by day. A coverage strip shows at a glance which nights have a bed and which days
+are still empty. Members suggest things, the organisers approve them, and
+everyone reacts.
+
+![Itinerary with the coverage strip and nested places/activities](docs/screenshots/itinerary.png)
+
+**See it on a map.** Every place, activity, stay and arrival is pinned. Scrub
+through the trip day by day.
+
+![Trip map with clustered pins and a day picker](docs/screenshots/map.png)
+
+**Keep the money honest.** Planned costs roll up against a budget target. Members
+pledge toward a shared pot, and the app says how far short you are.
+
+![Finances: planned cost against target, general costs, pledges](docs/screenshots/finances.png)
+
+**Know who lands when.** Everyone shares their arrival and departure, so the
+group knows who to expect and when.
+
+![Arrivals and departures for each member](docs/screenshots/travel.png)
+
+**Talk it through.** Each trip has a live group chat and topic threads, plus
+direct messages between friends. A trip page updates itself while you're looking
+at it.
+
+![Trip group chat](docs/screenshots/chat.png)
+
+**Every trip goes through a lifecycle:** Idea → Planning → On course → Finished.
+
+![The trips list](docs/screenshots/trips.png)
+
+### Built for phones, in eight themes
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/mobile-home.png" alt="Trip home on a phone, Sakura theme" width="260"></td>
+    <td><img src="docs/screenshots/mobile-itinerary.png" alt="Itinerary on a phone, Deep Sea theme" width="260"></td>
+    <td><img src="docs/screenshots/mobile-chat.png" alt="Group chat on a phone, Sunset theme" width="260"></td>
+  </tr>
+</table>
+
+![The itinerary in the dark theme](docs/screenshots/itinerary-dark.png)
+
 ## Tech stack
 
 - **Rails 8.1** on **Ruby 3.4** (see `.ruby-version`)
@@ -22,7 +70,7 @@ bundle install
 cp env.example .env          # DB creds + dev secrets; the defaults work as-is
 docker compose up -d         # start MariaDB
 bin/rails db:prepare         # create + migrate the databases
-bin/rails db:seed            # optional: demo trips, friends, and chat
+bin/rails db:seed            # optional: a demo trip and friends
 bin/dev                      # Rails server + Tailwind watcher (Procfile.dev)
 ```
 
@@ -43,6 +91,9 @@ bin/rails test           # unit + integration tests
 bin/rails test:system    # system tests (headless Chrome via Capybara/Selenium)
 bundle exec rubocop      # lint
 bin/brakeman             # security scan
+
+# Regenerate the README screenshots (builds its own demo trip; real map tiles)
+SCREENSHOTS=1 MAP_TILES=live bin/rails test test/system/readme_screenshots_test.rb
 ```
 
 ## Documentation
@@ -65,3 +116,9 @@ for AI agents (conventions, verification workflow, doc index).
   troubleshooting.
 - **[docs/history/](docs/history)** — finished plans and the founding spec, kept
   for context. **Not current truth** — prefer `docs/DOMAIN.md`.
+
+## License
+
+Copyright © 2026 folgue02. **All rights reserved.** The code is public so it can
+be read and evaluated; it may not be copied, modified, or redistributed. See
+[LICENSE](LICENSE).
