@@ -48,10 +48,13 @@ class MapsHelperTest < ActionView::TestCase
     dark = users(:alice).tap { |u| u.theme = "deep_sea" }
     light = users(:bob).tap { |u| u.theme = "sakura" }
 
-    assert_match(/streets-v2-dark/, map_tile_url(dark))
-    assert_match(%r{maps/streets-v2/}, map_tile_url(light))
-    # Nobody signed out ever sees a map, but don't assume a theme either.
-    assert_match(%r{maps/streets-v2/}, map_tile_url(nil))
+    # Only with tiles deliberately live is there a style in the URL at all.
+    with_env("MAPTILER_API_KEY" => "a-real-looking-key", "MAP_TILES" => "live") do
+      assert_match(/streets-v2-dark/, map_tile_url(dark))
+      assert_match(%r{maps/streets-v2/}, map_tile_url(light))
+      # Nobody signed out ever sees a map, but don't assume a theme either.
+      assert_match(%r{maps/streets-v2/}, map_tile_url(nil))
+    end
   end
 
   test "a timed place's pin shows its hours, not just its day" do
@@ -65,5 +68,35 @@ class MapsHelperTest < ActionView::TestCase
     assert_match "09:00", pin_when(point)
     assert_match "18:00", pin_when(point)
     assert_match "09:00", map_point_subtitle(point)
+  end
+
+  # This test exists because its absence cost real money: a suite that renders
+  # maps against the live tile API burned ~75,000 billed requests and exhausted a
+  # month's quota in a day. Every map in a test must render a blank tile.
+  test "tests never fetch a real map tile" do
+    with_env("MAPTILER_API_KEY" => "a-real-looking-key", "MAP_TILES" => nil) do
+      assert_equal MapsHelper::BLANK_TILE, map_tile_url(users(:alice))
+      assert_predicate self, :stub_tiles?
+    end
+  end
+
+  test "a key-less environment stubs tiles regardless of MAP_TILES" do
+    with_env("MAPTILER_API_KEY" => nil, "MAP_TILES" => "live") do
+      assert_equal MapsHelper::BLANK_TILE, map_tile_url(users(:alice))
+    end
+  end
+
+  test "MAP_TILES=live is the deliberate way to fetch real tiles" do
+    with_env("MAPTILER_API_KEY" => "a-real-looking-key", "MAP_TILES" => "live") do
+      assert_match %r{api\.maptiler\.com}, map_tile_url(users(:alice))
+    end
+  end
+
+  def with_env(values)
+    previous = values.keys.index_with { |key| ENV[key] }
+    values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
+    yield
+  ensure
+    previous.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 end

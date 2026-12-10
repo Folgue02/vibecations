@@ -1,4 +1,10 @@
 module MapsHelper
+  # A 1×1 transparent PNG. Every map in a test renders ~16 tiles, and a suite that
+  # fetches them is a suite that spends money: an unstubbed run once burned
+  # ~75,000 requests and exhausted a month's quota in a day.
+  BLANK_TILE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ" \
+               "AAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==".freeze
+
   # The tile source. Centralised here so switching providers (MapTiler → OSM →
   # …) is a one-place change, mirroring the geocoding abstraction. The key is
   # client-side for tiles (normal for MapTiler — lock it to your domain in their
@@ -8,8 +14,18 @@ module MapsHelper
   # like it belonged to the app. Signed-out readers never see a map, but default
   # to light rather than assuming.
   def map_tile_url(user = current_user)
+    return BLANK_TILE if stub_tiles?
+
     style = user&.dark_theme? ? "streets-v2-dark" : "streets-v2"
     "https://api.maptiler.com/maps/#{style}/{z}/{x}/{y}.png?key=#{ENV['MAPTILER_API_KEY']}"
+  end
+
+  # Tiles are billed per request, so nothing but production asks for a real one.
+  # `MAP_TILES=live` is the deliberate override, for capturing screenshots.
+  def stub_tiles?
+    return true if ENV["MAPTILER_API_KEY"].blank?
+
+    Rails.env.test? && ENV["MAP_TILES"] != "live"
   end
 
   def map_attribution
